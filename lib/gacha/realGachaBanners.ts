@@ -30,7 +30,12 @@ export function parseBannerWindow(banner: HeadhuntingBanner) {
 }
 
 export function bannerRun(banner: HeadhuntingBanner): BannerDates {
-  const window = parseBannerWindow(banner);
+  // With no regional window, estimate regular rotations on the same
+  // calendar days at local reset. EN closes 16 hours later, which would
+  // incorrectly let the next rotation's transfers into the previous one.
+  const estimate = banner.poolServer && (banner.pull_type === 'standard' || banner.pull_type === 'kernel')
+    ? parseGameWindow(banner.global_date, undefined, banner.poolServer, true) : null;
+  const window = estimate ?? parseBannerWindow(banner);
   return {
     start: window?.start ?? null, end: window?.end ?? null,
     server: banner.poolServer ?? banner.timingServer ?? 'en', estimated: !!banner.global_date_estimated,

@@ -4,7 +4,7 @@ import { checkBannerLineups } from '../content/check-banner-lineups';
 import { bundledSimulatorCatalogue, projectedObtainFlags, simulatorObtainFlags } from '../../lib/gacha/catalogueServer';
 import { globalBannerPreview } from '../../lib/gacha/bannerSchedule';
 import { buildEligiblePool, type BannerDates } from '../../lib/gacha/gachaOperatorEligibility';
-import { parseBannerWindow, simulatorBannerConfig, selectedBannerConfig, simulatorLineup } from '../../lib/gacha/realGachaBanners';
+import { bannerRun, parseBannerWindow, simulatorBannerConfig, selectedBannerConfig, simulatorLineup } from '../../lib/gacha/realGachaBanners';
 import { packSimulatorPage, restoreSimulatorPage } from '../../lib/gacha/simulatorPageData';
 import { unpackPageProps } from '../../lib/content/pageRows';
 import { fiveStarWeightedPool, sixStarWeightedPool, simulatorPullable } from '../../lib/gacha/gachaEngine';
@@ -153,6 +153,32 @@ test('the planner and simulator respect separate EN and JP Standard openings and
     const kernel = build({ ...byName('Kernel #63 (Global)'), timingServer: server,
       global_window: jp ? table.servers.jp!.banners!['Kernel #63 (Global)'] : byName('Kernel #63 (Global)').global_window });
     assert.equal(kernel.otherSixStarPool.some(op => op.name === 'Goldenglow'), !jp);
+  }
+});
+
+test('missing JP and KR rotation windows estimate local resets for Kernel closes and Standard openings', () => {
+  const kernel = byName('Kernel #63 (Global)'), standard = byName('Standard Pool #177 (Global)');
+  for (const server of ['jp', 'kr'] as const) {
+    const prefix = server.toUpperCase() + ' ';
+    const eligible = (banner: HeadhuntingBanner, offset: number) => {
+      const methods = { Test: {
+        [prefix + 'Kernel Headhunting']: 'Yes',
+        [prefix + 'Kernel Addition Date']: new Date(Date.parse('2026-10-20T04:00:00+09:00') - offset).toISOString(),
+        [prefix + 'Standard Headhunting']: 'No',
+        [prefix + 'Standard Removal Date']: new Date(Date.parse('2026-10-09T04:00:00+09:00') + offset).toISOString(),
+      } };
+      return buildEligiblePool([{ name: 'Test', icon: null }], methods,
+        { Test: '2021/01/01' }, {}, bannerRun(banner), banner.pull_type === 'kernel').length > 0;
+    };
+    for (const schedule of [undefined, table.servers[server]]) {
+      const [classic, regular] = regionalBanners([kernel, standard], schedule, server);
+      assert.equal(bannerRun(classic).end?.toISOString(), '2026-10-19T19:00:00.000Z');
+      assert.equal(bannerRun(regular).start?.toISOString(), '2026-10-08T19:00:00.000Z');
+      assert(!eligible(classic, 0));
+      assert(!eligible(regular, 0));
+      assert(eligible(classic, 1));
+      assert(eligible(regular, 1));
+    }
   }
 });
 
