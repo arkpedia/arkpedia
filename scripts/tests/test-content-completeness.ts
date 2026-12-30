@@ -12,6 +12,10 @@ import assert from 'node:assert/strict';
 import { checkCompleteness, COLLECTIONS, countDrops, hasRecordedRelease, missingEnemyIcons, parseAllowShrink, recordedRelease, reviewCompleteness, writeQuarantine } from '../content/check-completeness.mjs';
 import { activeEventFarming, getEventFarmingMaterials } from '../../lib/farming/eventFarming';
 import { operatorRelease } from '../../lib/operators/operatorAvailability';
+import { globalBannerPreview, waitsForGlobal } from '../../lib/gacha/bannerSchedule';
+import { getBannerForEvent, type HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
+import { getBannerLineup, isLineupPending } from '../../lib/gacha/bannerLineup';
+import { regionalBanners } from '../../lib/time/regional';
 
 type Hold = { key: string; action: string; reason: string };
 /* One made-up collaboration, complete: a CN operator with its outfit, the event and banner
@@ -445,8 +449,38 @@ test('a Joint Operation or an Orienteering Global does not have yet holds no CN 
   assert.equal(keys({ globalPoolId: 'SPECIAL_EN_42_0_1' }).length, 2);
 });
 
-test('/schedule\'s table sanitizes forecast lineups and its event panel requires Global confirmation', () => {
+test('/schedule masks Global forecasts and projects independent JP and KR event lineups', () => {
   const source = fs.readFileSync('pages/schedule.tsx', 'utf8');
-  assert.match(source, /headhunting_banners: async \(\) => \(\(await import\('@\/data\/headhunting_banners\.json'\)\)\.default as HeadhuntingBanner\[\]\)\.map\(globalBannerPreview\)/);
-  assert.match(source, /getBannerForEvent\(displayEvent\.name, confirmedGlobalRange\(displayEvent\.global\), banners\.filter\(\(banner\) => !waitsForGlobal\(banner\)\)\)/);
+  assert.match(source, /headhunting_banners: async .*\.map\(globalBannerPreview\)/);
+  assert.match(source, /regionalBanners\(globalBanners, schedule, server\)/);
+  assert.match(source, /server !== 'en' \|\| !waitsForGlobal\(banner\)/);
+
+  const raw: HeadhuntingBanner = {
+    name: 'Orienteering #8', pull_type: 'orienteering', category: '', year: 2026,
+    linked_event: 'Test Event', cnPoolId: 'SPECIAL_77_0_4', cn_date: '2026/04/18–2026/05/02',
+    global_date: '2026/10/18–2026/11/01', global_date_estimated: true,
+    six_stars: ['CN Six'], five_stars: ['CN Five'], banner_image: '/cn.webp',
+  };
+  const table = [raw].map(globalBannerPreview);
+  const [en] = regionalBanners(table, undefined, 'en');
+  assert.equal(en.global_date, raw.global_date);
+  assert.equal(en.banner_image, null);
+  assert.deepEqual(getBannerLineup(en).featured, []);
+  assert.equal(getBannerForEvent('Test Event', null, table.filter(b => !waitsForGlobal(b))), null);
+
+  for (const server of ['jp', 'kr'] as const) {
+    const time = { startAt: '2026-10-19T07:00:00Z', endAt: '2026-11-01T19:00:00Z', timingSource: server };
+    const banners = regionalBanners(table, { sources: {}, banners: { [raw.name]: { ...time, lineup: {
+      lineupSource: 'announcement', six_stars: [server + ' Six'], five_stars: [server + ' Five'],
+      four_stars: [], rate_up_six_stars: [],
+    } } } }, server);
+    const panel = getBannerForEvent('Test Event', null, banners)!;
+    assert.equal(isLineupPending(panel), false);
+    assert.equal(panel.global_window?.startAt, time.startAt);
+    assert.deepEqual(getBannerLineup(panel).featured.map(op => op.name), [server + ' Six', server + ' Five']);
+    const [pending] = regionalBanners(table, { sources: {}, banners: { [raw.name]: time } }, server);
+    assert.equal(isLineupPending(pending), true);
+    assert.deepEqual(getBannerLineup(pending).featured, []);
+  }
+  assert.equal(isLineupPending(en), true);
 });
