@@ -1,4 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+// A room can already be visible partway through a smooth jump. Clicking its moving
+// toolbar then lets Playwright scroll the room back below the fold on mobile.
+async function expectSectionLanded(page: Page, section: 'furniture' | 'rewards') {
+  const panel = page.locator(`#event-section-panel-${section}`);
+  await expect.poll(() => panel.evaluate(el => {
+    const bar = document.querySelector('.event-detail-sticky-nav')!;
+    return Math.abs(el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 12);
+  })).toBeLessThanOrEqual(1);
+}
 
 test('rerun furniture shows dorm preview and collapsible furniture checklist', async ({ page }) => {
   const route = `/events/${encodeURIComponent("[Rerun] The Masses' Travels Rerun")}#furniture`;
@@ -143,11 +153,7 @@ test('enabling from a saved Off keeps the Furniture checkbox below the sticky ba
   // Measure only the movement caused by enabling the chibis, after that initial layout.
   await expect(page.locator('.event-banner-body.is-panoramic')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => page.evaluate(() => {
-    const section = document.querySelector('#event-section-panel-furniture')!;
-    const bar = document.querySelector('.event-detail-sticky-nav')!;
-    return Math.abs(section.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 12);
-  })).toBeLessThanOrEqual(1);
+  await expectSectionLanded(page, 'furniture');
   await toggle.evaluate(el => el.addEventListener('pointerdown', () => {
     el.dataset.beforeTap = String(el.getBoundingClientRect().top);
   }, { once: true }));
@@ -172,6 +178,7 @@ test('banner and furniture pause independently behind sticky navigation and resu
   const original = await chibi.elementHandle();
 
   await page.locator('#event-section-tab-furniture').click();
+  await expectSectionLanded(page, 'furniture');
   await expect(chibi).toHaveCSS('animation-play-state', 'paused');
   await expect(room).not.toHaveAttribute('data-event-paused');
   const show = page.locator('.event-dorm-toolbar button[aria-pressed]');
@@ -180,9 +187,11 @@ test('banner and furniture pause independently behind sticky navigation and resu
   await expect(resident).toHaveCSS('animation-play-state', 'running');
 
   await page.locator('#event-section-tab-rewards').click();
+  await expectSectionLanded(page, 'rewards');
   await expect(resident).toHaveCSS('animation-play-state', 'paused');
   await expect(chibi).toHaveCSS('animation-play-state', 'paused');
   await page.locator('#event-section-tab-furniture').click();
+  await expectSectionLanded(page, 'furniture');
   await expect(resident).toHaveCSS('animation-play-state', 'running');
   await banner.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
   await expect(chibi).toHaveCSS('animation-play-state', 'running');
