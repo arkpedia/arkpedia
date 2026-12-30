@@ -1,6 +1,6 @@
 import { SKILL_KINDS } from '@/lib/tier-list/endfieldPreview';
 import type { BuildData, BuildSkill } from './build';
-import { rewardIcon, type RewardList, type CatalogueTile, oroberylIcon, previewSlide, previewTile, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
+import { rewardIcon, type RewardItem, type RewardList, type CatalogueTile, oroberylIcon, previewSlide, previewTile, versionGuide, versionPath, versionSlug, versionUpdate, videoThumbnail, type VersionVideo, type Highlight, type Patch, type Registration, type VersionReward, type AnnouncementKind } from './versions';
 import { skinGallery, type Skin, type SkinRecord } from './skins';
 import { skportTools } from './skport';
 import type albums from '@/data/endfield-albums.json';
@@ -394,11 +394,12 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
   const slide = (image?: string) => previewSlide(patch.version, image) && hasArt(image) ? { image } : {};
   const deadline = (date?: string): date is string =>
     !!date && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(date) && Number.isFinite(Date.parse(date));
+  const drops = (items: RewardItem[]) => items.map(({ label, amount, icon }) => ({
+    label, amount, ...(rewardIcon(icon) && hasArt(icon) && { icon }),
+  }));
   const loot = ({ items, when, compactTitle }: RewardList) => ({
     ...(when && { when }), ...(compactTitle && { compactTitle }),
-    ...(items?.length && { items: items.map(({ label, amount, icon }) => ({
-      label, amount, ...(rewardIcon(icon) && hasArt(icon) && { icon }),
-    })) }),
+    ...(items?.length && { items: drops(items) }),
   });
   const signup = changes?.registration;
   const registration = signup?.url.startsWith('https://endfield.gryphline.com/version_briefing/') &&
@@ -408,6 +409,13 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
       ...(signup.details && { details: signup.details }), ...slide(signup.image), ...loot(signup),
     } : null;
   const highlight = (item: Highlight) => guideHighlight(patch.version, item, hasArt, index === rows.length - 1);
+  const activity = (item: Highlight) => ({
+    ...highlight(item), ...loot(item),
+    ...(item.rewardRows?.length && { rewardRows: item.rewardRows.map(({ title, when, items }) => ({
+      title, ...(when && { when }), items: drops(items),
+    })) }),
+  });
+  const skins = skinGallery((guide?.skins ?? []).filter(skin => skin.version === patch.version), operators, hasArt);
   const announced = (kind: AnnouncementKind): Highlight[] => {
     const entries = changes?.announced?.[kind] ?? [];
     const catalogue: (CatalogueTile & { id: string })[] = kind === 'operators'
@@ -452,6 +460,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     ...(registration && hasArt(oroberylIcon(patch.version)) && { oroberyl: oroberylIcon(patch.version) }),
     rewards: (changes?.rewards ?? []).map(item => ({
       ...highlight(item), ...loot(item),
+      ...(item.image && skins.some(skin => skin.image === item.image) && { image: item.image }),
       ...(item.redeemSteps && { redeemSteps: item.redeemSteps }),
       ...(item.selector && { selector: true }), ...(item.notesOnly && { notesOnly: true }),
       ...(deadline(item.endsAt) && { endsAt: item.endsAt }),
@@ -461,7 +470,7 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     trailer: changes?.trailerId && /^[\w-]{11}$/.test(changes.trailerId) && changes.trailerId !== video?.youtubeId
       ? { kind: 'trailer', version: patch.version, youtubeId: changes.trailerId } : null,
     announced: { operators: announced('operators'), weapons: announced('weapons'), areas: announced('areas'), bosses: announced('bosses') },
-    skins: skinGallery((guide?.skins ?? []).filter(skin => skin.version === patch.version), operators, hasArt),
+    skins,
     previous: rows[index - 1]?.patch.version ?? null,
     next: rows[index + 1]?.patch.version ?? null,
     calendar: schedule ? { versions: [schedule] } : null,
@@ -475,9 +484,9 @@ export const versionData: PageBuilder<VersionProps, string> = async (records, sl
     areas: (changes?.areas ?? []).flatMap(id => findArt(catalogue.maps, id)),
     bosses: (changes?.bosses ?? []).flatMap(id => findArt(catalogue.bosses, id)),
     stories: changes?.stories.map(item =>
-      ({ ...highlight(item), art: item.imageId ? findArt(stories, item.imageId)[0] ?? null : null })) ??
+      ({ ...activity(item), art: item.imageId ? findArt(stories, item.imageId)[0] ?? null : null })) ??
       stories.map(x => ({ title: x.name, description: '', art: findArt(stories, x.id)[0] })),
-    highlights: changes?.highlights.map(item => ({ ...highlight(item), ...loot(item) })) ?? [],
-    program: changes?.program?.map(highlight) ?? [],
+    highlights: changes?.highlights.map(activity) ?? [],
+    program: changes?.program?.map(activity) ?? [],
   };
 };

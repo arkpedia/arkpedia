@@ -117,14 +117,12 @@
   .header > :global(.page-header-trail) > :global(.eyebrow) { grid-area: 2 / 1 / auto / -1; margin-top: 8px; }
   .header > :global(.page-header-trail) > a { justify-self: start; }
 }
-.signup, .codeHeader, .sources, .amount, .totals, .selectors, .drops, .drop { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.signup, .codeHeader, .sources, .amount, .totals button, .drops, .drop { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .signup { order: 2; }
 .amount { gap: 4px; }
 .totals, .code, .rewardButton { font-size: 14px; }
-.totals, .rewardButton { justify-content: space-between; }
-.totals .selectors { min-height: 44px; text-align: left; font-weight: 600; color: var(--text-bright); }
-.selectors button { min-width: 44px; }
-.selectors .date, .skinPrice .date { font-weight: 400; }
+.totals button, .rewardButton { justify-content: space-between; }
+.skinPrice .date { font-weight: 400; }
 .amount img, .drop img { object-fit: contain; }
 .drop { flex: none; white-space: nowrap; flex-wrap: nowrap; gap: 4px; color: var(--text-bright); font-variant-numeric: tabular-nums; }
 .drop img { width: 34px; height: 34px; }
@@ -141,6 +139,11 @@
 .rewardRows .drops { margin-left: auto; }
 .rewardRows .drop img { width: 28px; height: 28px; }
 .rewardRows .drop { gap: 3px; }
+.pulls { display: grid; gap: 3px; padding: 8px 12px 12px; border-top: 2px solid var(--teal); background: var(--panel); font-size: 14px; text-wrap: balance; }
+.pulls > div { display: flex; align-items: center; gap: 8px; }
+.pulls strong { color: var(--text-bright); font-size: 17px; white-space: nowrap; }
+.pulls b { margin-left: auto; font-size: 24px; color: var(--teal); }
+.breakdown { display: flex; flex-wrap: wrap; column-gap: .25em; }
 .sources { margin-top: 8px; gap: 6px 16px; }
 .sources a { min-height: 36px; }
 .guideSection :is(.weapon, .operator) { width: 100%; text-align: left; }
@@ -163,11 +166,12 @@
 .extraWeapon, .sourceButton { font-size: 13px; }
 .extraWeapon { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-block: 6px; margin-top: 6px; border-top: 1px solid var(--line-soft); }
 @media (min-width: 831px) {
+  .systems > section:has(.rewardRows > :nth-child(12)) { grid-row: span 2; }
   .guideSection:has(.program) { grid-column: 1 / -1; }
   .program { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
   .program .event + .event:nth-child(2) { border-top: none; padding-top: 0; margin-top: 0; }
 }
-.totals button { min-height: 44px; text-align: left; }
+.totals button { width: 100%; min-height: 44px; text-align: left; }
 .page :is(.guideSection, .rewardRows, .signup, .totals, .code) button[aria-haspopup="dialog"]:focus-visible {
   outline: 1px solid var(--teal);
   outline-offset: 3px;

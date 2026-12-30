@@ -13,6 +13,7 @@ import GameIcon from '../components/GameIcon';
 import { useServer } from '../components/Server';
 import type { Artwork } from '../lib/archive';
 import ArtworkButton from '../components/ArtworkButton';
+import VersionRewardImage from '../components/VersionRewardImage';
 import { dateLabel, dayLabel, endOf, startOf, statusOf, type Version } from '../lib/calendar';
 import NewsCard, { NewsSource } from '../components/NewsCard';
 import { useLiveCalendar } from '../lib/live';
@@ -21,7 +22,8 @@ import type { VersionProps } from '../lib/pageData';
 import { serverZone, type Server } from '../lib/server';
 import { siteHref } from '../lib/siteHref';
 import { skinOfferLabel, skinPrice } from '../lib/skins';
-import { activities, guideSections, previewCodeVisible, versionPath, type VersionVideo, type CatalogueTile, type AnnouncementKind, type Highlight, type VersionReward } from '../lib/versions';
+import { versionPulls } from '../lib/versionPulls';
+import { activities, guideRewardRows, guideSections, previewCodeVisible, versionPath, type VersionVideo, type CatalogueTile, type AnnouncementKind, type Highlight, type VersionReward } from '../lib/versions';
 import styles from '../components/Version.module.css';
 
 const TEXT = {
@@ -34,7 +36,7 @@ const TEXT = {
   story: 'Story', highlights: 'More highlights', events: 'Events & activities',
   more: (title: string) => `More ${title.replace(/^New /, '').toLowerCase()}`,
   permanent: 'Permanent', skins: 'New skins', gallery: 'View skins', launch: 'Launch', preview: 'Events & highlights',
-  rewards: 'Rewards', guide: 'Version guide rewards', register: 'Pre-register',
+  rewards: 'Rewards', subtotal: 'Anniversary subtotal', guide: 'Version guide rewards', register: 'Pre-register',
   claim: 'Claim by', ended: 'Pre-registration closed', expires: 'Expires',
   copy: 'Copy code', copied: 'Copied', manual: 'Select the code to copy it manually.',
   program: 'Preview program', trailer: 'Trailer', video: (id: string, kind: string) => `Version ${id} ${kind}`,
@@ -221,41 +223,45 @@ function Registration({ registration, now }: Pick<VersionProps, 'registration'> 
   </div>;
 }
 
-function Rewards({ rewards, open, oroberyl }: Pick<VersionProps, 'rewards' | 'oroberyl'> & { open: OpenDetails }) {
-  const items = rewards.filter(item => !item.code && !item.notesOnly);
-  const [lead] = items;
-  const selectors = items.filter(item => item.selector);
+function Rewards({ patch, rewards, sources, open, oroberyl }: Pick<VersionProps, 'patch' | 'rewards' | 'oroberyl'> & { sources: Entry[]; open: OpenDetails }) {
+  const lead = rewards.find(item => !item.code && !item.notesOnly);
+  const rows = guideRewardRows(rewards, sources);
+  const codes = rewards.filter(item => item.code);
+  const pulls = versionPulls([...rows, ...codes]);
   return <section id="gifts" aria-label={TEXT.rewards}>
-    <Heading title={TEXT.rewards} icon="archive" />
+    <Heading title={TEXT.rewards} icon="archive">
+      {!!rows.length && <VersionRewardImage input={{
+        version: patch.version, title: patch.title, artwork: patch.image, subtotal: lead?.amount ?? '',
+        rows: rows.map(({ title, when, items }) => ({ title, when, items })), codes, pulls,
+      }} />}
+    </Heading>
     {lead && <div id="rewards" className={styles.totals}>
       <button className="btn-bare" type="button" aria-haspopup="dialog" onClick={() => open(rewards.find(item => item.notesOnly) ?? lead)}>
+        <span className={styles.date}>{TEXT.subtotal}</span>
         <Amount value={lead.amount || lead.title} icon={oroberyl} />
-        <span className={styles.date}>Across anniversary events</span>
       </button>
-      {!!selectors.length && <div className={styles.selectors}>
-        <span>Free 6★ picks<span className={styles.date}>{selectors[0].when}</span></span>
-        {selectors.map(item => {
-          const id = `reward-${items.indexOf(item)}`;
-          return <button id={id} type="button" key={item.title} className="btn-bare" aria-label={`${item.title} ×${item.items?.[0]?.amount || 1}`}
-            aria-haspopup="dialog" onClick={() => open(item)}><Drops items={item.items} /></button>;
-        })}
-      </div>}
     </div>}
-    {rewards.filter(item => item.code).map(item => <RewardCode key={item.code} item={item} open={open} />)}
+    {codes.map(item => <RewardCode key={item.code} item={item} open={open} />)}
     <div className={styles.rewardRows}>
-      {items.map((item, index) => {
-        if (item.selector) return null;
-        const id = index ? `reward-${index}` : 'anniversary';
-        return <button id={id} key={item.title} type="button" className={`btn-bare ${styles.rewardButton}`}
-          aria-haspopup="dialog" onClick={() => open(item)}>
+      {rows.map(({ id, title, when, items, detail }) =>
+        <button id={id} key={id} type="button" className={`btn-bare ${styles.rewardButton}`}
+          aria-haspopup="dialog" onClick={() => open(detail)}>
           <span>
-            <strong>{item.compactTitle || item.title}</strong>
-            {item.when && <span className={styles.date}>{item.when}</span>}
+            <strong>{title}</strong>
+            {when && <span className={styles.date}>{when}</span>}
           </span>
-          <Drops items={item.items} />
-        </button>;
-      })}
+          <Drops items={items} />
+        </button>)}
     </div>
+    {pulls && <div className={styles.pulls}>
+      <div>
+        <strong>{pulls.label}</strong>
+        <span className={styles.date}>{pulls.condition}</span>
+        <b>{pulls.value}</b>
+      </div>
+      <span className={styles.breakdown}>{pulls.breakdown.map((part, i) => <span key={part}>{i ? ' ' : ''}{part}</span>)}</span>
+      {pulls.note && <span className={styles.date}>{pulls.note}</span>}
+    </div>}
   </section>;
 }
 
@@ -354,8 +360,8 @@ function Highlights({ id, items, open }: { id: string; items: Entry[]; open: Ope
   </div>;
 }
 
-function Guide({ cover, groups, announced, skins, stories, rewards, now, launchDate, start, oroberyl }:
-  Pick<VersionProps, 'announced' | 'skins' | 'stories' | 'rewards' | 'launchDate' | 'start' | 'oroberyl'> &
+function Guide({ patch, cover, groups, announced, skins, stories, rewards, registration, now, launchDate, start, oroberyl }:
+  Pick<VersionProps, 'patch' | 'announced' | 'skins' | 'stories' | 'rewards' | 'registration' | 'launchDate' | 'start' | 'oroberyl'> &
   { groups: GuideSections; cover: ReactNode; now: number }) {
   const [selection, open] = useState<Entry | null>(null);
   const { asPath } = useRouter();
@@ -396,7 +402,9 @@ function Guide({ cover, groups, announced, skins, stories, rewards, now, launchD
       <Highlights id={id} items={data.items} open={open} />
     </section>;
   };
-  const dialog = selection?.code && !available.includes(selection) ? null : selection;
+  const signup = registration && now < Date.parse(registration.endsAt) ? { ...registration, title: TEXT.guide } : null;
+  const sources = [...stories, ...groups.flatMap(group => group.items), ...(signup ? [signup] : [])];
+  const dialog = (selection?.code && !available.includes(selection)) || (selection?.url && !signup) ? null : selection;
   return <>
     <div className={styles.spread}>
       {cover}
@@ -404,7 +412,7 @@ function Guide({ cover, groups, announced, skins, stories, rewards, now, launchD
     </div>
     <div className={`${styles.spread} ${styles.systems}`}>
       {!!skins.length && <NewSkins skins={skins} />}
-      <Rewards rewards={available} oroberyl={oroberyl} open={open} />
+      <Rewards patch={patch} rewards={available} sources={sources} oroberyl={oroberyl} open={open} />
       {['areas', 'events', 'bosses', 'headhunting', 'story', 'equipment', 'gameplay', 'pass', 'quality', 'highlights', 'program'].map(panel)}
     </div>
     {dialog && <GuideDialog item={dialog} close={() => open(null)} />}
@@ -531,8 +539,8 @@ export default function Overview({ patch, video, trailer, update, hasArtwork, pr
         {next && <Link className="ghost" prefetch={false} aria-label={`${TEXT.next} ${next}`} href={siteHref(versionPath(next))}>{next} ›</Link>}
       </nav>} />
     <main key={patch.version} id="main" className={styles.page}>
-      {guided ? <Guide cover={cover} oroberyl={oroberyl} groups={groups} announced={announced} skins={skins} stories={stories}
-        rewards={rewards} now={now} launchDate={launchDate} start={start} /> : <>
+      {guided ? <Guide patch={patch} cover={cover} oroberyl={oroberyl} groups={groups} announced={announced} skins={skins} stories={stories}
+        rewards={rewards} registration={registration} now={now} launchDate={launchDate} start={start} /> : <>
       <div className={styles.spread} data-preview={!!skins.length && people || undefined}>
         {cover}
         {people && <div className={styles.roster}>

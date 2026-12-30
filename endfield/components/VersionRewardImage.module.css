@@ -1,0 +1,36 @@
+.dialog {
+  --dialog-w: min(940px, max(720px, 100dvh));
+  --dialog-top: 10px;
+  --dialog-gutter: 20px;
+  margin: auto;
+}
+.dialog :global(.account-dialog-body) { padding: 12px; gap: 10px; }
+.dialog > header { padding-block: 6px; }
+.dialog > header h2 { font-size: 18px; }
+.preview {
+  flex: 0 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: scale-down; }
+.controls, .zoom, .actions { display: flex; align-items: center; gap: 6px; }
+.controls { flex: none; flex-wrap: wrap; justify-content: space-between; }
+.zoom { justify-content: center; }
+.zoom output { min-width: 4ch; text-align: center; font-family: var(--font-mono); font-size: 13px; }
+.actions button { white-space: nowrap; padding-inline: 10px; }
+.status { flex-basis: 100%; text-align: center; }
+@media (max-width: 720px) {
+  .dialog :global(.account-dialog-body) { padding: 8px; gap: 8px; }
+  .controls { justify-content: center; }
+  .actions { width: 100%; }
+  .actions button { flex: 1; }
+}
+@media (max-height: 500px) and (min-width: 420px) and (orientation: landscape) {
+  .dialog :global(.account-dialog-body) { flex-direction: row; align-items: center; padding: 8px; }
+  .preview { flex: 1 1 0; min-width: 0; max-height: calc(100dvh - 106px); }
+  .controls { width: 216px; justify-content: center; }
+}

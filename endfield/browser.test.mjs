@@ -100,6 +100,62 @@ test('a post-launch 2.0 roster opens published operators and weapons from both v
   }
 });
 
+test('a shared reward image follows claim deadlines without resetting zoom on clock ticks', async t => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.clock.install({ time: new Date('2027-01-07T03:57:00+08:00') });
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    window.rewardLabels = [];
+    CanvasRenderingContext2D.prototype.fillText = function (label, ...args) {
+      window.rewardLabels.push(label);
+      return draw.call(this, label, ...args);
+    };
+  });
+  await page.goto('/versions/2-0#rewards/image');
+  const dialog = page.getByRole('dialog');
+  const preview = dialog.locator('.image-viewport');
+  const image = preview.locator('img');
+  const labels = () => page.evaluate(() => window.rewardLabels.splice(0));
+  await image.evaluate(img => img.decode());
+  const original = await image.getAttribute('src');
+  const initial = await labels();
+  assert.ok(initial.includes('ENDFIELDV2'));
+  const summary = page.locator('#gifts > :last-child');
+  const checkTotal = async (printed, total, breakdown, estimate) => {
+    assert.ok(printed.indexOf('Total pulls') > printed.indexOf('Warfarin’s Workday'));
+    assert.ok(printed.indexOf('Total pulls') < printed.indexOf('ARKPEDIA'));
+    for (const text of [total, breakdown, estimate]) {
+      assert.ok(printed.some(label => label.includes(text)), text);
+      await expect(summary).toContainText(text);
+    }
+  };
+  if (initial.includes('Umbral Monument')) {
+    await checkTotal(initial, '63+', '48 from 24,040+ Oroberyl + 5 Warfarin + 5 Namtch + 5 basic permits', '≈65 with Umbral Monument');
+  }
+  await dialog.getByRole('button', { name: 'Zoom in' }).click();
+  await page.clock.fastForward(60_000);
+  await expect(preview).toHaveAttribute('data-zoom', '1.5');
+  await expect(image).toHaveAttribute('src', original);
+  await page.clock.fastForward(180_000);
+  await expect.poll(() => image.getAttribute('src')).not.toBe(original);
+  const remaining = await labels();
+  assert.ok(remaining.includes('ENDFIELDV2') && !remaining.includes('Pre-registration'));
+  if (initial.includes('Umbral Monument')) {
+    await checkTotal(remaining, '59+', '44 from 22,040+ Oroberyl + 5 Warfarin + 5 Namtch + 5 basic permits', '≈61 with Umbral Monument');
+  }
+  const afterClaim = await image.getAttribute('src');
+  await page.clock.fastForward(24 * 3600_000);
+  await expect.poll(() => image.getAttribute('src')).not.toBe(afterClaim);
+  const ended = await labels();
+  assert.ok(ended.includes('Anniversary gifts') && !ended.includes('ENDFIELDV2'));
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL('/versions/2-0#gifts');
+  const trigger = page.getByRole('button', { name: 'Share image' });
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toBeInViewport();
+});
+
 test('all guide entries are accessible in place at intermediate desktop widths', async t => {
   const page = await browser.newPage({ baseURL, viewport: { width: 1110, height: 800 }, reducedMotion: 'reduce' });
   t.after(() => page.close());
@@ -242,7 +298,7 @@ for (const width of [1440, 390]) {
       const redeem = page.getByRole('button', { name: /Redeem in game/ });
       await expect(redeem).toHaveAccessibleName(/T-Creds.*107,000.*sticker/);
       const dialog = page.getByRole('dialog');
-      const detail = async (trigger, description, close = 'Escape') => {
+      const detail = async (trigger, description, close = 'Escape', hasSlide = true) => {
         await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
         const position = () => page.evaluate(() => [scrollY, document.documentElement.scrollHeight, location.hash]);
         const before = await position();
@@ -252,9 +308,11 @@ for (const width of [1440, 390]) {
         await expect(dialog).toHaveCount(1);
         await expect(dialog).toContainText(description);
         const slide = dialog.getByRole('link', { name: /Open full-size artwork/ }).locator('img');
-        await expect(slide).toBeVisible();
-        await slide.evaluate(img => img.decode());
-        assert.ok(await slide.evaluate(img => img.clientWidth <= img.naturalWidth && img.clientHeight <= img.naturalHeight));
+        if (hasSlide) {
+          await expect(slide).toBeVisible();
+          await slide.evaluate(img => img.decode());
+          assert.ok(await slide.evaluate(img => img.clientWidth <= img.naturalWidth && img.clientHeight <= img.naturalHeight));
+        } else await expect(slide).toHaveCount(0);
         await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement) && document.body.style.overflow === 'hidden')).toBe(true);
         assert.deepEqual(await position(), before);
         if (close === 'backdrop') await page.mouse.click(4, 4);
@@ -265,13 +323,37 @@ for (const width of [1440, 390]) {
         assert.deepEqual(await position(), before);
       };
       await detail(redeem, 'Platform & Account → Exchange Code');
-      await expect(page.locator('#rewards')).toContainText('From Jan 22');
-      await detail(page.getByRole('button', { name: /6★ weapon of choice/ }), '6★ weapon of choice', 'backdrop');
-      await detail(page.getByRole('button', { name: /6★ operator of choice/ }), '6★ operator of choice');
+      await expect(page.locator('#rewards button')).toHaveCount(1);
+      await expect(page.locator('#rewards')).toContainText('Anniversary subtotal');
+      const listing = page.locator('#anniversary').locator('..');
+      for (const [id, title] of [['reward-3', '6★ operator of choice'], ['reward-4', '6★ weapon of choice']]) {
+        const pick = listing.locator('#' + id);
+        await expect(pick.locator('strong')).toHaveText(title);
+        await expect(pick).toContainText('From Jan 22');
+        await expect(pick.locator('b')).toHaveText('×1');
+        await expect(pick.locator('img')).toHaveCount(1);
+        await expect(page.getByRole('button', { name: new RegExp(title) })).toHaveCount(1);
+        await detail(pick, title, 'backdrop');
+      }
       const signup = page.locator('#claim-details');
       await expect(signup.locator('img')).toHaveCount(4);
       await detail(signup, 'Claim Rewards', 'button');
-      await detail(page.locator('#anniversary'), 'Anniversary gifts');
+      const { snapshotRecords } = await (await import('tsx/esm/api')).tsImport('./lib/files.ts', import.meta.url);
+      const guide = await snapshotRecords.read('endfield-patches.json');
+      const preview = guide.previews.find(row => row.version === '2.0');
+      await detail(page.locator('#anniversary'), 'Anniversary gifts', 'Escape', !!preview.rewards[0].image);
+      if (preview.highlights.some(row => row.rewardRows)) {
+        const total = page.locator('#gifts > :last-child');
+        await expect(total).toContainText('Total pulls');
+        await expect(total).toContainText('Excludes Main Mission Early Unlock');
+        assert.ok(await total.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+        await expect(listing.getByText('Footprints', { exact: true })).toHaveCount(1);
+        await expect(listing).toContainText('Wreath of Warmth portrait');
+        await detail(listing.getByRole('button', { name: /Perlica’s outfit/ }), 'Sunshine’s Regression');
+        await detail(listing.getByRole('button', { name: /Echoes of War/ }), '100 Oroberyl per stage');
+        await detail(listing.getByRole('button', { name: /Umbral Monument/ }), 'Monumental Etching');
+        await detail(listing.getByRole('button', { name: /Pre-registration/ }), 'Claim Rewards');
+      }
       await detail(page.locator('#rewards button').first(), 'Gifts Expo');
       await detail(page.locator('#areas-2'), 'Sigairon');
       await detail(page.locator('#events-0'), 'Shattered Protocol');

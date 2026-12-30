@@ -55,7 +55,9 @@ for (const patch of [...(patches?.versions ?? []), ...(patches?.previews ?? [])]
   }
   const rewards = patch.rewards ?? [];
   const registration = patch.registration ? [patch.registration] : [];
-  for (const { icon } of [...patch.highlights, ...rewards, ...registration].flatMap(row => row.items ?? [])) {
+  const activities = [...patch.stories, ...patch.highlights, ...(patch.program ?? [])];
+  const rows = [...activities, ...activities.flatMap(item => item.rewardRows ?? []), ...rewards, ...registration];
+  for (const { icon } of rows.flatMap(row => row.items ?? [])) {
     if (rewardIcon(icon) && existsSync(resolve(source, icon.slice(1)))) files.add(icon);
   }
   for (const { image } of [...announced, ...patch.stories, ...patch.highlights, ...(patch.program ?? []), ...rewards, ...registration]) {
