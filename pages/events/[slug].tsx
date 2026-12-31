@@ -500,7 +500,8 @@ export default function EventDetailPage({
     jumpCleanupRef.current?.();
     jumpCleanupRef.current = null;
     jumpTargetRef.current = next;
-    if (isSectionAfterSkins(next)) skinsLoadPausedRef.current = true;
+    const afterSkins = isSectionAfterSkins(next);
+    if (afterSkins) skinsLoadPausedRef.current = true;
     setJumpTarget(next);
     setActiveSection(next);
 
@@ -529,7 +530,7 @@ export default function EventDetailPage({
       clearJumpLock();
       // The banner or furniture can finish loading during the long jump past Skins.
       // Correct that shift only on a completed jump, never after the reader interrupts it.
-      if (next === 'music' && behavior === 'smooth') {
+      if (afterSkins && behavior === 'smooth') {
         const landed = targetTop();
         if (Math.abs(landed - top) > 1) window.scrollTo({ top: landed, behavior: 'instant' });
       }
@@ -539,8 +540,8 @@ export default function EventDetailPage({
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
     // The animation preference, banner and localized names can change the height above
-    // Furniture, Music and Materials on first load. Keep the heading clear of the sticky bar.
-    const settle = (next === 'stages' || next === 'music' || next === 'furniture') && behavior === 'auto'
+    // Furniture, Materials and the sections below Skins. Keep headings clear of the sticky bar.
+    const settle = (next === 'stages' || next === 'furniture' || afterSkins) && behavior === 'auto'
       ? new ResizeObserver(() => window.scrollTo({ top: targetTop(), behavior: 'instant' }))
       : null;
     if (settle && contentRef.current) {
