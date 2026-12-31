@@ -15,7 +15,7 @@ import type { ImportAliases } from '@/lib/planner/foreignImport';
 import { MAX_IMPORT_BYTES } from '@/lib/planner/untrusted';
 import { MAX_PLAN_FILE_SIZE, parsePullPlan, type SavedPullPlan } from '@/lib/pulls/plan';
 import { parseBackup, type ParsedBackup } from './backup';
-import { parseStoryFile, STORY_FILE_KIND, STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY } from '@/lib/story/storyProgress';
+import { storyFileStores, STORY_FILE_KIND } from '@/lib/story/storyProgress';
 import { parseMusicData } from '@/lib/music/musicData';
 import { MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY } from '@/lib/music/musicPlaylists';
 import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
@@ -41,7 +41,7 @@ export function readImportFile(text: string, aliases: ImportAliases | null): Imp
   let kind = '';
   try { kind = JSON.parse(text)?.kind ?? ''; } catch { /* CSV and older planner exports are tried below. */ }
   try {
-    if (kind === STORY_FILE_KIND) return { kind: 'backup', backup: { savedAt: null, stores: [{ key: STORY_PROGRESS_KEY, label: 'story progress', raw: JSON.stringify(parseStoryFile(text)), event: STORY_PROGRESS_EVENT }] } };
+    if (kind === STORY_FILE_KIND) return { kind: 'backup', backup: { savedAt: null, stores: storyFileStores(text) } };
     if (kind === 'arkpedia-music-playlists') {
       const music = parseMusicData(text);
       return { kind: 'backup', backup: { savedAt: null, stores: [

@@ -103,10 +103,9 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
   </>;
 }
 
-export function EventFurniture({ sets, chibis = [], animationsEnabled }: {
+export function EventFurniture({ sets, chibis = [] }: {
   sets: EventExtras['furniture'];
   chibis?: DormOperatorChibi[];
-  animationsEnabled: boolean;
 }) {
   const [hydrated, setHydrated] = useState(false);
   const text = useSiteText(EVENT_TEXT);
@@ -120,9 +119,7 @@ export function EventFurniture({ sets, chibis = [], animationsEnabled }: {
           <article key={set.title} className="panel event-furniture-set">
             <h3>{set.title}</h3>
             {(set.imagePath || set.themeId || (index === 0 && chibis.length > 0)) && (
-              !animationsEnabled ? (
-                <DormBackdrop standalone themeId={set.themeId} imagePath={set.imagePath} title={set.title} />
-              ) : hydrated ? (
+              hydrated ? (
                 <EventDormPreview
                   title={set.title}
                   themeId={set.themeId}

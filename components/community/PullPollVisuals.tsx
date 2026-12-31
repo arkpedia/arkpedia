@@ -3,8 +3,30 @@ import {stampKey,type PollBanner,type PollPortrait,type Want,type Stamp,type Own
 import {applicationBannerArt} from '@/lib/polls/pull-poll-art';
 import styles from './PullPoll.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { formatDayMonth, formatDayMonthYear } from '@/lib/pulls/format';
 import { POLLS_TEXT } from './strings';
+
+/** The Arknights vote always refers to Global, even for a JP or KR reader.
+ * A legacy estimate flag alone cannot distinguish datamined and confirmed dates. */
+export function PollBannerDates({ banner, compact = false }: { banner: PollBanner; compact?: boolean }) {
+  const locale = useSiteLocale();
+  const common = useSiteText(COMMON_TEXT);
+  const text = useSiteText(POLLS_TEXT);
+  const timingLabel = useTimingLabel();
+  if (banner.artwork) return null;
+  if (!banner.start || !banner.end) return <span className={styles.bannerDates}>{text('banner.unknownDate')}</span>;
+  const timing = banner.releaseTiming ?? (banner.estimated ? 'estimated' : null);
+  const fullStart = !compact && banner.start.slice(0, 4) !== banner.end.slice(0, 4);
+  return <span className={styles.bannerDates} data-banner-dates={timing ?? 'unknown'}>
+    {common('server.en')} · <time dateTime={banner.start}>{(fullStart ? formatDayMonthYear : formatDayMonth)(banner.start, locale)}</time>
+    {' – '}<time dateTime={banner.end}>{(compact ? formatDayMonth : formatDayMonthYear)(banner.end, locale)}</time>
+    {' · '}<span className="meta-part">{timingLabel(timing) ?? text('banner.unknownSource')}</span>
+  </span>;
+}
+
 export function OperatorTile({name,want,portraits,small=false,owned=0,reportedOwned=false}:{name:string;want?:Want;portraits:Record<string,PollPortrait>;small?:boolean;owned?:number;reportedOwned?:boolean}){
   const officialNames = useOfficialRecordNames(),text=useSiteText(POLLS_TEXT);
   // A manual declaration carries no potential and must not imply P1.

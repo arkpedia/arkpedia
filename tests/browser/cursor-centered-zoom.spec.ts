@@ -14,10 +14,14 @@ test.beforeEach(async ({ page }) => {
 
 test('Story Map wheel zoom stays centered around the cursor in embedded and full-screen modes', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop wheel zoom check');
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   const viewport = page.locator('.story-map-viewport');
   const board = page.locator('.story-map-board');
   await expect(board).toBeVisible();
+  // Begin the cursor test from the authored full-board overview. The default
+  // opening size now keeps the smaller targets usable on all screens.
+  const fit = page.getByRole('button', { name: 'Fit', exact: true });
+  if (await fit.isEnabled()) await fit.click();
   await expect.poll(() => viewport.evaluate(el => el.querySelector('.story-map-board')!.getBoundingClientRect().width <= el.clientWidth)).toBe(true);
 
   // Start slightly zoomed in so both axes have scroll room (no edge clamping on tick 1).

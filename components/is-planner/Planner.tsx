@@ -1,3 +1,4 @@
+import TerraWeather from '@/components/ui/TerraWeather';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
@@ -54,6 +55,7 @@ function Themes({ themes, season, choose }: { themes: Theme[]; season: number; c
     onPointerLeave={() => setHover(undefined)} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setHover(undefined);
     }}>
+    <TerraWeather season={season} />
     {themes.map((theme, index) => <button type="button" data-is-theme={theme.id} key={theme.id} aria-pressed={season === theme.id}
       data-open={active === theme.id || undefined}
       style={{ '--index': index, '--shift': theme.id > active ? 1 : 0 } as CSSProperties}

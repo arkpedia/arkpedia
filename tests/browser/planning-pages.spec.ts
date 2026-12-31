@@ -289,10 +289,17 @@ test.describe('/planner operators', () => {
     await page.addInitScript((state) => { try { localStorage.setItem('plannerState', state); } catch {} }, JSON.stringify({ selectedNames: ['Executor'], builderStates: { Executor: STATE } }));
     await page.goto("/operator-planner");
     await page.getByRole('tab', { name: /Executor/ }).first().click();
-    const portrait = page.locator('.simple-portrait').first();
-    await expect(portrait.locator('img')).toBeVisible();
-    const { frameTop, imgTop } = await portrait.evaluate((el) => ({ frameTop: el.getBoundingClientRect().top, imgTop: el.querySelector('img')!.getBoundingClientRect().top }));
-    expect(imgTop, 'the image is not enlarged up past the frame').toBeGreaterThanOrEqual(frameTop - 1);
+    const portrait = page.locator('.simple-portrait');
+    // Check the foreground portrait and the separate scene behind it.
+    for (const selector of ['.simple-portrait-art img', '.simple-portrait-backdrop']) {
+      const image = portrait.locator(selector);
+      await expect(image).toBeVisible();
+      const { frameTop, imgTop } = await image.evaluate(img => ({
+        frameTop: img.closest('.simple-portrait')!.getBoundingClientRect().top,
+        imgTop: img.getBoundingClientRect().top,
+      }));
+      expect(imgTop, `${selector} is not enlarged up past the frame`).toBeGreaterThanOrEqual(frameTop - 1);
+    }
   });
 });
 
@@ -447,11 +454,18 @@ test.describe("/gacha-simulator", () => {
         for (let i = 0; i < 5; i += 1) { await ten.click(); await page.waitForTimeout(400); }
         const toggle = page.getByRole('button', { name: /Pull history/ });
         await toggle.click();
-        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+        // A featured pull adds another row below history. Scroll as far down as
+        // the toggle stays reachable, so Playwright cannot move it before pressing.
+        await toggle.evaluate(button => window.scrollTo({
+          top: window.scrollY + button.getBoundingClientRect().top - 100, behavior: 'instant',
+        }));
         await page.waitForTimeout(400);
+        await expect(toggle).toBeInViewport({ ratio: 1 });
+        const beforeClose = await page.evaluate(() => window.scrollY);
         await toggle.click();
         await page.waitForTimeout(700);
         const ys = [await page.evaluate(() => Math.round(window.scrollY))];
+        expect(Math.abs(ys[0] - beforeClose), 'closing history holds the press position').toBeLessThan(4);
         expect(ys[0], 'the history closed from low on the page').toBeGreaterThan(600);
         for (let i = 0; i < 25 && ys[ys.length - 1] > 0; i += 1) {
           await page.mouse.move(200, 400);

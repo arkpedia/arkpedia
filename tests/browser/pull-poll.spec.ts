@@ -66,6 +66,38 @@ async function pinPlannerBanner(page:Page){
     ]};
   });
 }
+test('poll banner dates keep separate confidence in voting and both results views',async({page,isMobile})=>{
+  await setup(page,isMobile?'light':'dark');
+  await page.route('**/api/polls/settings',route=>route.fulfill({json:{'pull-or-skip':{open:true,results:true,closesAt:null,resultsAfterClose:false,featured:true}}}));
+  // A release can have no datamined Limited banners. Exercise all three states
+  // without changing ballot eligibility or depending on today's schedule.
+  await fixturePageProps(page,'/polls/pull-or-skip',(props:{banners:PollBanner[]})=>{
+    const base={aliases:[],start:'2098-12-01',end:'2098-12-15',endAt:'2098-12-15T11:00:00Z',image:null,operators:[],category:'limited',limited:true,estimated:false};
+    props.banners=[
+      {...base,id:'a',name:'First fixture',releaseTiming:'confirmed'},
+      {...base,id:'b',name:'Second fixture',releaseTiming:'datamined'},
+      {...base,id:'c',name:'Third fixture',releaseTiming:'cn-estimate',estimated:true},
+      {...base,id:'d',name:'Legacy estimate',estimated:true},
+      {...base,id:'e',name:'Unattributed legacy dates'},
+    ];
+  });
+  const checkDates=async()=>{
+    for(const [timing,label] of [['confirmed','Confirmed'],['datamined','Datamined'],['cn-estimate','Estimated (CN)'],['estimated','Estimated'],['unknown','Source unknown']]){
+      const dates=page.locator(`article [data-banner-dates="${timing}"]`);
+      await expect(dates).toBeVisible();
+      await expect(dates).toHaveText(`Global · 1 Dec – 15 Dec 2098 · ${label}`);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  };
+  await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
+  await checkDates();
+  await expect(firstBanner(page)).toContainText('Lineup still classified');
+  await page.getByRole('tab',{name:'Results',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Detailed',exact:true})).toBeVisible();
+  await checkDates();
+  await page.getByRole('button',{name:'Detailed',exact:true}).click();
+  await checkDates();
+});
 test('share image retains decoded artwork and remains downloadable when another image never settles',async({page})=>{
   test.setTimeout(45000);
   await setup(page,'dark');

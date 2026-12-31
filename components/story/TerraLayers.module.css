@@ -1,0 +1,119 @@
+.trigger, .panel button:where(:global(.btn-bare)), .heading, .item, .row, .picked, .legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.trigger {
+  position: relative;
+  color: var(--ink);
+  min-height: var(--control-h);
+  min-width: var(--control-h);
+  justify-content: center;
+  padding-inline: 8px;
+  font: 600 15px/1.2 var(--font-body);
+}
+.trigger[data-active="true"], .trigger:hover, .trigger[aria-expanded="true"] { color: var(--signal); }
+.trigger[data-active="true"]::after { content: ''; position: absolute; bottom: 1px; left: 22%; right: 22%; height: 2px; background: currentColor; }
+@media (max-width: 1230px) { .trigger span { display: none; } .trigger { padding: 0; } }
+.panel {
+  position: fixed;
+  z-index: 5;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: rgb(12 19 25 / .98);
+  padding: 0 10px 7px;
+  border: 1px solid var(--scrim-control-border);
+  border-radius: var(--radius-frame);
+  box-shadow: var(--shadow-lift);
+  font: 500 15px/1.28 var(--font-body);
+  text-shadow: none;
+  scrollbar-width: thin;
+  scroll-padding-top: 46px;
+  --text-dim: var(--scrim-ink);
+  --text: var(--ink);
+  --rule: rgb(204 226 238 / .14);
+}
+.heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 46px;
+  padding-left: 8px;
+  background: rgb(12 19 25);
+}
+.heading strong { font-size: 18px; margin-right: auto; }
+@media (max-width: 360px) {
+  .heading { gap: 2px; padding-left: 6px; }
+  .heading strong { font-size: 15px; }
+}
+.panel button:where(:global(.btn-bare)) { text-align: left; color: inherit; font: inherit; padding: 0 8px; min-height: var(--control-h); }
+.panel :is(button, input):focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.panel[data-pointer] button:focus-visible { outline: none; }
+.panel :is(.heading, .picked) button:global(.btn-bare) { font-size: 13px; color: var(--signal); }
+.panel button:where(:global(.btn-bare)):hover { background: var(--rule); }
+.panel button:disabled { opacity: .4; background: transparent; }
+.panel button svg { flex-shrink: 0; }
+.row { border-top: 1px solid var(--rule); gap: 0; }
+.row button { min-height: var(--control-h); }
+.row button:first-child, .item button:first-child { flex: 1; min-width: 0; }
+.row span, .item span, .action span { display: block; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.panel small { display: block; font: 500 12px/1.3 var(--font-body); color: var(--scrim-ink); }
+.row button:last-child {
+  color: var(--scrim-ink);
+  min-width: var(--control-h);
+  justify-content: center;
+}
+.row button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.row i { display: block; flex: none; width: 32px; height: 18px; padding: 3px; border-radius: var(--radius-control); background: var(--scrim-control-border); }
+.row i::before { content: ''; display: block; width: 12px; height: 12px; border-radius: var(--radius); background: var(--ink); }
+.row [aria-checked="true"] i { background: var(--signal); }
+.row [aria-checked="true"] i::before { margin-left: auto; background: var(--scrim-ground); }
+.body { padding: 0 6px 9px; }
+.body p { font: 400 13px/1.4 var(--font-body); color: var(--scrim-ink); margin: 5px 2px; }
+.body input {
+  display: block; width: 100%; padding: 7px 9px; height: var(--control-h);
+  margin-block: 7px;
+  color: var(--ink); background: var(--plate); border: 1px solid var(--scrim-control-border);
+  font: 400 18px/1.2 var(--font-body);
+}
+.body input::placeholder { color: var(--scrim-ink); }
+.lookup { position: relative; display: flex; align-items: center; margin-block: 3px 9px; }
+.lookup > svg { position: absolute; left: 8px; pointer-events: none; color: var(--scrim-ink); }
+.lookup input { margin: 0; padding-inline: 34px var(--control-h); }
+.lookup input::-webkit-search-cancel-button { appearance: none; }
+.lookup button { position: absolute; right: 0; }
+.list > button { width: 100%; padding-block: 5px; }
+.action, .action > div { display: flex; align-items: center; }
+.action { border-top: 1px solid var(--rule); }
+.action > div, .action > button:first-child { flex: 1; min-width: 0; padding: 5px 6px; gap: 7px; }
+.action > div svg { flex-shrink: 0; color: var(--scrim-ink); }
+.action strong { color: var(--signal); font-size: 13px; white-space: nowrap; }
+.action small { color: var(--scrim-amber); }
+.action:has(small) strong { color: var(--scrim-ink); font-weight: 500; }
+.action [data-layer-jump] svg, .item [data-layer-jump] svg, .action:has(small) > svg { color: var(--scrim-amber); }
+.body .reader { width: 100%; color: var(--signal); border-top: 1px solid var(--rule); margin-top: 6px; }
+.reader svg:last-child { margin-left: auto; }
+.list { max-height: min(210px, 34dvh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.list .item, .list > button { border-top: 1px solid var(--rule); }
+.item button:first-child { padding-block: 6px; }
+.picked { justify-content: space-between; padding-left: 2px; }
+.legend { font-size: 13px; gap: 6px; }
+.legend svg:not(:first-child) { margin-left: 9px; }
+.types { display: flex; flex-wrap: wrap; gap: 5px; }
+.types button { border: 1px solid var(--rule); font-size: 13px; min-height: var(--control-h); }
+.types button[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); }
+
+.list > [data-layer-person] { overflow-wrap: anywhere; }
+
+@media (pointer: coarse) {
+  .panel { --control-h: 44px; }
+  .panel .types button { min-width: var(--control-h); justify-content: center; }
+}
+@media (max-height: 540px) {
+  /* In landscape, put the hints below results so the first choice
+     fits alongside its active filter and the sticky heading. */
+  .body:has(.types, .dialogue) { display: flex; flex-direction: column; }
+  .dialogue, .types + p { order: 1; }
+  .list { overscroll-behavior: auto; }
+}

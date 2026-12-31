@@ -45,6 +45,7 @@
      #E7EEF3 text was the harshness people reported; this spans about a third
      of that distance. */
   --bg: #0f151b;
+  --expedition-ground: #041425;
   /* Each edition's ground, kept apart from --bg because the Endfield document redefines --bg:
      the edition switch's sweep covers the page in the destination's ground (GameSweep). */
   --edition-ground-arknights: #0f151b;
@@ -219,13 +220,11 @@
      the same thing is a second vocabulary for one idea. */
   --row-grad-hi: #232d37;
 
-  /* Radii come from the 2-4px family and nowhere else. --radius is the default
-     for every control and surface, --radius-frame (3px) is an outermost frame or a
-     floating menu, --radius-control (4px) is the ceiling, allowed on a control
-     that is a tile (an icon button, a large action). Never a literal. */
+  /* Both editions share the same crisp corners and missing-art hatch. */
   --radius: 2px;
-  --radius-frame: 3px;
-  --radius-control: 4px;
+  --radius-frame: var(--radius);
+  --radius-control: var(--radius);
+  --art-hatch: repeating-linear-gradient(135deg, transparent 0 7px, var(--line-soft) 7px 8px);
 
   /* The page frame, which the nav, every <header> and every <main> share: content
      spans --frame-max less two gutters, so 224-1216 at 1440 and 24-366 at 390.
@@ -334,6 +333,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #F1F3F5;
+  --expedition-ground: #eaf4f3;
   --edition-ground-arknights: #F1F3F5;
   --edition-ground-endfield: #eeeee9;
   --panel: #FBFCFD;
@@ -615,6 +615,13 @@ html, body {
   min-height: 100vh;
   overflow-anchor: none;
 }
+/* The grid belongs to the canvas. Leave illustrated environments to their own art. */
+body:where(:has(main):not(:has(.story-archive, [data-is-theme]))) {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center top;
+}
+
 /* Reserve the scrollbar's width whether or not there is one to show.
    Without this, a page that grows past the viewport -- a filter opening, a
    list loading, a section expanding -- gains a scrollbar mid-interaction and
@@ -634,6 +641,43 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+/* One registration mark across both games. A frame's mark touches its inside
+   edge. Unboxed titles use the existing gap above the first line. Keep the
+   positioning weak to preserve sticky panels, action menus and reading panes. */
+:where(
+  section.front-panel:has(h2), section.panel.op-section:has(h2), section.panel:has(> h2.section-title:first-child), .section-rule,
+  .page-header, .section-rule-heading, main > section.op-section:not(.panel) > h2:first-child,
+  .information-section > h2:first-child
+) {
+  position: relative;
+  --rule-top: -8px;
+  --rule-inset: 0px;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--rule-top);
+    inset-inline-start: var(--rule-inset);
+    width: 28px;
+    height: 2px;
+    background: var(--teal-fill);
+    pointer-events: none;
+  }
+}
+/* The static inline position of a plain block follows its responsive
+   padding. Explicit grid or flex frames can set their own heading inset. */
+:where(section.front-panel, section.panel) {
+  --rule-top: 0px;
+  --rule-inset: auto;
+}
+:where(.section-rule) {
+  --rule-top: 0px;
+  --rule-inset: 16px;
+}
+.page-header {
+  --rule-inset: var(--page-gutter);
+  --rule-top: 16px;
+}
+
 /* The page header: eyebrow, h1, optional .sub and actions, and a hairline under it.
    Render it with components/ui/PageHeader, as a SIBLING of <main> -- never inside
    it, or it starts a gutter to the right of the content (the /obtain-method bug).
@@ -648,7 +692,7 @@ header,
 }
 /* A tool page that needs its first screen for the tool: same eyebrow, same h1 size,
    less air around them. */
-.page-header.page-header-slim { padding-top: 16px; padding-bottom: 12px; }
+.page-header.page-header-slim { --rule-top: 4px; padding-top: 16px; padding-bottom: 12px; }
 .page-header.page-header-slim h1 { margin-bottom: 4px; }
 .page-header > .sub { margin: 0; line-height: 1.5; text-wrap: pretty; }
 /* The page's title: fluid up to 36px, its line height a share of its size so the fallback
@@ -699,6 +743,7 @@ div.page-header-sticky-actions { box-sizing: border-box; max-width: var(--frame-
 .eyebrow a:visited,
 .eyebrow a:hover,
 .eyebrow a:active {
+  text-underline-offset: .22em;
   color: inherit;
 }
 /* A link inside PROSE -- .sub and .hint are the site's two body-text classes.
@@ -783,6 +828,55 @@ h2.section-title,
   margin: 0 0 var(--heading-gap);
   letter-spacing: 0.03em;
 }
+/* A panel's head: its heading, and at the far end one small link to the page the panel
+   summarises (Events → Schedule). The row takes the heading's --heading-gap, so the content
+   starts where it did under a bare heading. Shared with Endfield's home (its _app loads this
+   sheet), where --teal is the signal yellow. The colour's fade is in motion.css. */
+.front-panel-head {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--heading-gap);
+}
+.front-panel-head > h2 { margin-bottom: 0; }
+.front-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: -2px 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-decoration: none;
+  text-align: end;
+  /* One line always: where a language runs long, the heading beside it wraps instead. */
+  white-space: nowrap;
+}
+/* A drawn chevron, so it takes the link's ink in every state and theme. */
+.front-panel-link::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+@media (hover: hover) {
+  .front-panel-link:hover { color: var(--teal); text-decoration: underline; }
+}
+.front-panel-link:focus-visible { color: var(--teal); text-decoration: underline; }
+/* Compact mono actions are paired with the same display title in both games. */
+.front-panel-head > :is(.front-panel-link, small) {
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
 /* The name of a thing, not a section: an entity (the enemy in the handbook, the
    planner's operator, the operator's selected skill), a dialog or a card. One voice,
    never larger than 22px, and never larger than the section h2 above it: the skill name
@@ -1002,8 +1096,9 @@ a.primary:where(:has(~ :is(button, a).ghost)),
 .waiting-box {
   text-align: center;
   padding: 80px 20px;
-  border: 1px dashed var(--line);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-frame);
+  background: var(--art-hatch) top / 100% 6px no-repeat var(--panel);
   margin-top: 20px;
 }
 /* The first thing on the page starts 24px under the header hairline, like every page

@@ -92,7 +92,8 @@ test("Aphrissa's lab requests the full scene and keeps a room-sized still if una
   await expect(panel.locator('.event-furniture-piece-row')).toHaveCount(21);
 });
 
-test('one animation preference stops both event previews and skips their loads on later visits', async ({ page }) => {
+test('one animation preference freezes both full event previews, even on a later visit', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const banner = page.locator('#event-section-panel-banner');
   const furniture = page.locator('#event-section-panel-furniture');
   const option = { name: 'Chibi & furniture animations' };
@@ -114,8 +115,9 @@ test('one animation preference stops both event previews and skips their loads o
   await page.keyboard.press('Space');
   await expect(room).toBeFocused();
   await expect(top).not.toBeChecked();
-  await expect(banner.locator('.event-banner-chibi-stage')).toHaveCount(0);
-  await expect(furniture.locator('.event-dorm-toolbar, canvas')).toHaveCount(0);
+  await expect(banner.locator('.event-banner-chibi-stage').first()).toBeVisible();
+  await expect(furniture.locator('.event-dorm-toolbar button').first()).toBeVisible();
+  await expect(furniture.locator('.event-dorm-stage').first()).toHaveAttribute('data-event-paused', '');
   await expect(furniture.locator('.event-dorm-backdrop')).toHaveAttribute('src', /preview\.webp/);
   await furniture.locator('summary').first().click();
   await expect(furniture.locator('.event-furniture-piece-row').first()).toBeVisible();
@@ -125,23 +127,27 @@ test('one animation preference stops both event previews and skips their loads o
   await expect(room).not.toBeChecked();
   await furniture.scrollIntoViewIfNeeded();
   await expect(furniture.locator('.event-dorm-backdrop')).toBeVisible();
-  await expect(furniture.locator('.event-dorm-toolbar, canvas')).toHaveCount(0);
+  await expect(furniture.locator('.event-dorm-toolbar button').first()).toBeVisible();
+  await expect(furniture.locator('.event-dorm-stage').first()).toHaveAttribute('data-event-paused', '');
   await page.goto('/events/' + encodeURIComponent('[Rerun] Ato Rerun'));
   await expect(top).not.toBeChecked();
   await expect(banner.getByRole('button', { name: 'Matsukiri: operator preview' })).toBeVisible();
-  await expect(banner.locator('.event-reward-pair')).toHaveCount(0);
-  expect(animatedAssets).toEqual([]);
+  const lounge = banner.locator('.event-reward-pair .event-banner-chibi-stage');
+  await lounge.scrollIntoViewIfNeeded();
+  await expect(lounge).toBeVisible();
+  await expect(lounge).toHaveAttribute('data-event-paused', '');
+  await expect.poll(() => animatedAssets.some(url => url.includes('/models/operator/'))).toBe(true);
 
   await top.check();
-  await expect(banner.locator('.event-reward-pair .event-banner-chibi-stage')).toBeVisible();
-  await banner.locator('.event-reward-pair').scrollIntoViewIfNeeded();
-  await expect.poll(() => animatedAssets.some(url => url.includes('/models/operator/'))).toBe(true);
+  await lounge.scrollIntoViewIfNeeded();
+  await expect(lounge).not.toHaveAttribute('data-event-paused');
   await page.goto('/events/' + encodeURIComponent('[Story Collection] Bolívar Diagnosed') + '#furniture');
   await expect(room).toBeChecked();
   await expect(furniture.locator('.event-dorm-toolbar button').first()).toBeVisible();
 });
 
 test('enabling from a saved Off keeps the Furniture checkbox below the sticky bar as chibis load', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     localStorage.setItem('arkpedia:settings', JSON.stringify({ version: 3, values: { eventAnimations: false } }));
   });
@@ -166,6 +172,7 @@ test('enabling from a saved Off keeps the Furniture checkbox below the sticky ba
 });
 
 test('banner and furniture pause independently behind sticky navigation and resume in place', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   // Exercise the animated fallback too, including browsers with no usable WebGL.
   await page.route('**/dorm-scenes/**/scene.json', route => route.fulfill({ status: 404 }));
   await page.route('**/*.skel', route => route.fulfill({ status: 404 }));
@@ -197,4 +204,29 @@ test('banner and furniture pause independently behind sticky navigation and resu
   await expect(chibi).toHaveCSS('animation-play-state', 'running');
   await expect(resident).toHaveCSS('animation-play-state', 'paused');
   expect(await chibi.evaluate((el, node) => el === node, original)).toBe(true);
+});
+
+test('system and site reduction pause event previews without erasing the reader’s choice', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/events/' + encodeURIComponent('[Side Story – Carnival] Till the Lands Become an Orange') + '#banner');
+  const top = page.locator('#event-section-panel-banner').getByRole('checkbox', { name: /Chibi & furniture animations/ });
+  const lounge = page.locator('.event-banner-chibi-stage').first();
+  await expect(top).toBeChecked();
+  await lounge.scrollIntoViewIfNeeded();
+  await expect(lounge).not.toHaveAttribute('data-event-paused');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('.settings-motion').getByText('Reduced', { exact: true }).click();
+  await expect(top).toBeDisabled();
+  await expect(top).not.toBeChecked();
+  await expect(top).toHaveAccessibleName(/Paused by reduced motion/);
+  await expect(lounge).toHaveAttribute('data-event-paused', '');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.settings-motion').getByText('System', { exact: true }).click();
+  await expect(top).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(top).toBeEnabled();
+  await expect(top).toBeChecked();
+  await lounge.scrollIntoViewIfNeeded();
+  await expect(lounge).not.toHaveAttribute('data-event-paused');
 });

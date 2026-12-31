@@ -12,7 +12,8 @@ import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import type { EventAlbumIndex, EventAlbum } from './eventAlbums';
 import { isRerun } from './eventName.mjs';
-import { loadAllEventYears, type EventStoresFile } from './loadEventsData';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import type { EventStoresFile } from './loadEventsData';
 import type { EventRewardsFile } from './tableRewards';
 
 const titleKey = (name: string) => eventMusicKey(name).normalize('NFD').replace(/\p{M}/gu, '');
@@ -81,10 +82,9 @@ export function buildEventAlbums(albums: readonly RawAlbum[]): EventAlbumIndex {
 
   const stores = readDataTable<EventStoresFile>('event-stores.json').events;
   const rewards = readDataTable<EventRewardsFile>('event-rewards.json').events;
-  const banners = readDataTable<HeadhuntingBanner[]>('headhunting_banners.json');
+  const { banners, events } = getCanonicalSchedule();
   const operators = getAllOperators();
   const releases = new Map(operators.map(op => [op.name, op.characterInfo?.['Release Date'] ?? '']));
-  const events = loadAllEventYears() as ScheduleEvent[];
   const welfareRewards = withWelfareEventLinks(readDataTable<{ rewards: FreeReward[] }>('free-rewards.json').rewards, events);
   const lobbies = pageMusicTable();
   const result: EventAlbumIndex = Object.create(null);

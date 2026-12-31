@@ -41,6 +41,7 @@ interface GreenShopSummary {
 }
 
 interface Props {
+  through: string;
   settings: IncomeSettings;
   onChange: (settings: IncomeSettings) => void;
   yellowHeld: number;
@@ -71,6 +72,7 @@ export default function CertShopPanel({
   monthlyRecruitGreen,
   imported,
   walletLocked = false,
+  through,
 }: Props) {
   const text = useSiteText(PULLS_TEXT);
   const rateModeOptions = [
@@ -124,7 +126,18 @@ export default function CertShopPanel({
   }
 
   return (
-    <div className={styles.certPanel} role="region" aria-label={text('cert.shops')}>
+    <details className={styles.certPanel}>
+      <summary className={styles.certSummary}>
+        <span>{text('cert.shops')} <small>{text('columns.until')} {through}</small></span>
+        <span>
+          <ContentImg src={ICON_YELLOW} alt="" width={20} height={20} />
+          {text('cert.yellow.name')}{' '}
+          {yellowEnabled ? '+' + formatNumber(yellowSummary.pulls) : text('cert.off')}
+          <ContentImg src={ICON_GREEN} alt="" width={20} height={20} />
+          {text('cert.green.name')}{' '}
+          {greenEnabled ? '+' + formatNumber(greenSummary.pulls) : text('cert.off')} {text('cert.pulls')}
+        </span>
+      </summary>
       <div className={styles.certRecruitBar}>
         <div className={styles.certRecruitInputs}>
           <span className={styles.certRecruitLabel}>
@@ -425,6 +438,6 @@ export default function CertShopPanel({
           </div>
         </div>
       </div>
-    </div>
+    </details>
   );
 }

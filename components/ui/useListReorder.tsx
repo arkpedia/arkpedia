@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { createPortal } from 'react-dom';
@@ -67,7 +68,7 @@ export function useListReorder(onMove: (from: number, to: number) => void, revis
   useClientLayoutEffect(() => {
     const positions = before.current;
     before.current = null;
-    if (!positions || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!positions || reducedMotion()) return;
     for (const [row, top] of positions) {
       if (!row.isConnected) continue;
       const delta = top - row.getBoundingClientRect().top;

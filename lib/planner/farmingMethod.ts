@@ -1,3 +1,4 @@
+import type { ReleaseTiming } from '@/lib/time/releaseTiming';
 import type { Incoming, Tranche } from './craft';
 
 /**
@@ -27,12 +28,15 @@ export interface FarmingEvent {
   start: string;
   end: string;
   estimated: boolean;
+  startAt?: number;
+  endAt?: number;
+  releaseTiming?: ReleaseTiming;
   free: Record<string, number>;
   shop: { limited: Record<string, number>; unlimited: string[] };
 }
 
 export interface FarmingEventsTable {
-  banners: { name: string; end: string }[];
+  banners: { name: string; end: string; endAt?: number; releaseTiming?: ReleaseTiming }[];
   events: FarmingEvent[];
 }
 
@@ -106,7 +110,7 @@ export function farmingUntil(method: FarmingMethod, table: FarmingEventsTable): 
   if (method.until.mode === 'banner') {
     const { banner } = method.until;
     const found = table.banners.find((b) => b.name === banner);
-    return found ? dayEnd(found.end) : null;
+    return found ? found.endAt ?? dayEnd(found.end) : null;
   }
   return null;
 }
@@ -114,7 +118,7 @@ export function farmingUntil(method: FarmingMethod, table: FarmingEventsTable): 
 export interface FarmingIncoming {
   incoming: Incoming;
   /** The events counted, soonest first, with what each adds. */
-  events: { name: string; start: string; end: string; estimated: boolean; materials: number }[];
+  events: { name: string; start: string; end: string; estimated: boolean; releaseTiming?: ReleaseTiming; materials: number }[];
   /** The permanent modes counted, with the unclaimed rewards and materials each adds. */
   permanent: { id: string; label: string; rewards: number; materials: number; cn: number }[];
   /** The instant the event count stops; null while only permanent rewards are counted. */
@@ -138,14 +142,14 @@ export function incomingFor(method: FarmingMethod, table: FarmingEventsTable, no
   const unlimited = new Map<string, string | null>();
   const counted: FarmingIncoming['events'] = [];
   for (const event of table.events) {
-    if (until === null || dayEnd(event.end) <= now || Date.parse(`${event.start}T00:00:00Z`) >= until) continue;
+    if (until === null || (event.endAt ?? dayEnd(event.end)) <= now || (event.startAt ?? Date.parse(`${event.start}T00:00:00Z`)) >= until) continue;
     let materials = 0;
     /* Dated by the day the event ends: its milestones and missions are done by then and its store has had
        the whole run to spend currency in. The same material from two events is two tranches. */
     for (const [name, count] of Object.entries(event.free)) { give(name, count, event.end); materials += count; }
     if (method.shop) for (const [name, count] of Object.entries(event.shop.limited)) { give(name, count, event.end); materials += count; }
     if (method.unlimitedShop) for (const name of event.shop.unlimited) { const had = unlimited.get(name); if (had === undefined || (had !== null && event.end < had)) unlimited.set(name, event.end); }
-    counted.push({ name: event.name, start: event.start, end: event.end, estimated: event.estimated, materials });
+    counted.push({ name: event.name, start: event.start, end: event.end, estimated: event.estimated, ...(event.releaseTiming && { releaseTiming: event.releaseTiming }), materials });
   }
   counted.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
 

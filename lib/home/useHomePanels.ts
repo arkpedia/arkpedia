@@ -52,12 +52,11 @@ export interface HomePageProps {
    *  (lib/content/pageClock.ts). finalizeHome picks the panels' rows by it, and the
    *  Events panel's first paint uses it too, so the server markup and hydration agree. */
   now: number;
+  sharedBannerWindows?: boolean;
   __calendar?: {
     events: (Omit<GameEvent, 'start' | 'end'> & { start: string; end: string })[];
     banners: HeadhuntingBanner[];
     skins: Skin[];
-    /** CN date ranges by event name so finalizeHome preserves CN start-day offsets for unconfirmed linked banners. */
-    eventCnDates?: Record<string, string>;
     /** Every outfit's acquisition windows, from the release's tables, as /skins has them
      *  (getSkinWindows). Absent in releases from before the carousel read them. */
     skinWindows?: SkinWindow[];

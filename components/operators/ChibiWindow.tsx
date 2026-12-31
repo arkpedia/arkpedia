@@ -1,3 +1,5 @@
+import { subscribeReducedMotion } from '@/lib/settings/useReducedMotion';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useChibiVoice } from './useChibiVoice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
@@ -44,7 +46,10 @@ export default function ChibiWindow({ config, open, roaming, controls: chibi }: 
   const [selected, setSelected] = useState({ base: false, clip: 'Idle' });
   const [catalogue, setCatalogue] = useState<Partial<Record<'front' | 'back' | 'walk', ChibiAnimation[]>>>({});
   const [error, setError] = useState('');
-  const [previewPaused, setPreviewPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [previewPaused, setPreviewPaused] = useState(reducedMotion);
+  useEffect(() => subscribeReducedMotion(() => {
+    if (reducedMotion()) setPreviewPaused(true);
+  }), []);
   const [sequence, setSequence] = useState(0);
   const paused = previewPaused;
   const [playing, setPlaying] = useState(selected);
@@ -153,7 +158,7 @@ export default function ChibiWindow({ config, open, roaming, controls: chibi }: 
   };
   const nextPet = () => {
     const walking = config.models.walk ?? model;
-    return walking ? { ...config, model: walking, paused: window.matchMedia('(prefers-reduced-motion: reduce)').matches, returnFocus: config.returnFocus } : null;
+    return walking ? { ...config, model: walking, paused: reducedMotion(), returnFocus: config.returnFocus } : null;
   };
   const furnitureActivity = playing.base && /^(sit|sleep)(?:[_\d].*)?$/i.test(playing.clip) ? /^sit/i.test(playing.clip) ? 'sit' : 'sleep' : undefined;
   if (!open) return null;

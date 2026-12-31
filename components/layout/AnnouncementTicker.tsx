@@ -1,4 +1,5 @@
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useEffect, useRef, useState } from 'react';
 import { getActiveReminders, Reminder } from '@/lib/schedule/opsSchedules';
@@ -30,6 +31,7 @@ const TICKER_EXIT_MS = 700;
  *  the reminders while it is still to come or under way. */
 export default function AnnouncementTicker({ sssCycle, maintenance }: { sssCycle: SssCycle; maintenance: RegionalMaintenance }) {
   const { server, schedule } = useRegionalTime();
+  const reduced = useReducedMotion();
   const scheduleRef = useRef(schedule);
   scheduleRef.current = schedule;
   /* Read by the timer below, which is set up once; the ref keeps it on the latest props. */
@@ -111,6 +113,9 @@ export default function AnnouncementTicker({ sssCycle, maintenance }: { sssCycle
   // cycles), then locks in the exact pixel travel distance and timing.
   useClientLayoutEffect(() => {
     if (!visible || !trackRef.current) return;
+    // Switching motion mode changes a wrapped message into a single line or
+    // vice versa. Restart the pass with its new width, even during the exit.
+    setLeaving(false);
     const track = trackRef.current;
     const container = track.parentElement;
     const containerWidth = container ? container.clientWidth : 0;
@@ -133,7 +138,7 @@ export default function AnnouncementTicker({ sssCycle, maintenance }: { sssCycle
     return () => {
       if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
     };
-  }, [visible, text]);
+  }, [visible, text, reduced]);
 
   return (
     <div className={`ticker-bar${visible ? ' visible' : ''}${leaving ? ' leaving' : ''}`} aria-live="polite">

@@ -7,7 +7,10 @@ type PlannerTables = Record<string, unknown> & { 'base-formulas'?: Record<string
 
 export interface OperatorPlannerProps {
   /** Every plannable operator, released or not, each with its release marker. */
-  operators: PlannerOperatorSummary[];
+  operators: (PlannerOperatorSummary & {
+    /** Older releases omit this flag and resolve it from the shipped art index. */
+    hasEliteArt?: boolean;
+  })[];
   /** The request's clock (contentPageClock): who is released follows from it. */
   now: number;
   __contentTables?: PlannerTables;
@@ -17,6 +20,10 @@ type PlannerWire = OperatorPlannerProps & { __baseArt: true };
 
 export function plannerBaseArt(op: Pick<PlannerOperatorSummary, 'name' | 'rarity'>) {
   return getOperatorPortraitPath(op, 'skins');
+}
+
+export function plannerEliteArt(op: Pick<PlannerOperatorSummary, 'name' | 'rarity'>) {
+  return plannerBaseArt(op).replace(/Base\.webp$/, 'Elite%202.webp');
 }
 
 /** Use the rarity and name already on each row. A fallback icon, an override

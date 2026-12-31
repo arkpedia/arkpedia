@@ -16,6 +16,7 @@
 /* The game name is the switch. The maturity label is quiet, ordinary text. */
 .switch .label {
   order: 2;
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -29,6 +30,14 @@
   border-radius: var(--radius);
   cursor: pointer;
 }
+.label::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 2px;
+  height: 2px;
+  background: var(--teal-fill);
+  pointer-events: none;
+}
 .label [data-glyph] { width: 19px; height: 19px; }
 /* The rook is black on a white triangle. Luminance keeps it cut out in both themes. */
 .switch[data-game="arknights"] .label [data-glyph="brand"] {
@@ -39,7 +48,7 @@
   -webkit-mask-source-type: luminance;
   mask-mode: luminance;
 }
-.switch .label:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.switch .label:is(:hover, :focus-visible) { color: var(--text-bright); }
 .status {
   order: 3;
   margin-left: 11px;
@@ -63,9 +72,9 @@
   .drawer :global(.site-brand-text) { display: none; }
 }
 /* Keep the home link and the edition switch distinct, even on small phones. */
-:global(.mobile-nav-bar) .switch[data-game="arknights"] :global(.site-brand) { min-height: 44px; }
+:global(.mobile-nav-bar) .switch :global(.site-brand) { min-height: 44px; }
 @media (max-width: 385px) {
-  :global(.mobile-nav-bar) .switch[data-game="arknights"] .label { font-size: 13px; margin-left: 5px; }
+  :global(.mobile-nav-bar) .switch .label { font-size: 13px; margin-left: 5px; }
 }
 @media (min-width: 901px) and (max-width: 959px) {
   .switch .status { display: none; }

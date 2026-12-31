@@ -1,3 +1,4 @@
+import { useSiteSetting } from '@/lib/settings/useSiteSetting';
 import { withRegionalSlice } from '@/lib/events/eventPageTables';
 import { publishedEventShopInventory } from '@/lib/events/eventShopInventory';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
@@ -5,7 +6,8 @@ import { skinKey } from '@/lib/skins/skinAvailability';
 import EventMedals from '@/components/events/EventMedals';
 import type { EventMedals as EventMedalData } from '@/lib/events/eventMedals';
 import { eventMedals } from '@/lib/events/eventMedalsServer';
-import { loadAllEventYears } from '@/lib/events/loadEventsData';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import { readReleasedSchedule } from '@/lib/schedule/releasedServer';
 import { communityOperators } from '@/lib/community/catalogues';
 import EventIntroActions from '@/components/events/EventIntroActions';
 import PageAudio from '@/components/music/PageAudio';
@@ -15,11 +17,11 @@ import { eventMusic, type PageMusicTable } from '@/lib/music/pageMusic';
 import PageMeta from '@/components/layout/PageMeta';
 import { eventJsonLd } from '@/lib/seo/structuredData';
 import { scheduleModeRelease } from '@/lib/schedule/modeReleases';
-import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/events/modeDetails';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
-import { eventReleaseTiming, sourcedTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
-import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
+import { eventReleaseTiming, isReleaseEstimate, sourcedTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
+import { plannerBannerTiming } from '@/lib/gacha/bannerTimingLabel';
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { hasEventNews, serverBannerPresentation, serverEventArticle, serverEventPresentation } from '@/lib/events/serverPresentation';
@@ -29,7 +31,7 @@ import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { packEventPage, restoreEventPage } from '@/lib/events/eventPageRows';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useSiteSetting } from '@/lib/settings/useSiteSetting';
+import { useEventAnimationPreference } from '@/components/events/useEventMotion';
 import { setSetting } from '@/lib/settings/siteSettings';
 import { useHeldPlace } from '@/lib/ui/useHeldPlace';
 import { dormSceneBase } from '@/components/events/DormPreviewBox';
@@ -41,8 +43,7 @@ import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
 import { getBannerForEvent, isJointOperation, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
-import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
-import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
+import { linkedBannerEvent } from '@/lib/gacha/banner-event-links.mjs';
 import { isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
 import { regionalEventBannerRates } from '@/lib/gacha/regionalEventBannerRates';
 import { getFeaturedOperatorRates, splitEventBannerRates, FeaturedOperatorRate } from '@/lib/gacha/eventBannerRates';
@@ -54,7 +55,8 @@ import { Skin } from '@/lib/skins/skinTypes';
 import { parsePrices } from '@/lib/skins/skinPrice';
 import PriceDisplay from '@/components/ui/PriceDisplay';
 import { getEventCgImages } from '@/lib/events/eventCg';
-import { getEventRewards, wikiStoreBlocks, type EventRewardBlock, type EventStoresFile } from '@/lib/events/loadEventsData';
+import { eventRewardBlocks } from '@/lib/events/eventRewardBlocks';
+import { type EventStoresFile } from '@/lib/events/loadEventsData';
 import { rewardIconPath } from '@/lib/events/rewardIcons';
 import { publicFileExists } from '@/lib/assets/publicAssets';
 import { publishedArt } from '@/lib/art/publishedArt';
@@ -143,6 +145,7 @@ interface Props {
   artAspect: string;
   dateRange: string;
   isPredicted: boolean;
+  sharedBannerWindows?: boolean;
   releaseTiming?: ReleaseTiming;
   sourcedStartAt?: string;
   bannerName: string | null;
@@ -151,6 +154,8 @@ interface Props {
   announcedEventName?: string;
   announcedBannerName?: string;
   announcedCnDate?: string | null;
+  /** A linked banner has its own schedule even when it opens with the event. */
+  bannerDates?: { dateRange: string; releaseTiming: ReleaseTiming } | null;
   bannerType?: HeadhuntingBanner['pull_type'];
   bannerImage: string | null;
   /** The linked banner is out before its lineup is known (lineupSource 'pending'): what it says in
@@ -309,7 +314,7 @@ export default function EventDetailPage({
   isPredicted: globalPredicted,
   releaseTiming: globalTiming,
   sourcedStartAt,
-  bannerName, bannerType, announcedOperators = [], announcementSource, announcedEventName, announcedBannerName, announcedCnDate,
+  bannerName, bannerType, bannerDates, announcedOperators = [], announcementSource, announcedEventName, announcedBannerName, announcedCnDate,
   bannerImage,
   lineupPending,
   albums = [],
@@ -334,17 +339,17 @@ export default function EventDetailPage({
   const regionalWindow = schedule?.events?.[name];
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
-  const qualifier = useTimingQualifier();
+  const timingLabel = useTimingLabel();
   const rewardLabel = useRewardLabel();
   const official = useOfficialMaterial();
   /* The server's own window where it has one, else Global's date or prediction marked
      predicted, as every list has it (lib/time/regional.ts). */
-  const preferPublishedGlobal = server === 'en' && globalTiming === 'confirmed' && sourcedStartAt
-    && regionalWindow && sourcedTiming(regionalWindow) === 'datamined';
-  const ownWindow = preferPublishedGlobal ? undefined : regionalWindow;
-  const ownEvent = serverEventPresentation(ownWindow, server);
+  const ownWindow = server === 'en' && globalTiming ? undefined : regionalWindow;
+  const ownEvent = serverEventPresentation(regionalWindow, server);
   const bannerWindow = bannerName ? schedule?.banners?.[bannerName] : undefined;
   const localBanner = bannerName && server !== 'en';
+  const shownBannerDates = server === 'en' && bannerDates !== undefined ? bannerDates : bannerWindow
+    ? { dateRange: regionalRange(bannerWindow, server), releaseTiming: sourcedTiming(bannerWindow) } : null;
   const lineup = bannerWindow?.lineup;
   const notice = localBanner ? bannerNotice(bannerWindow) : announcementSource;
   const featuredOperators = localBanner ? regionalEventBannerRates(bannerName, bannerWindow, bannerType) : globalFeatured;
@@ -357,7 +362,7 @@ export default function EventDetailPage({
   const dateRange = ownWindow ? ownWindow.releaseDate ?? regionalRange(ownWindow, server) : globalDateRange;
   const releaseTiming = ownWindow ? sourcedTiming(ownWindow) : globalPredicted ? globalTiming ?? 'estimated'
     : server !== 'en' && globalDateRange ? 'global-fallback' : globalTiming ?? 'confirmed';
-  const launchWindow = ownWindow ?? (server !== 'en' && !sourcedStartAt ? globalSchedule?.events?.[name] : undefined);
+  const launchWindow = ownWindow ?? (server !== 'en' && !globalTiming && !sourcedStartAt ? globalSchedule?.events?.[name] : undefined);
   const globalLaunchCard = archiveEventStartCard({
     name, poster, dateRange: globalDateRange,
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
@@ -840,29 +845,29 @@ export default function EventDetailPage({
     return ordered;
   }, [chibisForNames, bannerRateGroups, welfareOperators, rewardOperators, dormChibis, returningChibis, localBanner]);
 
-  const animationsEnabled = useSiteSetting('eventAnimations');
+  const { enabled: animationsEnabled, reduced: reducedAnimations } = useEventAnimationPreference();
   const holdAnimationToggle = useHeldPlace();
   const animationControl = useRef<HTMLInputElement | null>(null);
   const animationToggle = (
     <label className="check">
-      <input type="checkbox" checked={animationsEnabled} onChange={event => {
+      <input type="checkbox" checked={animationsEnabled} disabled={reducedAnimations} onChange={event => {
         animationControl.current = event.currentTarget;
         holdAnimationToggle(event.currentTarget);
         setInlineChibiHint(null);
         setSetting('eventAnimations', event.currentTarget.checked);
       }} />
-      {text('page.animations')}
+      <span>{text('page.animations')}{reducedAnimations && <small className="event-animation-note">{text('page.animationsReduced')}</small>}</span>
     </label>
   );
-  // The server only knows the default. Wait for the saved choice before mounting any WebGL.
+  // Both modes need the lounge. Animation controls playback, never the artwork.
   const [Lounge, setLounge] = useState<typeof BannerLounge | null>(null);
-  const loadLounge = hydrated && animationsEnabled && availableSections.banner && allBannerChibis.length > 0;
+  const loadLounge = hydrated && availableSections.banner && allBannerChibis.length > 0;
   useEffect(() => {
     if (!loadLounge || Lounge) return;
     let active = true;
     void import('@/components/events/EventBannerChibiLounge').then(module => {
       if (!active) return;
-      // The first enable can add several rows above Furniture after the chunk arrives.
+      // The first load can add several rows above Furniture after the chunk arrives.
       holdAnimationToggle(animationControl.current);
       setLounge(() => module.default);
     }).catch(() => { /* Keep the operator tiles when the optional chunk is unavailable. */ });
@@ -888,7 +893,7 @@ export default function EventDetailPage({
   const hasRateUpHeader = !pendingNote && bannerRateGroups.featured.length > 0;
   const semiSquashedHintEl = showSemiSquashedHint ? (
     <span className="event-banner-chibis-hint event-lineup-chibi-hint" aria-live="polite">
-      {inlineChibiHint ?? text('lineup.tapChibis')}
+      {animationsEnabled ? inlineChibiHint ?? text('lineup.tapChibis') : text('chibis.still')}
     </span>
   ) : null;
 
@@ -996,7 +1001,7 @@ export default function EventDetailPage({
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
         title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage || announcedEventName ? displayTitle : name}
-        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: launchDate }), qualifier(releaseTiming), announcedCnDate ? text('page.cnDate', { date: announcedCnDate }) : null, mode ? text('page.permanentMode') : null]} />}
+        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: launchDate }), launchDate && timingLabel(releaseTiming), announcedCnDate ? text('page.cnDate', { date: announcedCnDate }) : null, mode ? text('page.permanentMode') : null]} />}
       />
 
       <main className="event-detail-layout">
@@ -1050,7 +1055,9 @@ export default function EventDetailPage({
                 {bannerName ? <>
                   <div className="event-section-head">
                     <h3 className="entity-title entity-title-name" lang={bannerTitleName ? ownBanner?.name ? ownBanner.lang : official.lang : undefined}>{bannerTitleName ?? announcedBannerName ?? bannerTitle.title}</h3>
-                    {localBanner && bannerWindow && <span className="hint">{regionalRange(bannerWindow, server)}</span>}
+                    {shownBannerDates && <span className="hint event-banner-dates"><MetaParts parts={[
+                      text('page.bannerDates', { dates: shownBannerDates.dateRange }), timingLabel(shownBannerDates.releaseTiming),
+                    ]} /></span>}
                     <div className="event-banner-actions">
                       {allBannerChibis.length > 0 && animationToggle}
                       {announcementSource && !localBanner && (
@@ -1152,7 +1159,7 @@ export default function EventDetailPage({
                   <h3 className="entity-title entity-title-name">{text('section.furniture')}</h3>
                   {hasDormAnimation && animationToggle}
                 </div>
-                <EventFurniture sets={extras.furniture} chibis={dormChibis} animationsEnabled={animationsEnabled} />
+                <EventFurniture sets={extras.furniture} chibis={dormChibis} />
               </div>
             </section>
           )}
@@ -1343,7 +1350,7 @@ export default function EventDetailPage({
    after an event ended dropped its page and every link to it hit a 404 while the
    record was still there. Only a record that is gone now leaves no page. */
 export const getStaticPaths: GetStaticPaths = async () => {
-  const records = loadAllEventYears() as ScheduleEvent[];
+  const records = getCanonicalSchedule().events;
   const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
   return {
     // Publish historical bookmarks in the immutable release as well as local ISR.
@@ -1436,20 +1443,39 @@ function withNewsArt(props: Props): Props {
     news: (props.extras.news ?? []).map((section) => ({ ...section, art: section.art ?? [], postArt: section.postArt ?? null })) } };
 }
 
-/** A published page can predate the provenance fields. Borrow exact Global
- *  timing only when the shipped record describes the same displayed dates. */
-function withLegacyLaunchTiming(props: Props): Props {
-  if (props.releaseTiming && props.sourcedStartAt) return props;
-  const record = (loadAllEventYears() as ScheduleEvent[]).find(event => event.name === props.name);
-  if (!record) return props;
-  const { global, cn } = record;
-  const matches = !!global && (props.dateRange === global.dateRange || props.dateRange === global.releaseDate);
-  const hasCnDate = !!(cn?.dateRange || cn?.releaseDate);
-  const exact = matches && global.timingSource ? global.startAt : undefined;
-  const timing = (exact ? eventReleaseTiming(global, hasCnDate, props.isPredicted) : props.releaseTiming) ?? (matches ? eventReleaseTiming(global, hasCnDate, props.isPredicted)
-    : props.isPredicted && hasCnDate ? 'cn-estimate' : undefined);
-  const sourcedStartAt = props.sourcedStartAt ?? exact;
-  return { ...props, ...(timing ? { releaseTiming: timing } : {}), ...(sourcedStartAt ? { sourcedStartAt } : {}) };
+function bannerDateProps(banner: HeadhuntingBanner | null | undefined): Props['bannerDates'] {
+  return banner?.global_date && !banner.globalForecastWithdrawn
+    ? { dateRange: banner.global_date, releaseTiming: plannerBannerTiming(banner) } : null;
+}
+
+/** Older exports stored the headline and operator tab separately. Read both
+ * from the schedule attached to that revision, never from a newer deployment. */
+async function withReleasedDates({ sharedBannerWindows, ...props }: Props): Promise<Props> {
+  if (sharedBannerWindows) return props;
+  const released = await readReleasedSchedule(props);
+  if (!released) return props;
+  const event = released.events.find(row => row.name === props.name);
+  const listing = released.eventRows.find(row => row.name === props.name);
+  if (event) {
+    const { global, cn } = event;
+    const dateRange = global.releaseDate ?? global.dateRange ?? listing?.dateRange;
+    const releaseTiming = listing?.releaseTiming ?? eventReleaseTiming(global, !!(cn?.dateRange || cn?.releaseDate), listing?.isPredicted ?? props.isPredicted);
+    if (dateRange) {
+      props = { ...props, dateRange, releaseTiming, isPredicted: isReleaseEstimate(releaseTiming) };
+      if (global.startAt && !props.isPredicted) props.sourcedStartAt = global.startAt;
+      else delete props.sourcedStartAt;
+    }
+  }
+  const banner = getBannerForEvent(props.name, props.isPredicted ? null : props.dateRange,
+    released.banners.map(row => ({ ...row, linked_event: linkedBannerEvent(row) })));
+  if (banner && banner.name !== props.bannerName) {
+    props = { ...props, bannerName: banner.name, bannerType: banner.pull_type, bannerImage: banner.banner_image ?? null,
+      featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
+    delete props.dormChibis;
+    delete props.returningChibis;
+  }
+  const pool = banner ?? released.banners.find(row => row.name === props.bannerName);
+  return { ...props, bannerDates: bannerDateProps(pool) };
 }
 
 EventDetailPage.restorePageProps = restoreEventPage;
@@ -1476,14 +1502,14 @@ function eventAnnouncement(name: string, banner: HeadhuntingBanner | null | unde
 
 const eventContent = withContentPage<Props>("/events/[slug]", async ({ params }) => {
   const slug = params?.slug as string;
-  const records = loadAllEventYears() as (ScheduleEvent & { activityId?: string })[];
+  const { events: records, banners } = getCanonicalSchedule();
   const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
   const alias = records.find(record => record.aliases?.includes(slug));
   const event = listings.find(e => e.name === slug) ?? listings.find(e => e.name === alias?.name);
   if (!event) return { notFound: true };
 
   const name = event.name;
-  const linked = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
+  const linked = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, banners.map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
   const banner = linked && announcedFeaturedBanner(linked);
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
   const freeRewards = allFreeRewards(await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue());
@@ -1519,10 +1545,7 @@ const eventContent = withContentPage<Props>("/events/[slug]", async ({ params })
   const catalogue = await loadMaterialCatalogue();
   const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);
   const storeEntry = (await readShippedTable<EventStoresFile>('event-stores.json')).events[event.name];
-  const wikiStores = storeEntry?.stores;
-  const sourceStores: EventRewardBlock[] = wikiStores?.length
-    ? wikiStoreBlocks(wikiStores, storeEntry?.region)
-    : getEventRewards(event.name).map((store) => ({ ...store, items: store.items.map((item) => ({ ...item, name: storeNames[item.name] ?? item.name })) }));
+  const sourceStores = eventRewardBlocks(event.name, storeEntry, storeNames);
   const rawStores = sourceStores.map(store => ({ ...store, items: store.items.map(item => {
     const skin = item.type === 'skin' && item.id ? skinById.get(item.id) : null;
     if (skin?.model && skin.name === item.name) return { ...item, name: `${skin.model} / ${skin.name}` };
@@ -1639,9 +1662,11 @@ const eventContent = withContentPage<Props>("/events/[slug]", async ({ params })
       dateRange: event.dateRange,
       isPredicted: event.isPredicted,
       ...(event.releaseTiming ? { releaseTiming: event.releaseTiming } : {}),
-      ...(event.startAt && event.timingSource ? { sourcedStartAt: event.startAt } : {}),
+      ...(event.startAt && !event.isPredicted ? { sourcedStartAt: event.startAt } : {}),
       bannerName: banner?.name || null,
       ...announcement,
+      sharedBannerWindows: true,
+      bannerDates: bannerDateProps(banner),
       ...(banner && { bannerType: banner.pull_type }),
       bannerImage: banner?.banner_image || null,
       lineupPending: banner && isLineupPending(banner) ? lineupPendingNote(banner) : null,
@@ -1721,6 +1746,7 @@ const eventContent = withContentPage<Props>("/events/[slug]", async ({ params })
       delete props.dormChibis;
       delete props.returningChibis;
     }
+    props = await withReleasedDates(props);
     const skins = getAllSkins();
     const catalogue = await loadMaterialCatalogue();
     const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);
@@ -1762,16 +1788,6 @@ const eventContent = withContentPage<Props>("/events/[slug]", async ({ params })
     if (process.env.ARKPEDIA_PREVIEW === '1') {
       const { withPreviewEventMail } = await import('@/lib/events/previewMail');
       props = withPreviewEventMail(props);
-    }
-    if (!props.bannerName && props.name === TALULAH_EVENT) {
-      const [pulls, gacha] = await Promise.all([
-        readPublishedContentPageProps<{ scheduledBanners?: { name: string; poolId?: string }[] }>('/pulls'),
-        readPublishedContentPageProps<{ banners?: HeadhuntingBanner[] }>('/gacha'),
-      ]);
-      const pool = pulls?.scheduledBanners?.find(row => linkedBannerEvent({ cnPoolId: row.poolId }) === props.name);
-      const banner = gacha?.banners?.find(row => row.name === pool?.name);
-      if (banner) props = { ...props, bannerName: banner.name, bannerType: banner.pull_type, bannerImage: banner.banner_image ?? null,
-        featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
     }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
     const { skins: eventOutfits, shops, sales } = await publishedEventShopInventory(props.name, skins, props.skins);
@@ -1816,7 +1832,7 @@ const eventContent = withContentPage<Props>("/events/[slug]", async ({ params })
     const returningChibis = withIcons.returningChibis ?? (hasReturningOps
       ? await resolveReturningChibis(withIcons.featuredOperators)
       : undefined);
-    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
+    return withRegionalSlice(withNewsArt({
       ...withIcons,
       albums: withIcons.albums?.every(album => album.trackIds)
         ? withIcons.albums : await eventAlbums(withIcons.name),
@@ -1827,7 +1843,7 @@ const eventContent = withContentPage<Props>("/events/[slug]", async ({ params })
       videos: await placedEventVideos(await eventVideoSource(withIcons.name, withIcons.videos), withIcons.name),
       ...(dormChibis ? { dormChibis } : {}),
       ...(returningChibis ? { returningChibis } : {}),
-    })), sales);
+    }), sales);
   },
 });
 
@@ -1837,6 +1853,6 @@ export const getStaticProps = withPageTransport<Props, ReturnType<typeof packEve
   const result = await eventContent(context);
   const slug = context.params?.slug;
   if (!('notFound' in result) || typeof slug !== 'string') return result;
-  const event = (loadAllEventYears() as ScheduleEvent[]).find(row => row.aliases?.includes(slug));
+  const event = getCanonicalSchedule().events.find(row => row.aliases?.includes(slug));
   return event ? eventContent({ ...context, params: { slug: event.name } }) : result;
 }, packEventPage);

@@ -289,3 +289,44 @@
 @media (max-width: 640px) {
   .technique-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
+
+/* Search and filters fit two rows on a wide directory. Use the actual frame
+   width so opening a sidebar and translating long labels leave room to wrap. */
+.page-header-sticky-actions:has(.technique-controls) {
+  container: directory / inline-size;
+  padding-block: 12px;
+}
+.page-header-actions > .technique-controls {
+  width: 100%;
+  margin: 0;
+  align-items: center;
+}
+.page-header-actions .technique-options { padding-top: 0; }
+
+@media (min-width: 721px) {
+  .page-header-actions > .technique-controls > .roster-search { max-width: none; }
+  .technique-controls .filter-sheet-inline > .technique-options:first-child { width: auto; flex: 1 1 360px; }
+  .technique-controls .filter-sheet-inline > .technique-chip-row:first-child { width: auto; }
+  .technique-controls .filter-sheet-inline > .technique-chip-row > button { padding-inline: 8px; }
+  .technique-controls .filter-sheet-inline > .technique-operators { flex: 1 1 100%; }
+}
+
+@container directory (min-width: 1100px) {
+  .page-header-actions > .technique-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+  }
+  .technique-controls .filter-sheet-inline > .technique-chip-row:last-child { grid-column: 1 / -1; }
+  .technique-controls .filter-sheet-inline > .technique-operators { width: 100%; gap: 12px; }
+  .technique-operators > [role=group]:first-child > button { padding-inline: clamp(6px, 2cqi - 16px, 12px); }
+  .technique-options > .technique-source-select { flex: 1 1 140px; min-width: 155px; }
+}
+@media (max-width: 720px) {
+  /* Keep the same height as filters change. Tags scroll in the end of the row. */
+  .page-header-actions > .technique-controls { flex-wrap: nowrap; }
+  .page-header-actions > .technique-controls > .roster-search { flex: 1 1 0; min-width: 0; }
+  .page-header-actions > .technique-controls > .filter-bar { display: contents; }
+  .page-header-actions > .technique-controls .filter-bar-chips { flex: 0 1 auto; max-width: 36%; scrollbar-width: thin; }
+  .page-header-actions > .technique-controls .filter-bar-chips:empty { display: none; }
+}

@@ -106,6 +106,7 @@ test('yellow cert auto 258 mode counts pulls immediately and manual override per
   await page.getByRole('textbox',{name:'Yellow certs',exact:true}).fill('300');
   await page.getByRole('textbox',{name:'Until',exact:true}).fill('2027-01-15');
   await page.getByRole('checkbox',{name:'Cert shop',exact:true}).check();
+  await page.locator('summary').filter({ hasText: 'Certificate shops' }).click();
   await page.getByRole('spinbutton',{name:'Recruits per day',exact:true}).fill('0');
   const yellowRegion = page.getByRole('region', { name: 'Yellow cert shop' });
   await expect(yellowRegion.getByText('Wait for 258', { exact: true })).toBeVisible();
@@ -119,6 +120,7 @@ test('yellow cert auto 258 mode counts pulls immediately and manual override per
   await expect(page.locator('.pulls-cert-months').getByText('28 certs → 3 pulls · 26 certs short',{exact:true})).toBeVisible();
   await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arkpedia.pull-plan.v1')??'{}').certificateSpending?.['2026-12'])).toBe(68);
   await page.reload();
+  await page.locator('summary').filter({ hasText: 'Certificate shops' }).click();
   await yellowRegion.locator('summary', { hasText: 'Manual override' }).click();
   await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-11'})).toHaveValue('0');
   await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-12'})).toHaveValue('68');
@@ -161,6 +163,7 @@ test('EP re-enters a shortened queue first while preserving the other songs',asy
 test('typing a fractional recruitment maximum preserves the minimum', async ({ page }) => {
   await page.goto('/pull-planner');
   await page.getByRole('checkbox', { name: 'Cert shop', exact: true }).check();
+  await page.locator('summary').filter({ hasText: 'Certificate shops' }).click();
   await page.getByRole('button', { name: 'Range', exact: true }).click();
   const min = page.getByRole('spinbutton', { name: 'Minimum per day' });
   const max = page.getByRole('spinbutton', { name: 'Maximum per day' });
@@ -181,6 +184,7 @@ test('unified cert shop exposes yellow and green info popovers and progressive g
   await page.clock.setFixedTime(new Date('2026-10-08T12:00Z'));
   await page.goto('/pull-planner');
   await page.getByRole('checkbox', { name: 'Cert shop', exact: true }).check();
+  await page.locator('summary').filter({ hasText: 'Certificate shops' }).click();
   await page.getByRole('button', { name: 'How Yellow cert shop works', exact: true }).click();
   await expect(page.getByText(/waits for 258 certs/i)).toBeVisible();
   await page.keyboard.press('Escape');

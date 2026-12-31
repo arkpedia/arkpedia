@@ -14,7 +14,7 @@ import { rewardIconPath } from '@/lib/events/rewardIcons';
 import { resolvePackArt } from '@/lib/events/packArt.mjs';
 import { publishedArt } from '@/lib/art/publishedArt';
 import { eventTitle } from '@/lib/events/eventName.mjs';
-import { getEventCalendar } from '@/lib/home/frontPageContent';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
 import { englishSelectorTicketName, isSelectorCardVisible, packDisplayName } from './ticketDisplayName';
 import type { EventRewardsFile, TableRewardGroup } from '@/lib/events/tableRewards';
 import { FINAL_STATS_ROWS } from '@/lib/results/finalPollResults';
@@ -53,15 +53,6 @@ function englishTicketName(ticketName: string, isPaid: boolean, eventName: strin
 
 function englishPackName(packName: string | null): string | null {
   return packDisplayName(packName);
-}
-
-/** Parse the last YYYY/MM/DD or YYYY-MM-DD date in an event dateRange as an ISO UTC end string (no clock read). */
-function parseDateRangeEndIso(dateRange: string | undefined): string | null {
-  if (!dateRange) return null;
-  const matches = [...dateRange.matchAll(/(\d{4})[/-](\d{2})[/-](\d{2})/g)];
-  const last = matches.at(-1);
-  if (!last) return null;
-  return `${last[1]}-${last[2]}-${last[3]}T23:59:59Z`;
 }
 
 function readEventRewardsFile(): EventRewardsFile | null {
@@ -155,12 +146,12 @@ export function buildSelectorCatalogue() {
   // Automated discovery of both free and paid 6★ selector tickets from event-rewards.json
   // with zero clock reads at export; Global eventEndAt timestamps are filtered at render time.
   // selector-tickets.json remains an optional label/pack override rather than a manual gatekeeper.
-  const calendarByName = new Map(getEventCalendar().map(ev => [ev.name, ev]));
+  const calendarByName = new Map(getCanonicalSchedule().calendar.map(ev => [ev.name, ev]));
   if (allRewards?.events) {
     for (const [eventName, entry] of Object.entries(allRewards.events)) {
       const calEvent = calendarByName.get(eventName);
       const calEndIso = calEvent && !calEvent.isPredicted && eventName !== EVENT
-        ? parseDateRangeEndIso(calEvent.dateRange)
+        ? calEvent.end.toISOString()
         : null;
       const groups = entry.groups ?? [];
       const orderedGroups = [...groups].sort((a, b) => (a.region === 'CN' ? 1 : 0) - (b.region === 'CN' ? 1 : 0));

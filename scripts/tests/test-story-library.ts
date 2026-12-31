@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error Importers are plain JavaScript.
 import { timoLibrary } from '../lib/timo-library.mjs';
-import { STORY_CATEGORIES, storyPageEntries, storyReaderEntries, type StoryLibraryEntry } from '../../lib/story/storyLibrary';
+import { STORY_CATEGORIES, storySeason, storyPageEntries, storyReaderEntries, type StoryLibraryEntry } from '../../lib/story/storyLibrary';
 import { packPageProps, unpackPageProps } from '../../lib/content/pageRows';
 import { storyChaptersForRelease, type StoryChapters } from '../../lib/story/storyChapters';
 import { bundledStoryLibrary } from '../../lib/story/storyMapData';
@@ -57,10 +57,32 @@ test('the shipped library has all eight reading categories, unique deep links, a
   assert.ok(entries.filter(e => !onMap.has(e.id)).length > 800, 'canvas membership must never limit the catalogue');
   assert.equal(new Set(entries.map(e => e.id)).size, entries.length);
   for (const entry of entries) {
-    assert.equal(entry.url, entry.id.startsWith('native_') ? `/story/read?chapter=${entry.id.slice(7)}` : `https://arknights.timo.beer/story.html#${entry.category}&${entry.id}&0`);
     const rows = chapters[entry.id] ?? [];
+    const native = entry.category === 'rogue' && entry.from === 'tables';
+    const nativeId = native ? entry.id : entry.id.startsWith('native_') ? entry.id.slice(7) : undefined;
+    assert.equal(entry.url, nativeId ? `/story/read?chapter=${nativeId}` : `https://arknights.timo.beer/story.html#${entry.category}&${entry.id}&0`);
+    if (native) {
+      const { sections } = JSON.parse(readFileSync(`data/story-reader/${entry.id}.json`, 'utf8'));
+      assert.ok(rows.length > 0);
+      assert.deepEqual(rows, sections.map(({ code, title, tag }: { code:string; title:string; tag:string }, i:number) => [i, code, title, tag]));
+    }
     assert.equal(new Set(rows.map(s => s[0])).size, rows.length, entry.id);
     assert.ok(rows.every(s => Number.isInteger(s[0]) && s[0] >= 0), entry.id);
+  }
+});
+
+test('Integrated Strategies seasons and monthly records use the same one-based search name and cover', () => {
+  assert.equal(storySeason('rogue_0'), 'IS1');
+  assert.equal(storySeason('rogue_5_month_team_8'), 'IS6');
+  assert.equal(storySeason('main_7'), '');
+  const entries = ['rogue_6', 'rogue_6_month_team_1'].map(id => ({
+    id, title: id, category: 'rogue' as const, from: 'tables' as const, url: '/story/read?chapter=' + id,
+  }));
+  assert.deepEqual(storyReaderEntries(storyPageEntries(entries)), entries);
+  const map = JSON.parse(readFileSync('data/story-map.json', 'utf8'));
+  for (const entry of storyLibraryArt(entries, map)) {
+    assert.equal(storySeason(entry.id), 'IS7');
+    assert.match(entry.image!, /rogue_6/);
   }
 });
 
@@ -106,6 +128,20 @@ test('main-story chapters absent from the canvas use reader covers before event 
   const legacy = { ...entries.find(entry => entry.id === 'main_17')!, image: 'https://arknights.timo.beer/covers/main_17.jpg' };
   assert.equal(storyLibraryArt([legacy], offCanvasMap)[0].image, art.images.main_17, 'legacy hotlinks are projected onto mirrored artwork');
   assert.match(storyLibraryArt([legacy], map)[0].image!, /^\/(?:story-map|content-art|event-poster)\//, 'legacy hotlinks on the live map never remain external');
+});
+
+test('new side stories and vignettes use reader covers even when a release already projected a banner', () => {
+  const map = JSON.parse(readFileSync('data/story-map.json', 'utf8'));
+  const entries = JSON.parse(readFileSync('data/story-library.json', 'utf8')).entries as StoryLibraryEntry[];
+  for (const id of ['act50side', 'act21mini']) {
+    const entry = entries.find(row => row.id === id)!;
+    const offCanvas = { ...map, elements: [] };
+    const [initial] = storyLibraryArt([entry], offCanvas);
+    assert.match(initial.image!, new RegExp(`^/story-map/timo-${id}-[a-f0-9]+\\.webp$`));
+    const banner = { ...entry, image: '/event-poster/announcement.webp', imageKind: 'art' as const };
+    assert.deepEqual(storyLibraryArt([banner], offCanvas), [initial]);
+    assert.deepEqual(storyLibraryArt([initial], offCanvas), [initial]);
+  }
 });
 
 test('a future story without art stays navigable and released image projections are preserved', () => {

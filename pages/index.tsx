@@ -7,12 +7,13 @@ import { withContentPage } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
-import { getEventCalendar, loadGameEvents } from '@/lib/home/frontPageContent';
+import { homeEventRows, loadGameEvents } from '@/lib/home/frontPageContent';
 import { buildHomeSkinSchedule } from '@/lib/home/homeSkinSchedule';
 import { getAllSkins } from '@/lib/skins/skins';
 import { availableSkins, getSkinWindows, type EventRewardCatalogue, type EventStoreCatalogue } from '@/lib/skins/skinAvailability';
 import { getAllEvents } from '@/lib/schedule/schedule';
-import { getBannersSortedByDate } from '@/lib/gacha/headhuntingBannerData';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import { readReleasedSchedule } from '@/lib/schedule/releasedServer';
 import { GetStaticProps, type GetStaticPropsContext } from 'next';
 import { useEffect, useState } from 'react';
 import AnnouncementTicker from '@/components/layout/AnnouncementTicker';
@@ -92,13 +93,17 @@ export default function HomePage(props: Props) {
 // Recompute time-sensitive homepage selections during server revalidation, at the
 // request's clock -- the same `now` the page renders its first paint from.
 async function finalizeHome(props: Props, context: GetStaticPropsContext): Promise<Props> {
-  const { __calendar, ...rest } = props;
+  const { __calendar, sharedBannerWindows, ...rest } = props;
+  const released = sharedBannerWindows ? null : await readReleasedSchedule(props);
+  const pools = released?.banners ?? __calendar?.banners ?? props.ongoingBanners;
   if (!Number.isFinite(props.now)) throw new Error('/ needs the request clock: it is in CLOCK_UNITS (lib/content/pageClock.ts), and finalize never runs for an export');
   const now = new Date(props.now);
   const regional = (props as Props & { __contentTables?: { 'regional-schedules'?: import('@/lib/time/regional').RegionalSchedules } }).__contentTables?.['regional-schedules'];
   // Older releases serialized an assumed reset hour. Reparse date-only records
   // with the shared rules; new releases also carry the exact startAt/endAt.
-  const events = __calendar && regionalGameEvents(__calendar.events, regional?.servers.en, 'en').flatMap(event => {
+  const records = __calendar?.events ?? [...props.ongoingEvents, ...props.upcomingEvents];
+  const events = released ? homeEventRows(released.events) : (sharedBannerWindows ? records
+    : regionalGameEvents(records, regional?.servers.en, 'en')).flatMap(event => {
     const window = parseGameWindow(event.dateRange, event);
     return window ? [{ ...event, ...window }] : [];
   });
@@ -114,22 +119,17 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   // JP and KR read these same panels with their own dates (HomePage), so no other calendar ships.
   const ongoingEvents = getOngoingEvents(now, events).map(serialize);
   const upcomingEvents = getUpcomingEvents(now, events).map(serialize);
-  const bannerCalendar = events?.map(event => ({
-    name: event.name,
-    start: event.start,
-    cn: __calendar?.eventCnDates?.[event.name] ? { dateRange: __calendar.eventCnDates[event.name] } : undefined,
-  }));
-  const ongoingBanners = getHomeGachaBanners(now, __calendar?.banners, bannerCalendar).map(banner => ({ ...banner, start: banner.start.toISOString(), end: banner.end.toISOString() }));
+  const ongoingBanners = getHomeGachaBanners(now, pools).map(banner => ({ ...banner, start: banner.start.toISOString(), end: banner.end.toISOString() }));
   // Pick each server's live and next pools before pruning the release. A banner
   // can be running in Japan while absent or already closed on Global.
   const localBanners = Object.fromEntries((['jp', 'kr'] as const).map(server => {
-    const banners = regionalBanners(__calendar?.banners ?? props.ongoingBanners, regional?.servers[server], server);
-    return [server, getHomeGachaBanners(now, banners, []).map(banner => banner.name)];
+    const banners = regionalBanners(pools, regional?.servers[server], server);
+    return [server, getHomeGachaBanners(now, banners).map(banner => banner.name)];
   }));
   const shown = new Set([...localBanners.jp, ...localBanners.kr]);
   // Ship identities only. The reader fills dates, art and operators from
   // the selected regional table, including on an older release.
-  const regionalCandidates = (__calendar?.banners ?? props.ongoingBanners).filter(b => shown.has(b.name))
+  const regionalCandidates = pools.filter(b => shown.has(b.name))
     .map(({ name, category, year, pull_type, linked_event }) => ({ name, category, year, pull_type, linked_event,
       cn_date: null, global_date: null, six_stars: [], five_stars: [] }));
   const portraits = await featuredPortraits([...ongoingBanners, ...(['jp', 'kr'] as const)
@@ -179,14 +179,14 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/',
     readShippedTable<EventStoreCatalogue>('event-stores.json'),
   ]);
   return { props: {
+    sharedBannerWindows: true,
     ongoingEvents: [], upcomingEvents: [], ongoingBanners: [], ongoingSkins: [],
     farmableMaterials: getEventFarmingMaterials((await import('@/data/event-farming.json')).default.drops), featuredStream: null, featuredVideo: null, featuredVideos: [], earliestCommunityEvent: null,
     maintenance: readMaintenanceWindows(),
     // Stored in the data release, consumed on the server, and never sent to the browser.
     __calendar: {
       events: loadGameEvents().map(event => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() })),
-      eventCnDates: Object.fromEntries(getEventCalendar().flatMap(event => event.cn?.dateRange ? [[event.name, event.cn.dateRange]] : [])),
-      banners: getBannersSortedByDate(), skins: await withSkinArtwork(getAllSkins()),
+      banners: getCanonicalSchedule().banners, skins: await withSkinArtwork(getAllSkins()),
       skinWindows: getSkinWindows(getAllSkins(), getAllEvents(), {
         confirmed: (await import('@/data/skin-availability-windows.json')).default,
         rotations: (await import('@/data/skin-shop-rotations.json')).default,

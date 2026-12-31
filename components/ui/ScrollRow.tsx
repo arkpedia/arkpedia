@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from './strings';
@@ -73,7 +74,7 @@ export default function ScrollRow({ label, children, className, style, controls 
   const move = (direction: -1 | 1) => {
     const el = ref.current;
     if (!el) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reducedMotion();
     el.scrollBy({ left: direction * Math.max(180, el.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
   };
 

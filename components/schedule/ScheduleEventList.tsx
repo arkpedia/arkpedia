@@ -6,7 +6,7 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import MetaParts from '@/components/ui/MetaParts';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StickyControls from '@/components/ui/StickyControls';
-import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -35,14 +35,14 @@ let rememberedPastVisible = ARCHIVE_BATCH;
 
 function UpcomingDetails({ row }: { row: EventRowView }) {
   const text = useSiteText(SCHEDULE_TEXT);
-  const qualifier = useTimingQualifier();
+  const qualifier = useTimingLabel();
   const official = useOfficialRecordNames();
   return (
     <>
       <span className={styles.date}>
         <MetaParts parts={[
           row.modeId ? text('list.launchDate', { date: row.dateRange }) : row.dateRange,
-          qualifier(row.releaseTiming ?? (row.isPredicted ? 'estimated' : 'confirmed')),
+          /\d/.test(row.dateRange) ? qualifier(row.releaseTiming ?? (row.isPredicted ? 'estimated' : 'confirmed')) : null,
           row.modeId ? text('list.permanent') : null,
         ]} />
       </span>
@@ -70,6 +70,7 @@ function ScheduleRow({ row, tile, presentation, onOpenBanner }: RowProps) {
   const text = useSiteText(SCHEDULE_TEXT);
   const { ready, ref } = useListImage(false);
   const current = 'isOngoing' in row ? row : null;
+  const timingLabel = useTimingLabel();
   const own = presentation(row);
   const poster = own.art ?? row.poster;
   const content = (
@@ -89,7 +90,7 @@ function ScheduleRow({ row, tile, presentation, onOpenBanner }: RowProps) {
         </span>
         {'isOngoing' in row
           ? <UpcomingDetails row={row} />
-          : <time className={styles.date} dateTime={new Date(row.start).toISOString()}>{codeNote(text, row.dateRange)}</time>}
+          : <time className={styles.date} dateTime={new Date(row.start).toISOString()}><MetaParts parts={[codeNote(text, row.dateRange), timingLabel(row.releaseTiming)]} /></time>}
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { DAY_MS, getNextDailyReset, parseInstant, type GameServer } from '@/lib/time/servers.mjs';
+import { DAY_MS, getNextDailyReset, parseInstant, serverCalendarTime, type GameServer } from '@/lib/time/servers.mjs';
 import { parsePackChoices, paidBannerPulls, type PackChoices } from './paidPacks';
 import { planningWindowEnd, planningDeadline } from './planningWindows';
 import { type IncomeSettings } from './incomeSettings';
@@ -16,12 +16,20 @@ export const MAX_GOALS = 40;
  *  plan that mirrored them refused its own save at 2,000 (2026-10-27). */
 export const MAX_PROGRESS_ITEMS = 100_000;
 export interface BannerGoal { banner: string; pulls: number; spendOn: string; bannerEndAt?: string; ticketUsed?: boolean; targets?: { name: string; copies: number }[]; includeSpark?: boolean; rateUpRoster?: string[] }
-/** The planner forecasts through each banner's end; migrate former custom dates
- * when a saved/imported plan is opened. Keep missing banners available to remove. */
-export function goalsAtBannerEnd(goals: readonly BannerGoal[], banners: readonly UpcomingBanner[]): BannerGoal[] {
+/** A saved Add banner goal carries both the close and its server calendar date.
+ * For a live forecast follow those closes only. Keep manual dates, unresolved
+ * goals and the saved keys used for editing intact across server switches. */
+export function goalsAtBannerEnd(goals: readonly BannerGoal[], banners: readonly UpcomingBanner[], mode: 'all' | 'saved-closes' = 'all'): BannerGoal[] {
   const current = new Map(banners.flatMap(banner => [banner.name, ...(banner.aliases ?? [])].map(name => [name, banner] as const)));
   return goals.map(goal => {
     const banner = current.get(goal.banner);
+    if (mode === 'saved-closes') {
+      const close = parseInstant(goal.bannerEndAt);
+      // Old plans did not save their region. JP and KR share a calendar.
+      if (!banner?.endAt || !close || !(['en', 'jp'] as const).some(server =>
+        serverCalendarTime(close, server).toISOString().slice(0, 10) === goal.spendOn)) return goal;
+      return { ...goal, spendOn: banner.end, bannerEndAt: banner.endAt };
+    }
     const { bannerEndAt, ...manual } = goal;
     const deadline = banner?.endAt ?? (!banner || banner.end === goal.spendOn ? bannerEndAt : undefined);
     return { ...manual, banner: banner?.name ?? goal.banner, spendOn: banner?.end ?? goal.spendOn, ...(deadline ? { bannerEndAt: deadline } : {}) };

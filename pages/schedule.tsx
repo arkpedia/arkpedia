@@ -6,8 +6,8 @@ import { schedulePresentation } from '@/lib/schedule/schedulePresentation';
 import { liveTileNamesAt, scheduleViewAt } from '@/lib/schedule/scheduleView';
 import PageMeta from '@/components/layout/PageMeta';
 import { regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
-import { eventReleaseTiming } from '@/lib/time/releaseTiming';
-import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
+import { eventReleaseTiming, isReleaseEstimate } from '@/lib/time/releaseTiming';
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { codeNote, SCHEDULE_TEXT } from '@/components/schedule/strings';
 import ScheduleEventList from '@/components/schedule/ScheduleEventList';
@@ -17,6 +17,11 @@ import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { packSchedulePage, restoreSchedulePage } from '@/lib/schedule/schedulePageRows';
 import { getPullSchedule } from '@/lib/pulls/schedule';
+import { planningWindowEnd } from '@/lib/pulls/planningWindows';
+import { readReleasedSchedule } from '@/lib/schedule/releasedServer';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import { plannerBannerTiming } from '@/lib/gacha/bannerTimingLabel';
+import { linkedBannerEvent } from '@/lib/gacha/banner-event-links.mjs';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -36,10 +41,7 @@ import { confirmedGlobalRange, getBannerForEvent } from '@/lib/gacha/headhunting
 import { waitsForGlobal, globalBannerPreview } from '@/lib/gacha/bannerSchedule';
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import { bannerScheduleEvents } from '@/lib/schedule/bannerEvents';
-import { resolveGachaSimulatorBanners } from '@/lib/gacha/gachaBannerWindows';
-import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
-import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { currentPullBannerLinks, pruneScheduleProps, timelineOperatorsAt, type EventRow, type EventRowView, type ExportedTimelineOperator, type PullBannerWindows } from '@/lib/schedule/eventRows';
 import { toServerTime } from '@/lib/time/servers.mjs';
 import { getBannerLineup, isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
@@ -75,12 +77,13 @@ const EXTERNAL_REGION_LABELS = new Map<string, keyof typeof SCHEDULE_TEXT.messag
   ['Garena service', 'panel.collabGarena'],
 ]);
 
-function scheduleTimingLabel(event: ScheduleEvent | undefined, qualifier: ReturnType<typeof useTimingQualifier>): string | null {
-  if (!event || event.externalGame) return null;
+function scheduleTimingLabel(event: ScheduleEvent | undefined, qualifier: ReturnType<typeof useTimingLabel>): string | null {
+  if (!event || event.externalGame || !(event.global.releaseDate || /\d/.test(event.global.dateRange ?? ''))) return null;
   return qualifier(eventReleaseTiming(event.global, !!(event.cn.dateRange || event.cn.releaseDate)));
 }
 
 interface Props {
+  sharedBannerWindows?: boolean;
   events: ScheduleEvent[];
   operators: ExportedTimelineOperator[];
   skins: Skin[];
@@ -134,7 +137,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const announcedEvents = useMemo(() => new Map(globalBanners.flatMap(b => b.linked_event && b.announcedEventName
     ? [[b.linked_event, b.announcedEventName] as const] : [])), [globalBanners]);
   const ownRow = schedulePresentation({ server, schedule, globalSchedule, official, now, announcedEvents });
-  const banners = useMemo(() => regionalBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
+  const banners = useMemo(() => regionalBanners(globalBanners, schedule, server)
+    .map(row => ({ ...row, linked_event: linkedBannerEvent(row) })), [globalBanners, schedule, server]);
   const router = useRouter();
   /* Everything that depends on the moment comes from `now`, the request's clock, so
      the server render and hydration agree and a release never freezes it. */
@@ -169,12 +173,17 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const [showOtherGames, setShowOtherGames] = useState(false);
   const [month, setMonth] = useState(today.month); // 0-11
   const [hoveredEvent, setHoveredEvent] = useState<string | null>(null);
-  const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(null);
+  const [openName, setOpenName] = useState<string | null>(null);
+  const selectedEvent = openName ? eventByName.get(openName) ?? null : null;
+  useEffect(() => {
+    if (openName && !selectedEvent) setOpenName(null);
+  }, [openName, selectedEvent]);
   // Keeps the last-viewed event's data around during the close animation,
   // so the panel's content doesn't vanish mid-slide-out -- only the
   // `selectedEvent !== null` check (used for the .open class) actually
   // controls the animation; this just avoids blank content while it plays.
-  const [displayEvent, setDisplayEvent] = useState<ScheduleEvent | null>(null);
+  const [lastOpened, setLastOpened] = useState<ScheduleEvent | null>(null);
+  const displayEvent = selectedEvent ?? lastOpened;
   const [switched, setSwitched] = useState<'a' | 'b' | null>(null);
   const collabRegion = displayEvent?.externalGame?.region;
   const collabRegionKey = collabRegion ? EXTERNAL_REGION_LABELS.get(collabRegion) : undefined;
@@ -205,7 +214,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   }, [events, externalEvents, today, year]);
   const steadyYear = useMemo(() => steadyValue(years.map(String)), [years]);
   const text = useSiteText(SCHEDULE_TEXT);
-  const qualifier = useTimingQualifier();
+  const qualifier = useTimingLabel();
   const locale = useSiteLocale();
   const months = useMemo(() => monthNames(locale), [locale]);
   const renderMonthValue = useMemo(() => monthValueRenderer(months), [months]);
@@ -258,9 +267,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     : [];
   // Not a Joint Operation or an Orienteering Global does not have yet (waitsForGlobal), as on every
   // page: a release compiled before its table was filtered still carries them.
+  const projected = displayEvent && isReleaseEstimate(eventReleaseTiming(displayEvent.global, !!displayEvent.cn.dateRange));
   const panelBanner = displayEvent?.bannerName
     ? (server === 'en' ? banners.map(globalBannerPreview) : banners).find(banner => banner.name === displayEvent.bannerName) ?? null
-    : displayEvent ? getBannerForEvent(displayEvent.name, confirmedGlobalRange(displayEvent.global), banners.filter((banner) => server !== 'en' || !waitsForGlobal(banner))) : null;
+    : displayEvent ? getBannerForEvent(displayEvent.name, projected ? null : confirmedGlobalRange(displayEvent.global), banners.filter((banner) => server !== 'en' || !waitsForGlobal(banner))) : null;
   const panelFeatured = panelBanner && !isLineupPending(panelBanner) ? getBannerLineup(panelBanner).featured : [];
   const openerRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -280,12 +290,12 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     // (motion.css, U3), a and b in turn so each swap restarts. A first open slides in alone.
     if (selectedEvent && selectedEvent.name !== e.name) setSwitched(turn => turn === 'a' ? 'b' : 'a');
     else if (!selectedEvent) setSwitched(null);
-    setDisplayEvent(e);
-    setSelectedEvent(e);
+    setLastOpened(e);
+    setOpenName(e.name);
   }
 
   function closePanel() {
-    setSelectedEvent(null);
+    setOpenName(null);
     openerRef.current?.focus({ preventScroll: true });
   }
 
@@ -300,12 +310,12 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     if (!selectedName || activeSkin || collabArt || showAllSkins) return;
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as HTMLElement;
-      if (!target.closest('.schedule-bar') && !panelRef.current?.contains(target)) setSelectedEvent(null);
+      if (!target.closest('.schedule-bar') && !panelRef.current?.contains(target)) setOpenName(null);
     }
     function handleEscape(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
-      setSelectedEvent(null);
+      setOpenName(null);
       openerRef.current?.focus({ preventScroll: true });
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -675,12 +685,15 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                       <section className="schedule-panel-section">
                         <div className="schedule-panel-section-head">
                           <h2 className="section-title">{text('panel.featured')}</h2>
-                          {pullBannerLinks[panelBanner.name.toLowerCase()] && !isLineupPending(panelBanner) && (
+                          {(!displayEvent.bannerName || displayEvent.global.dateRange) && pullBannerLinks[panelBanner.name.toLowerCase()] && !isLineupPending(panelBanner) && (
                             <p className="hint"><Link prefetch={false} href={{ pathname: "/pull-planner", query: { banner: pullBannerLinks[panelBanner.name.toLowerCase()] } }}>
                               {text('panel.addToPlanner')}
                             </Link></p>
                           )}
                         </div>
+                        {!displayEvent.bannerName && panelBanner.global_date && <p className="hint schedule-panel-banner-dates">
+                          {text('panel.bannerDates', { dates: panelBanner.global_date })} · {qualifier(plannerBannerTiming(panelBanner))}
+                        </p>}
                         {isLineupPending(panelBanner) ? <p className="hint">{lineupPendingNote(panelBanner)}</p> : (
                           <div className="schedule-panel-pullable-row">
                             {panelFeatured.map(({ name, rarity }) => {
@@ -810,13 +823,15 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/schedul
      first paint: switching between them is a tab, not a navigation, so neither may
      arrive late. Every calendar event goes out with its window; "ongoing or upcoming"
      is a claim about now, so the page decides it at render (currentEventRows), and a
-     release can no longer keep an ended event LIVE. A pull-planner banner leaves the
-     planner at the end of its last day, the same instant /pulls drops it. */
+     release can no longer keep an ended event LIVE. Planner links expire at the
+     banner's exact closing instant, independently of the event. */
   const pullBanners: PullBannerWindows = Object.fromEntries(
-    getPullSchedule().map((banner) => [banner.name.toLowerCase(), { name: banner.name, end: Date.parse(`${banner.end}T23:59:59Z`) }]),
+    getPullSchedule().map((banner) => [banner.name.toLowerCase(), { name: banner.name, end: planningWindowEnd(banner) }]),
   );
-  const eventRows: EventRow[] = getEventCalendar().map((e) => {
-    const banner = getBannerForEvent(e.name, e.isPredicted ? null : e.dateRange, getAllHeadhuntingBanners());
+  const { calendar, banners: scheduledBanners } = getCanonicalSchedule();
+  const linked = scheduledBanners.map(row => ({ ...row, linked_event: linkedBannerEvent(row) }));
+  const eventRows: EventRow[] = calendar.map((e) => {
+    const banner = getBannerForEvent(e.name, e.isPredicted ? null : e.dateRange, linked);
     const featuredOperators = banner ? listFeaturedOperators(banner) : [];
     return {
       name: e.name,
@@ -832,7 +847,6 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/schedul
   });
 
   const events = getAllEvents().map((e) => ({ ...e, poster: publishedArt(e.poster) }));
-  const scheduledBanners = resolveGachaSimulatorBanners(getAllHeadhuntingBanners());
   for (const event of bannerScheduleEvents(scheduledBanners)) {
     if (events.some(existing => existing.name === event.name)) continue;
     const poster = publishedArt(event.poster);
@@ -854,12 +868,18 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/schedul
   eventRows.sort((a, b) => a.start - b.start);
   return {
     // The panel's poster, like every other: null until the image repository has it.
-    props: { events, operators: trimmedOperators, skins: await withSkinArtwork(getAllSkins()), eventScenes: scheduleEventScenes(events), eventRows, pullBanners },
+    props: { sharedBannerWindows: true, events, operators: trimmedOperators, skins: await withSkinArtwork(getAllSkins()), eventScenes: scheduleEventScenes(events), eventRows, pullBanners },
   };
 }, {
-  finalize: async (props) => {
+  finalize: async ({ sharedBannerWindows, ...props }) => {
+    const released = sharedBannerWindows ? null : await readReleasedSchedule(props);
+    const tables = (props as { __contentTables?: Record<string, unknown> }).__contentTables;
     const ready = fillMissingModeLaunches({
       ...props,
+      ...(released && {
+        events: released.events, eventRows: released.eventRows, pullBanners: released.pullBanners,
+        __contentTables: { ...tables, headhunting_banners: released.banners.map(globalBannerPreview) },
+      }),
       eventScenes: props.eventScenes ?? scheduleEventScenes(props.events),
       skins: (await withSkinArtwork(props.skins)).map(scheduleSkin),
     });
@@ -871,6 +891,6 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/schedul
     event_colors: async () => (await import('@/data/event_colors.json')).default,
     event_materials: async () => (await import('@/data/event_materials.json')).default,
     // Forecast timing stays available, without a CN lineup or CN artwork.
-    headhunting_banners: async () => ((await import('@/data/headhunting_banners.json')).default as HeadhuntingBanner[]).map(globalBannerPreview),
+    headhunting_banners: async () => getCanonicalSchedule().banners.map(globalBannerPreview),
   },
 }), packSchedulePage);

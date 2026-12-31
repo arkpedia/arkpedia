@@ -389,6 +389,8 @@ const NOT_PUBLISHED_FILES: Record<string, string> = {
 };
 /** Pictures and sounds made outside the page: how many each file makes, and why they need no retry. */
 const DETACHED_MEDIA: Record<string, { count: number; why: string }> = {
+  'lib/story/storyAudioPlayer.ts: new Audio': { count: 3, why: 'two gesture-primed elements and a stream fallback use assetAudioUrl and retryAssetAudioOnNextPress' },
+  'lib/story/storyMusicLookahead.ts: new Audio': { count: 1, why: 'one metadata preloader uses assetAudioUrl and retryAssetMedia' },
   'lib/dps/comparisonImage.ts: new Image': { count: 1, why: 'decodes the local serialized chart SVG for the PNG canvas, without a network request' },
   'lib/events/gameUiSpine.ts: new Image': { count: 1, why: 'provides dimensions to FakeTexture without a source URL; GameUiPlayer loads the actual texture through fetchAsset' },
   'components/operators/useChibiVoice.ts: new Audio': { count: 1, why: 'tap voices resolve through assetAudioUrl and retryAssetAudioOnNextPress, preserving explicit-gesture playback' },

@@ -73,7 +73,10 @@ export function currentEventRows(rows: readonly (EventRow | EventRowView)[], now
     }
     if (row.end <= now) return [];
     const { start, end: _end, pullBanner, ...rest } = row;
-    return [{ ...rest, isOngoing: start <= now && !(row.bannerName && row.isPredicted), pullBannerName: pullBanner && pullBanner.end > now ? pullBanner.name : null }];
+    // A permanent mode marks its one launch day with LAUNCH, alongside
+    // the date's confidence. Only a timed event would claim to be LIVE.
+    const isOngoing = start <= now && (!!row.modeId || !row.isPredicted);
+    return [{ ...rest, isOngoing, pullBannerName: pullBanner && pullBanner.end > now ? pullBanner.name : null }];
   });
 }
 

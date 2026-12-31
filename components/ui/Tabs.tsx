@@ -92,7 +92,7 @@ function revealCurrent(strip: HTMLElement, smooth: boolean) {
     : t.right > s.right - REVEAL_ROOM ? t.right - s.right + REVEAL_ROOM : 0;
   const left = Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + delta));
   if (Math.abs(left - strip.scrollLeft) < 1) return;
-  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = reducedMotion();
   strip.scrollTo({ left, behavior: smooth && !still ? 'smooth' : 'auto' });
 }
 

@@ -1,0 +1,46 @@
+/* Artwork and controls share a fixed dark scrim. The text below the stills
+   follows the chosen theme. Keep the existing hooks for progress and motion. */
+dialog.dialog {
+  --pad: clamp(14px, 2vw, 32px);
+  --dialog-w: min(1640px, 96vw);
+  --dialog-top: min(3dvh, 24px);
+  --paper: rgb(10 16 21);
+  --ink: rgb(245 243 232);
+  --muted: rgb(182 196 205);
+  --accent: var(--scrim-teal);
+  --link: rgb(109 206 225);
+  isolation: isolate;
+  margin-block: auto;
+  max-height: 95dvh;
+  background: var(--paper);
+  font: 500 13px/1.4 var(--font-body);
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+:global([data-theme="light"]) dialog.dialog {
+  --paper: rgb(245 243 232);
+  --ink: rgb(10 16 21);
+  --muted: rgb(72 85 93);
+  --accent: var(--teal);
+  --link: rgb(0 106 123);
+}
+.dialog > header {
+  color: rgb(245 243 232);
+  background: rgb(10 16 21);
+  padding: 7px var(--pad);
+  border: none;
+}
+.dialog > header h2 span { font: 700 clamp(16px, 1.45vw, 22px)/1.2 var(--font-body); letter-spacing: -.02em; text-transform: none; color: rgb(245 243 232); }
+.dialog > header button { color: rgb(245 243 232); }
+.dialog > :global(.account-dialog-body) { position: relative; isolation: isolate; padding: 0 var(--pad) var(--pad); }
+.meter { height: 3px; background: color-mix(in srgb, var(--muted) 25%, transparent); }
+.meter span { display: block; height: 100%; background: var(--accent); }
+.synopsis { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 0 12px; }
+.synopsis summary { padding: 8px 0; cursor: pointer; }
+.synopsis summary:hover { color: var(--link); }
+.synopsis p { margin: 0 0 12px; font: 400 13px/1.55 var(--font-body); }
+.dialog :is(a, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 719px) {
+  dialog.dialog { --dialog-gutter: 0px; width: 100vw; max-width: none; max-height: 100dvh; }
+}

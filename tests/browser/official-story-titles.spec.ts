@@ -22,14 +22,15 @@ async function japanese(page: Page, mobile: boolean) {
  *  than written here: the part numbers follow the pinned data's story-chapters.json. */
 async function englishLinks(page: Page, chapter: string, name: string) {
   await page.goto(`/story?view=list&chapter=${chapter}&lang=en`);
+  await expect(page.locator('.story-chapter-rows')).toHaveAttribute('aria-busy', 'false');
   const row = page.getByRole('dialog').locator('.story-chapter-row').filter({ hasText: name });
-  await expect(row.locator('a').first()).toHaveAttribute('href', new RegExp(`&${chapter}&\\d+$`));
-  return row.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')));
+  await expect(row.locator('a[href*="timo.beer"]').first()).toHaveAttribute('href', new RegExp(`&${chapter}&\\d+$`));
+  return row.locator('a[href*="timo.beer"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
 }
 
 async function expectLinks(row: ReturnType<Page['locator']>, hrefs: (string | null)[]) {
-  await expect(row.locator('a')).toHaveCount(hrefs.length);
-  for (const [index, href] of hrefs.entries()) await expect(row.locator('a').nth(index)).toHaveAttribute('href', href ?? '');
+  await expect(row.locator('a[href*="timo.beer"]')).toHaveCount(hrefs.length);
+  for (const [index, href] of hrefs.entries()) await expect(row.locator('a[href*="timo.beer"]').nth(index)).toHaveAttribute('href', href ?? '');
 }
 
 test('the library and chapter dialog find official titles while retaining part addresses', async ({ page }, info) => {
@@ -44,7 +45,7 @@ test('the library and chapter dialog find official titles while retaining part a
   const dialog = page.getByRole('dialog', { name: MAIN_TITLE });
   await expect(dialog.getByRole('heading').first().getByText(MAIN_TITLE)).toHaveAttribute('lang', 'ja');
   const row = dialog.locator('.story-chapter-row').filter({ hasText: '暴君' });
-  await expect(row.locator('.story-chapter-name')).toHaveAttribute('lang', 'ja');
+  await expect(row.locator('.story-chapter-name').first()).toHaveAttribute('lang', 'ja');
   await expectLinks(row, tyrant);
 });
 
@@ -56,9 +57,9 @@ test('a side story keeps its Timo addresses and missing names fall back to Engli
   await page.goto('/story?view=list&chapter=act12side&lang=ja');
   const dialog = page.getByRole('dialog', { name: SIDE_TITLE });
   const openingRow = dialog.locator('.story-chapter-row').filter({ hasText: '出会い' });
-  await expect(openingRow.locator('.story-chapter-name')).toHaveAttribute('lang', 'ja');
+  await expect(openingRow.locator('.story-chapter-name').first()).toHaveAttribute('lang', 'ja');
   await expectLinks(openingRow, opening);
   const stageRow = dialog.locator('.story-chapter-row').filter({ hasText: 'Accidental Participation' });
-  await expect(stageRow.locator('.story-chapter-name')).toHaveAttribute('lang', 'en');
+  await expect(stageRow.locator('.story-chapter-name').first()).toHaveAttribute('lang', 'en');
   await expectLinks(stageRow, stage);
 });

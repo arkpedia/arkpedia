@@ -25,6 +25,15 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'edition.go': 'Switch to Arkpedia Endfield',
   'edition.mascot': 'Endministrator',
 
+  'menu.expand': 'Expand navigation',
+  'menu.collapse': 'Collapse navigation',
+  'settings.navigation': 'Desktop navigation',
+  'settings.top': 'Top bar',
+  'settings.left': 'Left sidebar',
+  'settings.motion': 'Animations',
+  'settings.motionHelp': 'System follows your device. Reduced limits movement on the home page, event chibis and story map.',
+  'settings.system': 'System',
+  'settings.reduced': 'Reduced',
   'settings.title': 'Settings',
   'settings.transfer': 'Import / export',
   'settings.account': 'Account settings',
@@ -47,6 +56,7 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'audio.playEventMusic': 'Play event music',
   'audio.waves': 'Use original visualizer waves',
 
+  'account.local': 'On this device',
   'account.mine': 'My account',
   'account.login': 'Log in',
   'account.guest': 'My profile',

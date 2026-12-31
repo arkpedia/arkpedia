@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { videoWatchUrl } from '@/lib/dashboard/videoPlacements';
 import { hasMusicClaimRisk } from '@/lib/music/claimRisk';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
@@ -67,6 +68,7 @@ import { MEMBER_TO_UMBRELLA, UMBRELLA_DESCRIPTIONS, skillTechniques, talentTechn
 import { buildTechniqueGroups } from '@/lib/techniques/buildTechniqueGroups';
 import { SYNERGY_CLASS_NAMES, findSynergyMatches, isSynergyExcluded, namesContainingSynergyTerms } from '@/lib/techniques/synergyDetection';
 import { getClassIconPath, getBranchIconPath, getFactionIconPath } from '@/lib/operators/classBranchIcons';
+import { withReleasedDebut } from '@/lib/operators/releasedRoster';
 import { operatorReleaseLabel } from '@/lib/operators/operatorAvailability';
 import { publicFileExists } from '@/lib/assets/publicAssets';
 import { fetchVideoOEmbedInfo } from '@/lib/music/youtube';
@@ -160,6 +162,7 @@ interface OperatorForm {
 }
 
 interface Props {
+  sharedBannerWindows?: boolean;
   temporary?: TemporaryIdentity;
   relatedForms?: { page: string; label: string }[];
   chibis?: Record<string, ChibiFacings>;
@@ -608,7 +611,11 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
   const [warmIndex, setWarmIndex] = useState<number | null>(null);
   /** The outfits whose artwork is in the browser: fetched ahead, or shown before. */
   const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set([0]));
-  const [rotating, setRotating] = useState(true);
+  const motionOn = !useReducedMotion();
+  // Still by default when motion is reduced. An explicit Play still advances
+  // outfits, without a wipe or a countdown animation.
+  const [rotationChoice, setRotating] = useState<boolean | null>(null);
+  const rotating = rotationChoice ?? motionOn;
   const [zooming, setZooming] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
   /* How the artwork turns (motion.css, the U4 block). The reader's own pick, once its picture
@@ -619,9 +626,6 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
   const pickedRef = useRef<number | null>(null);
   /** Autoplay's own turn: cut in going forward like a pick, once its picture is in. */
   const autoTurnRef = useRef(false);
-  /** Motion is on: autoplay's clock is then the play button's draining bar (motion.css, U4),
-   *  and under reduced motion a plain interval with no bar. False until hydrated. */
-  const [motionOn, setMotionOn] = useState(false);
   const [artTurn, setArtTurn] = useState<{ dir: 'next' | 'prev'; wipe: boolean; seq: number; operator: string } | null>(null);
   const artRef = useRef<HTMLDivElement>(null);
 
@@ -635,19 +639,15 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
     setShownIndex(0);
     setWarmIndex(null);
     setReady(new Set([0]));
-    setRotating(true);
+    setRotating(null);
     setZooming(false);
     setInfoExpanded(false);
     setArtTurn(null);
   }, [operator.name]);
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setMotionOn(!reduced.matches);
-    update();
-    reduced.addEventListener('change', update);
-    return () => reduced.removeEventListener('change', update);
-  }, []);
+    if (!motionOn) setRotating(value => value === true ? null : value);
+  }, [motionOn]);
   // The wipe's edge leans 12deg whatever the pane's shape: its run over the pane's height.
   function leanArt() {
     const pane = artRef.current;
@@ -705,7 +705,7 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
   const shownAppearance = appearances[shownIndex];
   /* Only this operator's turn: the reset above runs after the first paint of another
      operator, which would otherwise start its picture on the last turn's wipe. */
-  const shownTurn = artTurn?.operator === operator.name ? artTurn : null;
+  const shownTurn = motionOn && artTurn?.operator === operator.name ? artTurn : null;
   const artMotion = shownTurn ? (shownTurn.wipe ? shownTurn.dir : 'fade') : undefined;
   const warmTarget = activeIndex !== shownIndex ? activeIndex : warmIndex !== null && warmIndex !== shownIndex ? warmIndex : null;
   const warmAppearance = warmTarget !== null ? appearances[warmTarget] : null;
@@ -1121,7 +1121,7 @@ export default function OperatorDetailPage({ temporary, relatedForms, chibis = {
                     onLoad={() => setReady((was) => (was.has(warmTarget!) ? was : new Set(was).add(warmTarget!)))} />
                 </div>
               )}
-              {prevAppearance?.fullPath && (
+              {motionOn && prevAppearance?.fullPath && (
                 <div key={`prev-img-${prevAppearance.label}`} className="op-carousel-main-img op-carousel-img-exit" data-art-turn={artMotion}>
                   <ResponsiveSkinArtwork src={prevAppearance.fullPath} alt={prevAppearance.label} fill sizes={ARTWORK_SIZES} />
                 </div>
@@ -2152,13 +2152,13 @@ const readOperatorPage = withContentPage<Props>("/operators/[name]", async ({ pa
   const summonTable = process.env.ARKPEDIA_WORKER === '1' ? readDataTable<Record<string, Summon[]>>('operator-summons.json') : (await import('@/data/operator-summons.json')).default as unknown as Record<string, Summon[]>;
   const chibiIndex = process.env.ARKPEDIA_WORKER === '1' ? readDataTable<Record<string, ChibiFacings>>('chibi-art.json') : (await import('@/data/chibi-art.json')).default as unknown as Record<string, ChibiFacings>;
   const chibis = Object.fromEntries(appearances.flatMap(appearance => { const id = appearanceSkinId(operator, appearance, skins); return id && chibiIndex[id] ? [[appearance.label, chibiIndex[id]]] : []; }));
-  return { props: { ...(relatedForms.length && { relatedForms }), chibis, summons: summonTable[operator.internalName ?? ''] ?? [], epTrack: operatorEP(operator), artworkCredits, factionEmblem, skillTimings, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, overviewRanges, voiceData, branchRelatedOperators, relatedByArtist, relatedByVoiceActor, materialOrder, dynamicArt } };
+  return { props: { sharedBannerWindows: true, ...(relatedForms.length && { relatedForms }), chibis, summons: summonTable[operator.internalName ?? ''] ?? [], epTrack: operatorEP(operator), artworkCredits, factionEmblem, skillTimings, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, overviewRanges, voiceData, branchRelatedOperators, relatedByArtist, relatedByVoiceActor, materialOrder, dynamicArt } };
 }, {
   // A release exported before cost rows carried their order: this deployment's catalogue fills it in.
   // And one exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
-  finalize: (props) => props.temporary
+  finalize: async (props) => props.temporary
     ? Promise.resolve({ ...props, appearances: props.appearances.filter(appearance => appearance.label === 'Base') })
-    : completeOperatorText(withCanonicalAppearances(props)).then(props => withMaterialOrder(props, (page) => plannerCostNames(page.operator))).then(withOperatorDynamicArt).then(page => completeOperatorExtras(page, {
+    : completeOperatorText(withCanonicalAppearances(await withReleasedDebut(props))).then(props => withMaterialOrder(props, (page) => plannerCostNames(page.operator))).then(withOperatorDynamicArt).then(page => completeOperatorExtras(page, {
     chibis: async () => {
       const chibiIndex = process.env.ARKPEDIA_WORKER === '1' ? readDataTable<Record<string, ChibiFacings>>('chibi-art.json') : (await import('@/data/chibi-art.json')).default as unknown as Record<string, ChibiFacings>;
       const skins = (await import('@/data/skins.json')).default as import('@/lib/skins/skinTypes').Skin[];

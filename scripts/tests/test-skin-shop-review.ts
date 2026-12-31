@@ -118,3 +118,11 @@ test('a planner storage failure keeps an existing approval and permits a first v
   recordPageRead(pageReadContext(), { key: '/skin-planner', lastModified: 123456 });
   await assert.rejects(liveShopReview(null, [], 'stale'), /snapshot unavailable/);
 });
+
+test('scheduled shop corrections preserve rotation offsets, IDs and explicit confirmed sales', async () => {
+  const { alignSkinCollections } = await import('../../lib/skins/releasedCollections');
+  const row = { id: 'Carnival / 2027-01-17 / second', name: 'Carnival · second', estimated: true, start: '2027-01-24', end: '2027-02-07', skinIds: ['skin'], featuredIds: [] };
+  const confirmed = { ...row, estimated: false, startAt: '2027-01-24T15:00:00Z' };
+  const shops = alignSkinCollections([row, confirmed], [{ name: 'Carnival', start: Date.parse('2027-01-11T15:00:00Z') }]);
+  assert.deepEqual(shops, [{ ...row, start: '2027-01-18', end: '2027-02-01' }, confirmed]);
+});

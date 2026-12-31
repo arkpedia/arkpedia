@@ -6,7 +6,10 @@ for (const theme of ['dark', 'light']) for (const reducedMotion of ['no-preferen
     await page.emulateMedia({ reducedMotion });
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
     await page.goto('/operators/Aak');
-    await page.getByRole('button', { name: 'Pause outfit autoplay', exact: true }).click();
+    if (reducedMotion === 'no-preference') {
+      await page.getByRole('button', { name: 'Pause outfit autoplay', exact: true }).click();
+    }
+    await expect(page.getByRole('button', { name: 'Start outfit autoplay', exact: true })).toBeVisible();
     const choices = page.getByRole('group', { name: 'Operator outfits', exact: true });
     const current = page.locator('[data-current="true"]:has(> [data-caption-name])');
     await choices.getByRole('button', { name: 'Doctor of Faces', exact: true }).click();

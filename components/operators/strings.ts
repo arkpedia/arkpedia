@@ -252,6 +252,7 @@ export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLA
   'limited.Crossover': 'Crossover',
   // A Limited operator's note: {type} is one of the limited.* names above.
   'limited.note.scheduledRerun': '{type} — {count, plural, one {# day} other {# days}} until scheduled rerun',
+  'limited.note.rerun': '{type} — {count, plural, one {# day} other {# days}} until rerun',
   'limited.note.release': '{type} — {count, plural, one {# day} other {# days}} until release',
   'limited.note.nextRerun': '{type} — est. {count, plural, one {# day} other {# days}} until next rerun',
   'welfare.record-restore': 'Record Restore',

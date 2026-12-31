@@ -114,62 +114,12 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
    the one panel (styles/core/arkpedia-theme.css): they restated a --line-soft edge and a flat
    --panel ground here (the ground against the gradient --panel-grad was then) until 2026-10-29. */
 .front-home-panel {
-  padding: 10px 12px;
+  --rule-inset: var(--card-inset);
+  padding: 10px var(--card-inset);
   flex-shrink: 0;
 }
 /* The panels' headings are .section-title (shared.css): the site's section heading and
    its --heading-gap. They were --teal, then a copy of the look here at a 12px gap. */
-
-/* A panel's head: its heading, and at the far end one small link to the page the panel
-   summarises (Events → Schedule). The row takes the heading's --heading-gap, so the content
-   starts where it did under a bare heading. Shared with Endfield's home (its _app loads this
-   sheet), where --teal is the signal yellow. The colour's fade is in motion.css. */
-.front-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: var(--heading-gap);
-}
-.front-panel-head > h2 { margin-bottom: 0; }
-.front-panel-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  margin: -2px 0;
-  font-family: var(--font-body);
-  font-size: 12px;
-  color: var(--text-dim);
-  text-decoration: none;
-  text-align: end;
-  /* One line always: where a language runs long, the heading beside it wraps instead. */
-  white-space: nowrap;
-}
-/* A drawn chevron, so it takes the link's ink in every state and theme. */
-.front-panel-link::after {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-right: 2px;
-  border: solid currentColor;
-  border-width: 1.5px 1.5px 0 0;
-  transform: rotate(45deg);
-}
-@media (hover: hover) {
-  .front-panel-link:hover { color: var(--teal); text-decoration: underline; }
-}
-.front-panel-link:focus-visible { color: var(--teal); text-decoration: underline; }
-/* Endfield says it in its own voice: the display face in capitals, spaced like its other
-   labels (the AIC's stencilled plates). Same box, so its heading rows keep their height. */
-:root[data-edition="endfield"] .front-panel-link {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
 
 /* Events panel (home page's own summary panel -- see also the
    standalone /events pages, a different, fuller listing) */
@@ -235,7 +185,8 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   }
 }
 
-/* Narrower, the button shares the countdown's line and the name keeps the whole width above. */
+/* On phones, share both lines of the Home caption with the timezone button.
+   The upcoming slide then reserves less empty space below a shorter title. */
 @media (max-width: 599px) {
   .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-event-actions {
     grid-area: 1 / 1;
@@ -243,7 +194,17 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
     max-width: 44%;
     margin: 0 0 7px;
   }
-  .front-events-slides:not(:has(.badge-upcoming, .badge-live)) .front-events-slide:has(.front-event-actions) .countdown-timer {
+  .front-page-layout .front-events-slides:not(:has(.badge-upcoming, .badge-live)) {
+    & .front-event-actions { max-width: 94px; }
+    & .front-event-start-trigger { padding-inline: 8px; white-space: normal; }
+    & .front-events-slide:has(.front-event-actions) .front-events-info { padding-inline-end: 102px; }
+    & .front-events-name { font-size: 15px; }
+    & .front-events-slide { grid-template-rows: 1fr; }
+    & .front-events-main { display: flex; flex-direction: column; }
+    & .front-events-info { flex: 1; justify-content: center; }
+  }
+  /* The embedded carousel keeps the countdown beside its button. */
+  .front-events-slides:where(:not(.front-page-layout *)):not(:has(.badge-upcoming, .badge-live)) .front-events-slide:has(.front-event-actions) .countdown-timer {
     align-content: center;
     min-height: var(--control-h);
     padding-inline-end: 46%;
@@ -426,11 +387,23 @@ button.front-events-dot {
   background-clip: padding-box;
   transition: border-color 0.15s ease;
 }
-.front-gacha-poster-wrap img { display: block; width: 100%; height: auto; }
+.front-gacha-poster-wrap > img { display: block; width: 100%; height: auto; }
 @media (hover: hover) {
   .front-gacha-poster-wrap:hover { border-color: var(--teal); }
 }
-.front-gacha-art-placeholder { width: 100%; aspect-ratio: 1024 / 328; }
+.front-gacha-art-placeholder, .front-gacha-lineup-art { width: 100%; aspect-ratio: 1024 / 328; }
+.front-gacha-lineup-art {
+  display: flex;
+  gap: 1px;
+  overflow: hidden;
+}
+.front-gacha-lineup-art img {
+  flex: 1;
+  width: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 29%;
+}
 .front-gacha-info {
   display: flex;
   flex-wrap: wrap;
@@ -445,6 +418,8 @@ button.front-events-dot {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.front-window { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.front-window-label { color: var(--text-dim); font-size: 12px; }
 .front-gacha-time { margin-left: auto; }
 .front-gacha-narrow { display: none; }
 @container featured (max-width: 450px) {
@@ -560,6 +535,9 @@ button.front-events-dot {
 }
 .front-featured-ops:not([data-rows]) .front-featured-op { aspect-ratio: 5 / 9; }
 .front-featured-ops[data-short] { --secondary: 82px; --gap: clamp(8px, 5cqi, 24px); gap: var(--gap); }
+@container featured (min-width: 450px) {
+  .front-page-layout .front-featured-ops[data-short] { --secondary: 90px; --gap: 16px; }
+}
 .front-returning-ops .front-featured-ops { --portrait-width: 78px; --secondary: 78px; }
 .front-featured-ops[data-rows] { max-width: 460px; margin: auto; height: 332px; }
 @container featured (max-width: 420px) {

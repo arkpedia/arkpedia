@@ -1,5 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CloudDataError, collectCloudData, fingerprint, restoreCloudData, type CloudData, type CloudDataKind } from './data';
+import { TERRA_BOOKMARKS_EVENT } from '@/lib/story/terraBookmarks';
+import { migrateLegacyBookmarks } from '@/lib/story/readerBookmarks';
+import { migrateLocalReplies } from '@/lib/story/storyReplies';
+import { STORY_FAVORITES_EVENT } from '@/lib/story/storyFavorites';
 import { BOARD_SAVE_EVENT } from '@/lib/tier-list/boardKeys';
 import { isResettingBrowserData } from '@/lib/account/resetData';
 import { syncDecision, type SyncMarker } from './sync-policy';
@@ -80,6 +84,7 @@ export function CloudSyncProvider({ children, onRestore }: { children: ReactNode
 function EnabledCloudSyncProvider({ children, onRestore }: { children: ReactNode; onRestore: () => void }) {
   const [state, setState] = useState<SyncState>({ status: 'loading', remote: null, providers: [], message: null });
   const busy = useRef(false), paused = useRef(false), stateRef = useRef(state);
+  const checkedReader = useRef(false);
   stateRef.current = state;
   const show = useCallback((remote: Remote, status: Status, message: Said<SyncKind> | null) => {
     const next = { remote, status, providers: remote.providers, message };
@@ -92,7 +97,7 @@ function EnabledCloudSyncProvider({ children, onRestore }: { children: ReactNode
     show(remote, 'ready', said('sync.upToDate')); onRestore();
   }, [onRestore, show]);
   const upload = useCallback(async (remote: Remote, local: CloudData) => {
-    const sent = await request('PUT', { owner: remote.user.id, revision: remote.revision, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, endfieldMaterials: true, data: local });
+    const sent = await request('PUT', { owner: remote.user.id, revision: remote.revision, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, endfieldMaterials: true, readerBookmarks: true, storyReader: true, data: local });
     if (isResettingBrowserData() || paused.current) return;
     if (sent.response.status === 409) { show(remote, 'choice', said('sync.changed')); return; }
     if (!sent.response.ok) throw new Error(sent.data.error);
@@ -141,6 +146,13 @@ function EnabledCloudSyncProvider({ children, onRestore }: { children: ReactNode
       const received = data as Remote, previous = readMarker();
       if (!received.profile) { show(received, 'setup', said('sync.chooseUsername')); return; }
       if (!received.syncReviewed) { show(received, 'consent', said('sync.chooseSync')); return; }
+      // A first sign-in can precede opening a chapter. Run the same
+      // local migrations once, before comparing personal snapshots.
+      if (!checkedReader.current && !received.paused && received.personalSync) {
+        checkedReader.current = true;
+        migrateLegacyBookmarks();
+        migrateLocalReplies();
+      }
       const browserArchives = collectPullArchives(localStorage);
       if (previous && previous.userId !== received.user.id && browserArchives.length && received.profile && !received.paused) {
         claimArchives(browserArchives, previous.userId);
@@ -174,11 +186,21 @@ function EnabledCloudSyncProvider({ children, onRestore }: { children: ReactNode
       if (busy.current) pending = window.setTimeout(saveLibrary, 500);
       else void refresh();
     };
+    // Group quick additions and removals. Position changes from advancing
+    // a line still use the ordinary timer, never a request per dialogue.
+    const bookmark = () => {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(saveLibrary, 450);
+    };
+    window.addEventListener(STORY_FAVORITES_EVENT, bookmark);
+    window.addEventListener(TERRA_BOOKMARKS_EVENT, bookmark);
     window.addEventListener(BOARD_SAVE_EVENT, saveLibrary);
     window.addEventListener('focus', tick);
     return () => {
       clearInterval(timer);
       window.clearTimeout(pending);
+      window.removeEventListener(STORY_FAVORITES_EVENT, bookmark);
+      window.removeEventListener(TERRA_BOOKMARKS_EVENT, bookmark);
       window.removeEventListener(BOARD_SAVE_EVENT, saveLibrary);
       window.removeEventListener('focus', tick);
     };

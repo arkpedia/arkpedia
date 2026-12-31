@@ -43,11 +43,11 @@ const predicted = new Set(getEventCalendar().filter(event => event.isPredicted).
 const banners = getBannersSortedByDate();
 const gameEvents = loadGameEvents().map(event => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() }));
 /** Each list helper, with Global's list as the release builds it. */
-const LISTS: Record<string, (schedule: RegionalSchedule | undefined, server: 'en' | 'jp' | 'kr') => object[]> = {
+const LISTS: Record<string, (schedule: RegionalSchedule | undefined, server: 'en' | 'jp' | 'kr') => object[] | Promise<object[]>> = {
   regionalEvents: (schedule, server) => regional.regionalEvents([...events, ...bannerScheduleEvents(banners)], schedule, server),
   regionalBanners: (schedule, server) => regional.regionalBanners(banners, schedule, server),
   regionalPullBanners: (schedule, server) => regional.regionalPullBanners(getPullSchedule(), schedule, server),
-  regionalPullEvents: (schedule, server) => regional.regionalPullEvents(getPullEventSchedule(bundledBacklogSources(firstClears, freeCatalogue as unknown as FreeRewardCatalogue)), schedule, server),
+  regionalPullEvents: async (schedule, server) => regional.regionalPullEvents(await getPullEventSchedule(bundledBacklogSources(firstClears, freeCatalogue as unknown as FreeRewardCatalogue)), schedule, server),
   regionalCards: (schedule, server) => regional.regionalCards(Object.keys(table.servers.en?.contents ?? {}).concat('no-window').map(id => ({ id, start: 1, end: 2 })), schedule, server),
   regionalSkinWindows: (schedule, server) => regional.regionalSkinWindows(getSkinWindows(skins, events, { confirmed, rotations }), server === 'en' ? undefined : schedule, server),
   regionalSkinCollections: (schedule, server) => regional.regionalSkinCollections(pullSkinCollections(events, skins, catalogue, predicted), schedule, server),
@@ -61,16 +61,16 @@ test('every list helper in lib/time/regional.ts is held to parity here', () => {
 });
 
 for (const [name, list] of Object.entries(LISTS)) {
-  test(`${name}: JP and KR preserve canonical order and require local banner dates`, () => {
-    const global = list(table.servers.en, 'en').map(key);
+  test(`${name}: JP and KR preserve canonical order and require local banner dates`, async () => {
+    const global = (await list(table.servers.en, 'en')).map(key);
     assert.ok(global.length > 0, `${name} has items to compare`);
     for (const server of SERVERS) {
       const expected = (schedule?: RegionalSchedule) => global.filter(item =>
         name === 'regionalPullBanners' || (name === 'regionalEvents' && banners.some(b => b.name === item))
           ? !!schedule?.banners?.[item] : true);
-      assert.deepEqual(list(table.servers[server], server).map(key), expected(table.servers[server]), `${server} with its own schedule`);
-      assert.deepEqual(list(undefined, server).map(key), expected(), `${server} with no schedule at all`);
-      assert.deepEqual(list({ sources: {} }, server).map(key), expected(), `${server} with an empty schedule`);
+      assert.deepEqual((await list(table.servers[server], server)).map(key), expected(table.servers[server]), `${server} with its own schedule`);
+      assert.deepEqual((await list(undefined, server)).map(key), expected(), `${server} with no schedule at all`);
+      assert.deepEqual((await list({ sources: {} }, server)).map(key), expected(), `${server} with an empty schedule`);
     }
   });
 }

@@ -1117,6 +1117,7 @@ test.describe('outfit autoplay', () => {
       const context = await contextFor(browser, info, motion);
       const page = await context.newPage();
       try {
+        if (motion === 'reduce') await page.clock.install();
         await readOnly(page);
         await page.addInitScript(() => {
           const w = window as unknown as { __played: string[] };
@@ -1127,7 +1128,20 @@ test.describe('outfit autoplay', () => {
         await settle(page);
         const bar = page.locator('[data-op-countdown]');
         if (motion === 'reduce') {
-          await expect(page.getByRole('button', { name: 'Pause outfit autoplay' })).toBeVisible();
+          // Reduced motion starts still. Explicit play must still advance without a wipe or timer bar.
+          const start = page.getByRole('button', { name: 'Start outfit autoplay', exact: true });
+          const pause = page.getByRole('button', { name: 'Pause outfit autoplay', exact: true });
+          await expect(start).toBeVisible();
+          await expect(bar).toHaveCount(0);
+          const picture = page.locator('.op-carousel-img-enter img');
+          const first = await picture.getAttribute('alt');
+          await start.click();
+          await expect(pause).toBeVisible();
+          await expect(bar).toHaveCount(0);
+          await page.clock.fastForward(8100);
+          await expect(picture).not.toHaveAttribute('alt', first ?? '');
+          await pause.click();
+          await expect(start).toBeVisible();
           await expect(bar).toHaveCount(0);
           expect(await page.evaluate(() => (window as unknown as { __played: string[] }).__played.filter((n) => n.startsWith('op-') || n.startsWith('art-'))), 'nothing of it plays').toEqual([]);
           return;

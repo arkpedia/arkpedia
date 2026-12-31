@@ -132,6 +132,18 @@ test("the Worker's build leaves the regional table out of the server code", () =
   assert.match(source, /process\.env\.ARKPEDIA_WORKER === '1'\s*\?\s*readShippedTable/, 'the constant is tested at the call site, the import in the other branch');
 });
 
+test('Worker shop and campaign APIs keep page-only catalogues out of the separate API bundle', async () => {
+  const result = await build({
+    entryPoints: ['pages/api/account-import/event-shops.ts', 'pages/api/dashboard/campaigns.ts', 'pages/api/sponsor-campaigns.ts'],
+    bundle: true, write: false, outdir: '.cache/shipped-table-test', platform: 'node', format: 'esm',
+    packages: 'external', metafile: true, define: { 'process.env.ARKPEDIA_WORKER': '"1"' },
+  });
+  const inputs = Object.keys(result.metafile.inputs);
+  assert.ok(inputs.includes('lib/pulls/releasedPlannerEvents.ts'), 'older releases still resolve projected shop windows');
+  assert.ok(inputs.includes('lib/dashboard/publishedCampaignEvents.ts'), 'campaigns still follow published windows');
+  assert.deepEqual(inputs.filter(file => /^data\/(?:assets\/public-asset-index|skins|pull-sources|headhunting_banners)\.json$/.test(file)), []);
+});
+
 test('production compilation leaves community catalogues and the Preview snapshot out of Worker code',async()=>{
   for(const preview of ['', '1']){
     const result=await build({entryPoints:['lib/polls/pull-poll-catalogue.ts','lib/community/catalogues.ts','lib/community/preview-statistics.ts','lib/music/youtubeContextServer.ts','lib/operators/operatorTextServer.ts'],

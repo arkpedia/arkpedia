@@ -9,6 +9,8 @@ import { createElement, type ComponentType } from 'react';
 import type { AppProps } from 'next/app';
 import type { GetStaticProps } from 'next';
 import './css-modules';
+import { packagedStory, storyCatalogueDigests } from '../../lib/story/storyCatalogue';
+import { storyReleaseUrl } from '../../lib/story/storyRelease';
 import { renderOnHost } from './host-clock';
 import { restorePageProps } from '../../lib/content/pageRows';
 import { activeBaseSkills } from '../../lib/base/activeBaseSkills';
@@ -300,6 +302,8 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.ongoingEvents[].startAt': "an event's exact opening (GameWindowTimes, optional), present only on events the client or an announcement timed; finalizeHome falls back to the date range without it",
     '.ongoingEvents[].endAt': "an event's exact close, optional the same way, with the same fallback",
     '.ongoingEvents[].timingSource': "optional source for the exact event window; older records can derive provenance from the regional calendar",
+    '.ongoingEvents[].status': 'optional regional notice or client metadata. Older events derive timing from the source URL or forecast note.',
+    '.upcomingEvents[].status': 'the same optional timing evidence for upcoming events',
     '.ongoingEvents[].releaseTiming': 'optional event-time provenance; old records use their source or forecast note until refreshed',
     '.upcomingEvents[].releaseTiming': 'the same optional provenance for the next event',
     '.upcomingEvents[].priorEstimate': "the estimate a datamined Global window replaced, kept so the importer can put it back (sync-regional-schedules.mjs, in arkpedia-data); no page reads it",
@@ -408,14 +412,37 @@ const FEEDS: { host: string; answer: (url: URL) => unknown }[] = [
     : { data: [{ user_login: 'stub_streamer', user_name: 'Stub Streamer', title: 'Arknights stub stream', type: 'live', game_id: '1', game_name: 'Arknights', viewer_count: 42, thumbnail_url: 'https://static-cdn.jtvnw.net/previews-ttv/live_user_stub_streamer-{width}x{height}.jpg', started_at: '2026-09-26T09:00:00Z' }] } },
 ];
 
-async function withStubbedFeeds<T>(run: () => Promise<T>): Promise<{ result: T; unexpected: string[] }> {
+// The Story package and the live data can be different revisions. Snapshot
+// the four offline fixtures and their own hashes before removing data/ from
+// the working directory. Exercise the normal fetch, digest and restore path.
+function stubStoryPackage() {
+  const files = {
+    'story-catalogue/story-map.json': fs.readFileSync(path.join(ROOT, 'data/story-map.json'), 'utf8'),
+    'story-catalogue/story-library.json': fs.readFileSync(path.join(ROOT, 'data/story-library.json'), 'utf8'),
+    'story-catalogue/story-chapters.json': fs.readFileSync(path.join(ROOT, 'data/story-chapters.json'), 'utf8'),
+    'story-reader/native-sections.json': JSON.stringify({ fixture: [[0, '', 'Prologue', '']] }),
+  } satisfies Record<keyof typeof storyCatalogueDigests, string>;
+  const bodies = new Map<string, string>();
+  const original = { ...storyCatalogueDigests };
+  for (const key of Object.keys(files) as (keyof typeof files)[]) {
+    assert.match(original[key], /^[a-f0-9]{64}$/);
+    bodies.set(storyReleaseUrl(key), files[key]);
+    storyCatalogueDigests[key] = createHash('sha256').update(files[key]).digest('hex');
+  }
+  return { bodies, restore: () => Object.assign(storyCatalogueDigests, original) };
+}
+
+async function withStubbedFeeds<T>(run: () => Promise<T>, route = ''): Promise<{ result: T; unexpected: string[] }> {
   const real = globalThis.fetch;
+  const story = packagedStory && ['/manga', '/story', '/story/read'].includes(route) ? stubStoryPackage() : null;
   const archiveFile = process.env.ARKPEDIA_YOUTUBE_ARCHIVE_FILE;
   process.env.ARKPEDIA_YOUTUBE_ARCHIVE_FILE = path.join(ROOT, 'tests/fixtures/youtube-discovery-empty.json');
   const unexpected: string[] = [];
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname === '127.0.0.1') return real(input, init);
+    const fixture = story?.bodies.get(url.href);
+    if (fixture) return new Response(fixture, { headers: { 'Content-Type': 'application/json' } });
     const feed = FEEDS.find((entry) => entry.host === url.hostname);
     if (!feed) { unexpected.push(url.href); throw new Error(`The test does not reach the network: ${url.href}`); }
     const body = feed.answer(url);
@@ -425,6 +452,7 @@ async function withStubbedFeeds<T>(run: () => Promise<T>): Promise<{ result: T; 
     return { result: await run(), unexpected };
   } finally {
     globalThis.fetch = real;
+    story?.restore();
     if (archiveFile === undefined) delete process.env.ARKPEDIA_YOUTUBE_ARCHIVE_FILE;
     else process.env.ARKPEDIA_YOUTUBE_ARCHIVE_FILE = archiveFile;
   }
@@ -549,7 +577,7 @@ const REGENERATED: Record<string, (props: Record<string, unknown>, clock: { from
     assert.ok(catalogue.length > 100 && catalogue.every((skin) => / \/ /.test(skin.id) && skin.op > 0), 'the outfits sold for OP, by "Operator / Outfit"');
     assert.ok((props.collections as { skinIds: string[] }[]).length > 0, 'the shops');
   },
-  // The story map compiled into the bundle (a JSON import, nothing read from data/): the board
+  // The Story package supplies the board independently of the page's release
   // with its pictures (newly added Canva pictures may be unlinked until matched; every linked
   // picture carries its title).
   '/story': (props) => {
@@ -561,8 +589,19 @@ const REGENERATED: Record<string, (props: Record<string, unknown>, clock: { from
     assert.ok(linked.every((picture) => picture.link?.title), 'every linked picture titled, by its link');
     assert.ok(map.elements.some((element) => element.type === 'line') && map.elements.some((element) => element.type === 'text'), 'the lines and the labels');
   },
+  '/npcs': props => {
+    assert.deepEqual(Object.keys(props).filter(key => key !== '__contentTables'), [], 'the archive requests its own NPC index');
+  },
+  '/story/people': props => {
+    // The directory requests the speaker index only after hydration.
+    assert.deepEqual(Object.keys(props).filter(key => key !== '__contentTables'), [], 'the directory loads without bundled speaker data');
+  },
   '/story/read': props => {
-    assert.ok(props.chapters && typeof props.chapters === 'object', 'the bundled native story catalogue');
+    if (packagedStory) assert.equal(props.chapters, undefined, 'the reader fetches per-chapter stats from the Story package');
+    else assert.ok(props.chapters && typeof props.chapters === 'object', 'the bundled native story catalogue');
+    const comics = Object.entries(props.comics as Record<string, string>);
+    assert.ok(comics.length > 10 && comics.every(([id, url]) =>
+      id.startsWith('manga-') && url.startsWith('https://www.arknights.global/comic?')), 'official manga fallbacks');
   },
   // The official comics compiled into the bundle, each with its link and the latest first.
   '/manga': (props) => {
@@ -691,7 +730,7 @@ for (const template of UNPUBLISHED) {
         }
         assert.ok('props' in result, `${template}: the regeneration returned props`);
         return { wire: await result.props as Record<string, unknown>, clock: { from, to: Date.now() } };
-      }), { VERCEL: '1', TWITCH_CLIENT_ID: 'stub-client', TWITCH_CLIENT_SECRET: 'stub-secret', YOUTUBE_API_KEY: 'stub-key' });
+      }, template), { VERCEL: '1', TWITCH_CLIENT_ID: 'stub-client', TWITCH_CLIENT_SECRET: 'stub-secret', YOUTUBE_API_KEY: 'stub-key' });
       assert.deepEqual(unexpected, [], `${template}: its finalize asked only for the feeds FEEDS answers`);
       const props = restorePageProps(page.default, wire);
       assert.ok(!props.__contentRelease, `${template}: its own builder's page, not a release's`);

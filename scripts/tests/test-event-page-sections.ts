@@ -41,6 +41,14 @@ function column(html: string): string {
   return html.slice(start);
 }
 
+test('event and linked banner keep their own date range and confidence', () => {
+  const html = page({ releaseTiming: 'datamined', bannerName: 'Linked',
+    bannerDates: { dateRange: '2026/09/25–2026/10/02', releaseTiming: 'cn-estimate' } });
+  assert.match(html, /Release: 2026\/09\/25–2026\/10\/09[^]*?Datamined/);
+  assert.match(column(html), /Banner 2026\/09\/25–2026\/10\/02[^]*?Estimated \(CN\)/);
+  assert.match(page({ releaseTiming: 'confirmed' }), /Release: 2026\/09\/25–2026\/10\/09[^]*?Confirmed/);
+});
+
 test('an event with nothing linked shows exactly one empty-state hint and no section body', () => {
   const right = column(page({}));
   assert.equal((right.match(/class="hint"/g) ?? []).length, 1, right);

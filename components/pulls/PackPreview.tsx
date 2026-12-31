@@ -14,6 +14,9 @@ export default function PackPreview({ pack, onClose }: { pack: PlannedPack; onCl
   const text = useSiteText(PULLS_TEXT);
   const [unavailable, setUnavailable] = useState(false);
   return createPortal(<ImportDialog title={pack.name} className={styles.preview} onClose={onClose}>
+    {pack.nameCn && pack.nameCn !== pack.name && <p lang="zh-CN">{pack.nameCn}</p>}
+    {pack.predictedPricing && <p className={styles.predicted}>{[pack.projectedEvent,
+      pack.priceCny && text('packs.cnPrice', { price: formatNumber(pack.priceCny) }), text('packs.predicted')].filter(Boolean).join(' · ')}</p>}
     {pack.art && !unavailable
       ? <ContentImg className={styles.art} src={pack.art} alt={text('packs.art', { name: pack.name })}
           onError={() => setUnavailable(true)} />

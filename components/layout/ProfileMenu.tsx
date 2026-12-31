@@ -33,10 +33,16 @@ export default function ProfileMenu({ onOpen }: { onOpen?: () => void }) {
   const profile = href(PROFILE_LINKS[0].href);
   const accountLink = (panel: string, text: string, symbol: string) => {
     const active = router.pathname === profile && String(router.query.panel ?? 'profile') === panel;
-    return <Link prefetch={false} className={`site-nav-popitem${active ? ' active' : ''}`} href={panel === 'profile' ? profile : `${profile}?panel=${panel}`}>{icon(symbol)}{text}</Link>;
+    return <Link prefetch={false} className={`site-nav-popitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} href={panel === 'profile' ? profile : `${profile}?panel=${panel}`}>{icon(symbol)}{text}</Link>;
   };
-  return <ActionPopover navigation label={label} onOpen={onOpen} trigger={<ProfileAvatar size={36} fallbackSize={20} />} className="profile-avatar-trigger">
-    <p className="label-tag">{sync.remote?.profile?.username ?? label}</p>
+  return <ActionPopover navigation width={284} label={label} onOpen={onOpen} trigger={<ProfileAvatar size={36} fallbackSize={20} />} className="profile-avatar-trigger">
+    <div className="profile-identity">
+      <span className="profile-portrait"><ProfileAvatar size={44} fallbackSize={24} /></span>
+      <div>
+        <p className="label-tag">{sync.remote ? t('account.mine') : t('account.local')}</p>
+        <strong>{sync.remote?.profile?.username ?? t('account.guest')}</strong>
+      </div>
+    </div>
     {sync.status === 'signed-out' && <button type="button" className="btn-bare site-nav-popitem" onClick={() => actions.open('settings')}>{icon('profile')}{t('account.login')}</button>}
     {accountLink('profile', t('account.profile'), 'profile')}
     {endfield ? <>
@@ -46,6 +52,7 @@ export default function ProfileMenu({ onOpen }: { onOpen?: () => void }) {
       {accountLink('operators', t('account.operators'), 'roster')}
       {accountLink('skins', t('account.skins'), 'skins')}
       {accountLink('following', t('account.following'), 'friends')}
+      <div className="profile-options"><AccountSettingsItems /></div>
     </>}
   </ActionPopover>;
 }

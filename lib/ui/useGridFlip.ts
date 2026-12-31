@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useEffect, useRef, type RefObject } from 'react';
 import { useClientLayoutEffect } from './useClientLayoutEffect';
 
@@ -47,11 +48,10 @@ export function useGridFlip(grid: RefObject<HTMLElement | null>, signature: stri
   const last = useRef(signature);
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const press = (event: PointerEvent | KeyboardEvent) => {
       const el = grid.current;
       const target = event.target as Element | null;
-      if (!el || reduced.matches || (target && el.contains(target))) return;
+      if (!el || reducedMotion() || (target && el.contains(target))) return;
       // A mouse's back button or a history shortcut restores the last filters: no glide.
       if ('button' in event ? event.button !== 0 : event.altKey || event.ctrlKey || event.metaKey) return;
       // Typing in a search box reorders nothing a glide should show.
@@ -83,7 +83,7 @@ export function useGridFlip(grid: RefObject<HTMLElement | null>, signature: stri
     const was = before.current;
     before.current = null;
     const el = grid.current;
-    if (!was || !el || performance.now() - was.at > PRESS_MS || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!was || !el || performance.now() - was.at > PRESS_MS || reducedMotion()) return;
     const now = places(el);
     let moved = 0;
     for (const card of Array.from(el.children) as HTMLElement[]) {

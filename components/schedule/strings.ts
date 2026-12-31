@@ -64,6 +64,7 @@ export const SCHEDULE_TEXT = defineText('schedule', 'Schedule', {
   'panel.bannerPage': 'Banner page',
   'panel.cnData': 'CN game data',
   'panel.featured': 'Featured operators',
+  'panel.bannerDates': 'Banner dates {dates}',
   'panel.addToPlanner': 'Add to Pull Planner',
   'panel.skinsFor': 'Skins for {event}',
   'panel.noSkins': 'No matched skins for this event.',

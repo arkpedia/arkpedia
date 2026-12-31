@@ -5,8 +5,8 @@ import { eventSkins } from '../events/eventSkins';
 import { getAllSkins } from '../skins/skins';
 import confirmed from '@/data/skin-availability-windows.json';
 import rotations from '@/data/skin-shop-rotations.json';
-import { loadAllEventYears } from '@/lib/events/loadEventsData';
-import { PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
+import { getCalendarEvents } from '@/lib/schedule/globalEvidenceServer';
+import { PREDICTED_GAP_DAYS } from './predictedGap';
 import { ScheduleEvent } from './scheduleTypes';
 
 function scheduleEvents(events: ScheduleEvent[], allEvents = events): ScheduleEvent[] {
@@ -16,7 +16,7 @@ function scheduleEvents(events: ScheduleEvent[], allEvents = events): ScheduleEv
 }
 
 export function getAllEvents(): ScheduleEvent[] {
-  return scheduleEvents(loadAllEventYears() as ScheduleEvent[]);
+  return scheduleEvents(getCalendarEvents());
 }
 
 /* The pure helpers live in ./scheduleDates, so browser code can use them without this module. */
@@ -24,7 +24,7 @@ export function getAllEvents(): ScheduleEvent[] {
 /** Compatibility for a release exported before a new permanent-mode launch existed.
  * Only absent mode IDs can be added; existing release windows and timed events win. */
 export function fillMissingModeLaunches<P extends { events: ScheduleEvent[]; eventRows: (EventRow | EventRowView)[] }>(props: P): P {
-  const events = loadAllEventYears() as ScheduleEvent[];
+  const events = getCalendarEvents();
   return mergeMissingModeLaunches(props, events, missing =>
     scheduleEvents(missing, events).map(event => ({ ...event, poster: publishedArt(event.poster) })));
 }

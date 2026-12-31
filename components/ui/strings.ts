@@ -18,6 +18,9 @@ export const COMMON_TEXT = defineText('common', 'Shared labels', {
   'countdown.short.now': 'Starting now',
 
   // How sure a date is: shown beside an event's, a banner's or an outfit's dates.
+  'timing.confirmed': 'Confirmed',
+  'timing.estimatedCn': 'Estimated (CN)',
+  'timing.estimatedGlobal': 'Estimated (Global dates)',
   'timing.datamined': 'Datamined',
   'timing.cn-estimate': 'CN-based estimate',
   'timing.estimated': 'Estimated',

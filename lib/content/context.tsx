@@ -3,9 +3,13 @@ import type { ContentRelease } from './types';
 import { contentUrl } from './urls';
 
 export const ContentContext = createContext<ContentRelease | null>(null);
+/** A page with an independently versioned collection can resolve those
+ * images inside its own boundary. All other art follows the page pin. */
+export const ContentArtworkContext = createContext<((src: string) => string | undefined) | null>(null);
 export function useContentUrl() {
   const release = useContext(ContentContext);
-  return useCallback((src: string) => contentUrl(src, release), [release]);
+  const artwork = useContext(ContentArtworkContext);
+  return useCallback((src: string) => artwork?.(src) ?? contentUrl(src, release), [artwork, release]);
 }
 
 export const ContentTablesContext = createContext<Record<string, unknown>>({});

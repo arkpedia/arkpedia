@@ -24,12 +24,13 @@ import { isDebutAvailable, operatorRelease, operatorReleaseLabel } from '@/lib/o
 import {
   LIMITED_SUBTYPES, OBTAIN_METHODS, WELFARE_SUBTYPES, obtainFilter, obtainMethodsOf, welfareMatches, welfareSourceOf,
 } from '@/lib/operators/obtainMethods';
-import { getLimitedBannerInfoLookup, getCelebrationBannerDates, type LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
-import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
-import { rosterReleaseForecasts } from '@/lib/operators/rosterReleaseForecast';
+import { getCelebrationBannerDates, type LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import { withReleasedRoster } from '@/lib/operators/releasedRoster';
+import { resolvedRosterForecasts } from '@/lib/operators/rosterReleaseForecast';
 import { regionalLimitedNote, rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
 import { buildRegionalRosters, withRegionalRosters } from '@/lib/operators/regionalRosterServer';
-import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
+import { limitedScheduleLookup, scheduledLimitedNote } from '@/lib/gacha/limitedSchedule';
 import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import { operatorBelongsToFaction, expandFactionAliases } from '@/lib/operators/factionAliases';
@@ -61,10 +62,10 @@ import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { useClassWord } from '@/components/operators/classStrings';
 
 interface Props {
+  sharedBannerWindows?: boolean;
   operators: RosterOperator[];
   regionalRosters?: RegionalRosters;
   temporaryOperators?: TemporaryRosterRow[];
-  releaseScheduleResolved?: boolean;
   /** The Limited operators' banner appearances and the Celebration dates, for the Obtain
    *  filter's Limited notes (days until a rerun), worked out at render from the clock. */
   limitedBannerInfo?: Record<string, LimitedOperatorInfo>;
@@ -105,9 +106,12 @@ function isComingSoon(days: number | null): boolean {
   return days !== null && days > 0 && days <= COMING_SOON_WINDOW_DAYS;
 }
 
-/** When Global gets the operator: its own date, else the calendar's forecast (releaseForecast). */
+/** Sort a CN projection by its calendar opening, not the end of its estimated day. */
 function expectedRelease(op: RosterOperator): number | undefined {
-  const at = operatorRelease(op)?.at ?? (op.releaseForecast ? Date.parse(op.releaseForecast) : NaN);
+  const release = operatorRelease(op);
+  const forecast = op.releaseForecast ? Date.parse(op.releaseForecast) : NaN;
+  if (release?.estimated && op.releaseTiming === 'cn-estimate' && Number.isFinite(forecast)) return forecast;
+  const at = release?.at ?? forecast;
   return Number.isFinite(at) ? at : undefined;
 }
 
@@ -722,7 +726,7 @@ export default function OperatorsIndex(props: Props) {
                   // when a Limited one may return; no other method has a line.
                   const limited = obtainValues.includes('limited') && op.obtain?.methods.includes('limited')
                     ? siteServer === 'en'
-                      ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock)
+                      ? scheduledLimitedNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock)
                       : regionalLimitedNote(limitedBannerInfo[op.name], clock, siteServer)
                     : null;
                   const obtainNote = limited ? limitedNoteText(limited)
@@ -834,15 +838,15 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/operators", 
   // `now`, the release-date countdowns' first paint, is the request's clock from
   // contentPageClock (lib/content/pageClock.ts). The component re-picks the reader's
   // real time on mount (see the clock state above) and keeps the badge live.
-  const banners = getAllHeadhuntingBanners();
-  const limitedBannerInfo = getLimitedBannerInfoLookup(banners);
+  const { banners, calendar } = getCanonicalSchedule();
+  const limitedBannerInfo = limitedScheduleLookup(banners);
   const celebrationBannerDates = getCelebrationBannerDates(banners);
-  const forecasts = rosterReleaseForecasts(operators, banners);
+  const forecasts = resolvedRosterForecasts(operators, banners, calendar);
   return { props: {
     operators: operators.map(op => (forecasts[op.name] ? { ...op, releaseForecast: forecasts[op.name] } : op)),
     temporaryOperators: getTemporaryOperators().map(temporaryRosterRow),
-    limitedBannerInfo, celebrationBannerDates, releaseScheduleResolved: true,
-    regionalRosters: await buildRegionalRosters(banners),
+    limitedBannerInfo, celebrationBannerDates,
+    sharedBannerWindows: true, regionalRosters: await buildRegionalRosters(banners),
   } };
 }, { finalize: async props => {
   if (!props.temporaryOperators) {
@@ -861,9 +865,5 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/operators", 
   }
   const { rosterPortraits } = await import('@/lib/operators/rosterPortraits');
   props = await withRegionalRosters({ ...props, portraits: await rosterPortraits() });
-  // Older content releases lack the calendar provenance marker. Resolve those
-  // records once on the server; newly compiled releases already carry it.
-  if (props.releaseScheduleResolved) return props;
-  const { resolveOperatorDebut } = await import('@/lib/operators/operatorReleaseSchedule');
-  return { ...props, operators: props.operators.map(op => resolveOperatorDebut(op)), releaseScheduleResolved: true };
+  return withReleasedRoster(props);
 } }), ['operators']);

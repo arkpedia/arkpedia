@@ -69,7 +69,8 @@ test('no page compiles a data/ table it is not allowed into its browser bundle',
     assert.equal(pathToTarget(page, [table], { clientOnly: false })?.at(-1), table, `${page} should read ${table} on the server`);
   }
   // The browser half of these pages does live work beside that data.
-  assert.ok(browserImports('pages/obtain-method.tsx', true).includes('lib/gacha/limitedRerunNotes.ts'));
+  assert.ok(browserImports('pages/obtain-method.tsx', true).includes('lib/gacha/limitedSchedule.ts'));
+  assert.ok(pathToTarget('pages/obtain-method.tsx', ['lib/gacha/limitedRerunNotes.ts']));
   assert.ok(browserImports('pages/stages/browse.tsx', true).includes('components/stages/StageList.tsx'));
   assert.ok(browserImports('pages/operators/[name].tsx', true).includes('lib/farming/materialSortOrder.ts'));
   const leaks: string[] = [];

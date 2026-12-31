@@ -5,7 +5,7 @@ import { getContentPoster } from '@/lib/stages/stageContents';
 import { publishedArt } from '@/lib/art/publishedArt';
 import type { StageModeCard } from '@/lib/stages/stageTypes';
 import { loadRelease, readPageProps } from '@/lib/content/release';
-import { withCurrentEventStores } from '@/lib/schedule/materialCountdown';
+import { getEventStoreWindows } from '@/lib/schedule/materialCountdown';
 import { withLightRegionalTable } from '@/lib/time/regional';
 import type { FarmingTier } from './farmingTypes';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
@@ -65,7 +65,18 @@ export async function finalizeFarmingSources<P extends { windows?: FarmingWindow
     props.__contentTables?.['farming-tiers'] ? readStageIndex() : [],
   ]);
   const stageEvents = (calendar?.events ?? []).flatMap(event => farmingEvent(event, calendar?.__contentTables?.event_materials ?? {}) ?? []);
-  const current = props.windows ? { ...props, windows: { ...withCurrentEventStores(props.windows), stageEvents } } : props;
+  const stagesByName = new Map(stageEvents.map(event => [event.event, event]));
+  const windows = props.windows;
+  const stores = calendar ? getEventStoreWindows(calendar.events) : [];
+  const knownStores = new Set(stores.map(shop => shop.event));
+  const current = windows && calendar ? { ...props, windows: {
+    stageEvents,
+    eventStore: [...stores, ...windows.eventStore.filter(shop => !knownStores.has(shop.event))],
+    materials: Object.fromEntries(Object.entries(windows.materials).map(([name, entries]) => [name, entries.map(row => {
+      const match = row.event && stagesByName.get(row.event);
+      return match ? { ...row, start: match.start, end: match.end } : row;
+    })])),
+  } } : props;
   const sources = getFarmingSources(current, (stages?.candidates ?? []) as StageModeCard[], calendar?.eventRows, stageIndex);
   return withLightRegionalTable({ ...current, sources }, { events: [...farmingEventNames(current.windows)] });
 }

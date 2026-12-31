@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { assetAudioUrl, fetchAsset, loadAssetImage, retryAssetAudioOnNextPress, retryAssetMedia } from '@/lib/assets/assetRetry';
@@ -1102,7 +1103,7 @@ export default function DynamicArtwork({ model, poster, label, transform, scale,
       const arrival = (i: 0 | 1): ParticleArrival => ({ ready: ready[i], later: pending[i] && !ready[i] ? pending[i] : null });
       player = createPlayer(spine, host, files, {
         particles: { illustration: arrival(0), entrance: arrival(1) },
-        reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+        reducedMotion: reducedMotion(),
         sound: soundRef.current,
         volume: volumeRef.current,
         voiceLanguage: voiceLanguageRef.current,

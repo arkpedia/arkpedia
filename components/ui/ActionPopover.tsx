@@ -4,7 +4,7 @@ import { useAnchoredPopover } from './useAnchoredPopover';
 
 /** Site Settings, on Arkpedia and Endfield: its rows wrap in long languages (French, Russian) and on
  *  wider CJK fonts, and every choice should show without a scroll where the screen has the room. */
-export const SETTINGS_MENU_CAP = 640;
+export const SETTINGS_MENU_CAP = 960;
 
 /** A non-modal disclosure: ordinary links/buttons keep their native Tab behavior. */
 export default function ActionPopover({ label, trigger, children, className = '', width = 260, align = 'start', onOpen, navigation = false, textTrigger = false, cap }: {

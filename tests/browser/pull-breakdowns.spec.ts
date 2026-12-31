@@ -19,19 +19,21 @@ test('banner deadline, Income, calculation and plan balance use the same rewards
   const startAt = new Date(now - day).toISOString();
   const endAt = new Date(now + 7 * day).toISOString();
   const event: PullEventReward = {
-    name: 'Deadline test event', event: 'Deadline test event',
+    name: 'Deadline test event', event: 'Deadline test event', releaseTiming: 'datamined',
     start: startAt.slice(0, 10), end: endAt.slice(0, 10), startAt, endAt,
-    rerun: false, op: 23, opSource: 'global', inBacklog: false, hasShop: true,
+    rerun: false, op: 23, opSource: 'cn', inBacklog: false, hasShop: true, shopSource: 'cn',
     wishActId: null, wishDays: 0, wishOrundum: 0,
   };
   const banner: UpcomingBanner = {
-    ...event, name: 'Deadline test banner', category: 'limited', days: 8,
+    ...event, name: 'Deadline test banner', releaseTiming: 'cn-estimate', category: 'limited', days: 8,
     sixStars: [], alsoRatedUp: [], image: null, cnAct: null, poolId: null, ruleType: null,
-    freeDaily: 0, freeTicket: 0, freePulls: 0,
+    freeDaily: 0, freeTicket: 10, freePulls: 10,
   };
-  await fixturePageProps(page, '/pull-planner', (props: { scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[] }) => {
+  await fixturePageProps(page, '/pull-planner', (props: { scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; pollBannerNames: string[] }) => {
     props.scheduledEvents = [event];
-    props.scheduledBanners = [banner];
+    const skipped = { ...banner, name: 'Rerun at the same close', releaseTiming: 'confirmed' as const, rerun: true };
+    props.scheduledBanners = [banner, skipped];
+    props.pollBannerNames = [banner.name, skipped.name];
   });
   await page.goto('/pull-planner');
   const plan = {version: 1, orundum: '60300', originite: '60', permits: '10', reservedOP: '18', until: banner.end,
@@ -41,8 +43,11 @@ test('banner deadline, Income, calculation and plan balance use the same rewards
   await page.evaluate(plan => localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(plan)), plan);
   await page.reload();
   const row = page.locator('article').filter({has: page.getByRole('button', {name: `Edit ${banner.name}`, exact: true})});
+  await expect(row).toContainText('Estimated (CN)');
   const available = row.getByRole('button', {name: /available pulls.*show breakdown/});
   const number = (value: string) => Number(value.replace(/[,\s]/g, '').replace('−', '-').replace(/pulls$/, ''));
+  const calculation = page.getByRole('region', {name: 'Pull calculation'});
+  const valueFor = (label: string) => calculation.locator('dl > div').filter({has: page.locator('dt', {hasText: new RegExp(`^${label}$`)})}).locator('dd');
   for (const useOP of [true, false]) {
     await page.getByRole('checkbox', {name: 'Use OP for pulls', exact: true}).setChecked(useOP);
     await available.click();
@@ -60,18 +65,64 @@ test('banner deadline, Income, calculation and plan balance use the same rewards
     expect(number(await sum('Income').innerText())).toBe(values[1]);
     expect(number(await sum('Event rewards').innerText())).toBe(values[2]);
     const eventRow = income.getByRole('row').filter({has: page.getByRole('rowheader', {name: event.name.replace(/^\[[^\]]*\]\s*/, ''), exact: true})});
+    await expect(eventRow).toContainText('Datamined');
+    await expect(eventRow).toContainText('Estimated OP and permits (CN)');
     await expect(eventRow.getByTitle('Originite Prime')).toContainText(`${event.op} OP`);
     await page.keyboard.press('Escape');
-    const calculation = page.getByRole('region', {name: 'Pull calculation'});
-    const valueFor = (label: string) => calculation.locator('dl > div').filter({has: page.locator('dt', {hasText: new RegExp(`^${label}$`)})}).locator('dd');
     expect(number(await valueFor('Income').innerText())).toBe(values[1]);
     expect(number(await valueFor('Event rewards').innerText())).toBe(values[2]);
     const beforeSpending = number(await valueFor('Before spending').innerText().then(text => text.replace('=', '')));
     expect(beforeSpending + values[5]).toBe(values.at(-1));
-    const remaining = beforeSpending - Math.max(0, 40 - values[5]);
+    expect(values[5]).toBe(10);
+    const remaining = beforeSpending - 30;
+    await expect(valueFor('Pulls spent').locator('[data-readout]')).toHaveText('30');
+    await expect(valueFor('Remaining').locator('[data-readout]')).toHaveText(String(remaining));
     await expect(row.getByText('Left', {exact: true}).locator('..').locator('b')).toHaveText(String(remaining));
     await expect(page.getByRole('region', {name: 'Your banner plan'}).locator('footer strong')).toContainText(String(remaining));
   }
+
+  // Overspending should show the same shortfall as the chart. Moving the
+  // forecast date before the banner should remove only the planned debit.
+  const amount = (label: string) => valueFor(label).locator('[data-readout]');
+  const chart = calculation.getByRole('figure');
+  const slider = chart.getByRole('slider');
+  const zero = chart.locator('line[stroke-dasharray]');
+  const spend = chart.locator('line:not([stroke-dasharray])');
+  await slider.press('End');
+  await expect(slider).toHaveAttribute('aria-valuetext', /40 planned · 10 free · 30 from savings/);
+  await expect(zero).toHaveAttribute('y1', '90');
+  await expect(spend).toHaveCount(1);
+  await expect(spend).toHaveAttribute('x1', '100');
+  await expect(spend).toHaveAttribute('x2', '100');
+  const marker = chart.getByRole('button', { name: /Deadline test banner/ });
+  const skipped = chart.getByRole('button', { name: /Rerun at the same close · Skip/ });
+  await expect(chart.getByRole('button')).toHaveCount(2);
+  await expect(marker).toHaveAccessibleName(/Pull ×40/);
+  await expect(marker).toHaveAttribute('data-spend', 'true');
+  await skipped.click();
+  await expect(chart.getByText('Rerun at the same close · Skip · Confirmed', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(chart.getByText('Rerun at the same close · Skip · Confirmed', { exact: true })).toHaveCount(0);
+  await row.locator('[data-pull-budget]').fill('0');
+  await expect(marker).toHaveAccessibleName(/Skip/);
+  await expect(marker).not.toHaveAttribute('data-spend', 'true');
+  await row.locator('[data-pull-budget]').fill('5');
+  await expect(marker).toHaveAccessibleName(/Pull ×5/);
+  await expect(marker).toHaveAttribute('data-spend', 'true');
+  await expect(spend).toHaveCount(0);
+  await row.locator('[data-pull-budget]').fill('500');
+  await expect(amount('Pulls spent')).toHaveText('490');
+  await expect(amount('Remaining')).toHaveText(String(number(await amount('Before spending').innerText()) - 490));
+  // A last-instant drop spans the full domain when it joins peak and trough.
+  await expect(spend).toHaveAttribute('y1', '10');
+  await expect(spend).toHaveAttribute('y2', '90');
+  expect(Number(await zero.getAttribute('y1'))).toBeLessThan(90);
+  expect(Number(await zero.getAttribute('y1'))).toBeGreaterThan(10);
+  await calculation.getByLabel('Until', { exact: true }).fill(new Date(now + day).toISOString().slice(0, 10));
+  await expect(spend).toHaveCount(0);
+  await expect(chart.getByRole('button')).toHaveCount(0);
+  await expect(amount('Pulls spent')).toHaveText('0');
+  await expect(amount('Remaining')).toHaveText(await amount('Before spending').innerText());
 });
 
 for (const theme of ['dark', 'light']) {
@@ -271,7 +322,8 @@ for (const theme of ['dark', 'light']) {
         const sign = node.querySelector('[aria-hidden]')?.getBoundingClientRect();
         return { bottom: value.bottom, center: value.top + value.height / 2, sign: sign && sign.top + sign.height / 2 };
       }));
-      expect(positions).toHaveLength(5);
+      expect(positions).toHaveLength(7);
+      await expect(calculation.getByText('Pulls spent', { exact: true }).locator('..').locator('[data-readout]')).toHaveText('0');
       if (width > 760) {
         const bottoms = positions.map(row => row.bottom);
         expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(3);
@@ -281,7 +333,7 @@ for (const theme of ['dark', 'light']) {
     await until.fill('2026-12-10');
     await expect(calculation).toContainText('94.5 planned pulls');
     const without = calculation.locator('p').filter({ hasText: 'Without paid packs' }).locator('[data-readout]');
-    const before = calculation.locator('dl dd [data-readout]').last();
+    const before = calculation.locator('dt').filter({ hasText: /^Before spending$/ }).locator('..').locator('[data-readout]');
     await expect(without).toHaveText(await before.innerText());
     await expect(calculation).not.toContainText('included in Income');
     await expect(calculation).toContainText('Wallet damage $141.95');
@@ -328,7 +380,7 @@ test('paid pack comparison matches clearing cards, top-ups and restricted ticket
   await page.goto('/pull-planner');
   const calculation = page.getByRole('region', { name: 'Pull calculation' });
   const without = calculation.locator('p').filter({ hasText: 'Without paid packs' }).locator('[data-readout]');
-  const total = calculation.locator('dl dd [data-readout]').last();
+  const total = calculation.locator('dt').filter({ hasText: /^Before spending$/ }).locator('..').locator('[data-readout]');
   const apply = async (plan: object) => {
     await page.evaluate(value => {
       localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(value));
@@ -348,9 +400,80 @@ test('paid pack comparison matches clearing cards, top-ups and restricted ticket
     await expect(without).toBeVisible();
     if (expected !== null) await expect(without).toHaveText(expected);
     if ('monthlyCardUntil' in plan) await expect(calculation).toContainText('20 card sign-ins');
+    if (expected === null) {
+      // The named 20-draw pack funds this banner directly, only the other
+      // 240 pulls reduce the ordinary savings shown above the chart.
+      const term = (label: string) => calculation.locator('dt').filter({ hasText: label }).locator('..').locator('[data-readout]');
+      await expect(term('Pulls spent')).toHaveText('240');
+      await expect(term('Remaining')).toHaveText(String(Number(await total.innerText()) - 240));
+    }
     const baseline = await without.innerText();
     await apply({ ...plan, paidPacks: {} });
     await expect(without).toHaveCount(0);
     await expect(total).toHaveText(baseline);
   }
+});
+
+test('upcoming event packs keep predicted pricing and wait for the projected date', async ({ page, isMobile }) => {
+  await page.clock.install({ time: new Date('2026-12-29T08:15:00Z') });
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  const end = Date.parse('2027-01-20T11:00:00Z');
+  const today = { id: 'current', name: 'Current pack', start: Date.parse('2026-12-17T15:00:00Z'), end, expires: end,
+    limit: 1, orundum: 0, originitePrime: 0, permits: 2, tenRolls: 0, priceUsdCents: 99 };
+  const predicted = { ...today, id: 'forecast/first', name: 'Future pack', projectedEvent: 'First event',
+    start: Date.parse('2027-01-10T15:00:00Z'), predictedPricing: true, priceCny: 6 };
+  const later = { ...predicted, id: 'forecast/second', name: 'Later pack', start: predicted.start + 86400000, projectedEvent: 'Second event' };
+  const longer = { ...predicted, id: 'forecast/longer', name: 'Longer sale', end: end + 86400000, expires: end + 86400000 };
+  const confirmed = { ...today, id: 'confirmed', name: 'New name', start: predicted.start, previousIds: [predicted.id], priceUsdCents: 299 };
+  let released = false;
+  await page.route('**/api/pull-packs', route => route.fulfill({ json: { packs: [today, later, released ? confirmed : predicted, longer] } }));
+  await page.goto('/pull-planner');
+  const calc = page.getByRole('region', {name:'Pull calculation'});
+  const date = calc.getByLabel('Until', {exact:true});
+  const amount = calc.locator('dl dd [data-readout]').last();
+  await date.fill('2027-01-11');
+  const after = Number(await amount.innerText());
+  await date.fill('2027-01-09');
+  const before = await amount.innerText();
+  await page.locator('#tab-income').click();
+  const dialog = page.getByRole('dialog', {name:'Income', exact:true});
+  const summary = dialog.locator('summary').filter({ hasText: 'Paid packs' });
+  await summary.press('Enter');
+  await dialog.getByRole('tab', {name:'Upcoming'}).click();
+  const menu = dialog.getByRole('combobox', { name: 'Choose an event sale' });
+  await expect(menu).toContainText('First event');
+  await menu.click();
+  const options = dialog.getByRole('option').filter({ hasText: 'First event' });
+  await expect(options).toHaveCount(2);
+  expect(new Set(await options.allTextContents()).size).toBe(2);
+  await options.last().click();
+  await expect(dialog.getByLabel('USD per Longer sale')).toBeVisible();
+  await menu.click();
+  await options.first().click();
+  await expect(dialog.getByText('CN ¥6')).toBeVisible();
+  await dialog.getByRole('group', {name:'Quantity of Future pack'}).getByRole('button', {name:'1'}).click();
+  await expect(summary).toContainText('predicted pricing');
+  await expect(calc).toContainText('predicted pricing');
+  const price = dialog.getByLabel('USD per Future pack');
+  await price.fill('1.49');
+  await expect(summary).not.toContainText('predicted pricing');
+  await dialog.getByRole('button', { name: 'Restore estimate' }).click();
+  await expect(price).toHaveValue('0.99');
+  await expect(summary).toContainText('predicted pricing');
+  await price.fill('1.49');
+  await expect(summary).toContainText('$1.49');
+  await fits(dialog);
+  await page.keyboard.press('Escape');
+  await expect(amount).toHaveText(before);
+  await expect(calc).not.toContainText('predicted pricing');
+  await date.fill('2027-01-11');
+  await expect(amount).toHaveText(String(after + 2));
+  await page.reload();
+  await expect(calc).toContainText('$1.49');
+  await expect(amount).toHaveText(String(after + 2));
+  released = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(calc).not.toContainText('predicted pricing');
+  await expect(calc).toContainText('$1.49');
+  await expect(amount).toHaveText(String(after + 2));
 });

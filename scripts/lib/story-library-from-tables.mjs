@@ -78,8 +78,8 @@ export function libraryFromTables(library, tables, operators, now) {
     .map(([id, character]) => [id, [TIMO_NAMES[id] ?? character.name, character.appellation]]));
   const built = timoLibrary({ review, ops, equip: { charEquip: uniequip.charEquip, equipDict: uniequip.equipDict } });
 
-  // Last run's additions are recomputed, never taken for Timo's.
-  const fromTables = new Set(library.entries.filter(entry => entry.from === 'tables').map(entry => entry.id));
+  // Recompute only categories managed here. Native IS scripts have their own section order.
+  const fromTables = new Set(library.entries.filter(entry => entry.from === 'tables' && ADDED.has(entry.category)).map(entry => entry.id));
   const entries = library.entries.filter(entry => !fromTables.has(entry.id));
   const chapters = Object.fromEntries(Object.entries(library.chapters ?? {}).filter(([id]) => !fromTables.has(id)));
   const published = new Map(entries.map(entry => [entry.id, entry]));

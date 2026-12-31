@@ -16,7 +16,8 @@ test('Story list reports progress and continuation survives reload', async ({ pa
   const parts = dialog.locator('.story-chapter-part');
   await expect(parts.nth(7)).toBeVisible();
   const total = await parts.count();
-  const eighth = await parts.nth(7).locator('a').getAttribute('href');
+  await expect(dialog.locator('.story-chapter-rows')).toHaveAttribute('aria-busy', 'false');
+  const eighth = await parts.nth(7).locator('.story-chapter-name').getAttribute('href');
   const percent = `${Math.round(7 / total * 100)}% read`;
   await expect(dialog.getByRole('link', { name: /Continue reading/ })).toHaveAttribute('href', eighth!);
   await expect(dialog.getByRole('status')).toContainText(percent);

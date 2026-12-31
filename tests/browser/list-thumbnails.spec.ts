@@ -1,3 +1,4 @@
+import { switchFromTerra } from './story-views';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readOnly } from './census-routes';
 
@@ -41,6 +42,8 @@ test('a direct story-list search skips the map and can switch back to it', async
   await loaded(page.locator('.story-list-card img').first());
   expect([...requested].filter(url => url.includes('/story-map/'))).toEqual([]);
   await page.getByRole('button', { name: 'Story Map', exact: true }).press('Enter');
+  await loaded(page.locator('[data-pin="ursus"] img'));
+  await switchFromTerra(page, 'Diagram');
   await loaded(page.locator('.story-map-picture img').first());
 });
 
@@ -49,10 +52,10 @@ test.describe('the first paint without scripts', () => {
   test('the complete story map already fits its frame and has art', async ({ page }) => {
     await trackImages(page);
     await page.goto('/story?view=list');
-    await loaded(page.locator('.story-map-picture img').first());
-    const fit = await page.locator('.story-map-viewport').evaluate(frame => {
-      const board = frame.querySelector('.story-map-board')!.getBoundingClientRect();
-      return [frame.clientWidth - board.width, frame.clientHeight - board.height];
+    await loaded(page.locator('[data-pin="ursus"] img'));
+    const fit = await page.locator('[data-terra]').evaluate(frame => {
+      const board = frame.getBoundingClientRect();
+      return [innerWidth - board.width, innerHeight - board.height];
     });
     expect(Math.min(...fit)).toBeGreaterThanOrEqual(0);
     expect(Math.min(...fit)).toBeLessThan(2);
@@ -61,7 +64,7 @@ test.describe('the first paint without scripts', () => {
 
 for (const [path, selector] of [
   ['/schedule?past=1', '.events-row-poster-wrap[data-waiting] img'],
-  ['/story?view=list', '.story-map-picture img'],
+  ['/story?view=list', '[data-pin="ursus"] img'],
   ['/polls/tier-list', '[data-pool-list] [data-waiting] img'],
   ['/polls/chart-maker', '[data-pool-list] [data-waiting] img'],
   ['/tools/trends', '[data-trends-plot] [data-fitting] img'],

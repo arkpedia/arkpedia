@@ -165,3 +165,18 @@ test('Off stops every reward source, while legacy permanent-only choices get the
   assert.deepEqual(parseFarmingMethod(JSON.parse(JSON.stringify(stopped))), stopped);
   assert.equal(parseFarmingMethod({ until: { mode: 'permanent' }, permanent: ['is-2'] }).until.mode, 'permanent');
 });
+
+test('material plans follow corrected calendar instants across older exports and exclude later stages on banner close day', async () => {
+  const { alignFarmingCalendar } = await import('../../lib/planner/farmingCalendar');
+  const day = '2026-11-10';
+  const closed = day + 'T11:00:00Z';
+  const later = day + 'T15:00:00Z';
+  const table = alignFarmingCalendar(T, [
+    { name: 'Next week', start: Date.parse(later), end: Date.parse('2026-11-24T11:00:00Z'), isPredicted: false, releaseTiming: 'datamined' },
+  ], [{ name: 'Banner A', end: day, endAt: closed, releaseTiming: 'cn-estimate' }]);
+  assert.equal(table.banners[0].end, day);
+  assert.equal(table.events.find(event => event.name === 'Next week')?.releaseTiming, 'datamined');
+  assert.equal(incomingFor(method({ until: { mode: 'banner', banner: 'Banner A' } }), table, NOW, NONE)?.events.length, 1);
+  assert.equal(incomingFor(method({ until: { mode: 'date', date: day } }), table, NOW, NONE)?.events.length, 2);
+  assert.equal(T.banners[0].end, '2026-11-20');
+});

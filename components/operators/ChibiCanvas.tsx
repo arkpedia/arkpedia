@@ -179,7 +179,7 @@ export default function ChibiCanvas({ onFrame, model, label, animation, onAnimat
     return () => { stopped = true; abort.abort(); unsubscribe?.(); cancelAnimationFrame(frame); cleanup?.(); };
   }, [skeletonUrl, atlasUrl, textureUrls, onFrame]);
   return <div className={`chibi-viewer${roaming ? ' is-roaming' : ''}`}>
-    <canvas ref={canvasRef} aria-label={text('chibi.canvas', { label })} title={roaming || onTap ? text('chibi.tapHint') : text('chibi.dragHint')}
+    <canvas ref={canvasRef} aria-label={text('chibi.canvas', { label })} title={onFrame && paused && !onTap ? undefined : roaming || onTap ? text('chibi.tapHint') : text('chibi.dragHint')}
       role={onTap ? 'button' : undefined} tabIndex={onTap ? 0 : undefined}
       onKeyDown={event => { if (onTap && !event.repeat && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onTap(); } }}
       onClick={event => { if (event.detail === 0) onTap?.(); }}

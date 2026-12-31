@@ -626,6 +626,10 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   text-transform: uppercase;
   white-space: nowrap;
 }
+.badge-live {
+  border-radius: 0;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
 .badge-upcoming { background: var(--amber-solid); }
 /* r11 quiet polish: the LIVE dot (option A's, maintainer 2026-09-26). A 6px circle in the
    badge's own white, drawn here and so present from the server's first paint: the badge
@@ -678,7 +682,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   width: 100%;
   height: 100%;
   padding: 4px;
-  background: var(--panel-2);
+  background: var(--art-hatch) var(--panel-2);
   color: var(--text-faint);
   font-family: var(--font-body);
   font-size: 11px;

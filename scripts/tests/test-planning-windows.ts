@@ -51,6 +51,22 @@ test('a banner goal forecasts savings before its exact close and preserves manua
   assert.deepEqual(goals, original);
 });
 
+test('only saved close dates follow schedule corrections without rewriting the plan', () => {
+  const old = { banner: 'Old name', spendOn: '2026-10-29', bannerEndAt: '2026-10-29T11:00:00Z', pulls: 45 };
+  const goals = [old, { ...old, spendOn: '2026-10-22' }, { ...old, banner: 'Missing' },
+    { ...old, bannerEndAt: undefined }, { ...old, spendOn: '2026-11-02' }];
+  const saved = structuredClone(goals);
+  const updated = { ...banner, aliases: [old.banner] };
+  const adjusted = goalsAtBannerEnd(goals, [updated], 'saved-closes');
+  assert.deepEqual(adjusted[0], { ...old, spendOn: banner.end, bannerEndAt: banner.endAt });
+  assert.deepEqual(adjusted.slice(1), saved.slice(1));
+  assert.deepEqual(goals, saved);
+  const [row] = planBudgets([adjusted[0]], [updated], new Date('2026-10-10T00:00:00Z'), () => 100);
+  assert.equal(row.issue, null);
+  assert.equal(row.free, 24);
+  assert.equal(row.paid, 21);
+});
+
 test('actual daily freebies roll over at the owning banner reset, never UTC midnight or after close', () => {
   assert.equal(bannerFreePulls(banner, new Date(at(opening) - 1)), 0);
   for (const time of ['2026-10-15T00:00:00Z', '2026-10-15T10:59:59Z']) assert.equal(bannerFreePulls(banner, new Date(time)), 11);

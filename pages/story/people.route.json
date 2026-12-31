@@ -1,0 +1,7 @@
+{
+  "release": true,
+  "tables": [
+    "story-npc-art"
+  ],
+  "sitemap": "exclude"
+}

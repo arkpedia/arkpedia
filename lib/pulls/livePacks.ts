@@ -4,6 +4,12 @@ import { isPackGoodId, MAX_TOPUPS, validPackArt, validRegistration, type PaidPac
 function validOffer(pack: PaidPack) {
   const bonus = pack?.topup;
   return pack && typeof pack.id === 'string' && typeof pack.name === 'string'
+    && (pack.nameCn === undefined || typeof pack.nameCn === 'string')
+    && (pack.projectedEvent === undefined || typeof pack.projectedEvent === 'string')
+    && (pack.predictedPricing === undefined || (pack.predictedPricing === true && !pack.period && !pack.goodId && !pack.cardDays))
+    && (pack.priceCny === undefined || Number.isFinite(pack.priceCny) && pack.priceCny > 0)
+    && (pack.previousIds === undefined || Array.isArray(pack.previousIds) && pack.previousIds.every(id =>
+      typeof id === 'string' && id.length > 0 && id.length <= 300 && id !== pack.id))
     && (pack.goodId === undefined || isPackGoodId(pack.goodId))
     && (pack.art === undefined || validPackArt(pack.art))
     && (pack.period === 'topup' ? !!bonus && [bonus.first, bonus.repeat, bonus.reset].every(Number.isSafeInteger)

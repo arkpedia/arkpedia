@@ -108,13 +108,14 @@ export function buildFarmingEvents({ calendar, rewards, stores, banners, materia
 async function main() {
   const root = process.cwd();
   const read = (file: string) => JSON.parse(fs.readFileSync(path.join(root, 'data', file), 'utf8'));
-  const { getEventCalendar } = await import('../../lib/home/frontPageContent');
+  const { getCanonicalSchedule } = await import('../../lib/schedule/canonicalServer');
+  const { getPullSchedule } = await import('../../lib/pulls/schedule');
   const catalogue = read('material-catalogue.json') as { order: string[] };
   const { table, dropped } = buildFarmingEvents({
-    calendar: getEventCalendar(),
+    calendar: getCanonicalSchedule().calendar,
     rewards: read('event-rewards.json'),
     stores: read('event-stores.json'),
-    banners: (read('pull-sources.json').banners ?? []) as { name: string; end: string }[],
+    banners: getPullSchedule(),
     materials: new Set(catalogue.order),
     today: new Date().toISOString().slice(0, 10),
   });

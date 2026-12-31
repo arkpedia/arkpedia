@@ -525,12 +525,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   transform: rotate(180deg);
 }
 .event-furniture-pieces { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 6px 14px; }
-.event-furniture-overview { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
 .event-furniture-description { margin: 0; min-width: 0; }
-.event-furniture-art { width: 226px; max-width: 100%; height: auto; flex: 0 0 auto; object-fit: contain; border-radius: var(--radius-control); }
-@media (max-width: 600px) {
-  .event-furniture-overview { flex-direction: column; gap: 10px; }
-}
 .event-furniture-piece-row { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
 .event-furniture-piece-icon { width: 36px; height: 36px; flex: none; object-fit: contain; border-radius: var(--radius); background: var(--panel-2); padding: 2px; }
 .event-furniture-piece-copy { display: flex; flex-direction: column; min-width: 0; }
@@ -2005,3 +2000,10 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
 .event-medal-list img { flex: none; object-fit: contain; }
 .event-medal-list p { margin: 4px 0 0; }
 .event-medal-requirements[open] .event-medal-list { margin-top: 8px; }
+
+/* A still chibi is artwork, not a tap target. Keep the 3D scene available
+   for pointer inspection of the pieces while the animation clock is paused. */
+[data-event-paused] :is(.event-banner-chibi-canvas, .event-dorm-chibi-canvas) canvas { cursor: default; }
+[data-event-paused] .event-dorm-3d-canvas.is-hovering-furniture { cursor: help; }
+
+.event-animation-note { display: block; font-size: 11px; color: var(--text-dim); }

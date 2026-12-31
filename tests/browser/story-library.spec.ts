@@ -1,8 +1,20 @@
+import { switchFromTerra } from './story-views';
 import { expect, test } from '@playwright/test';
 import { rowCensus } from './row-census';
 import libraryData from '../../data/story-library.json';
 import mapData from '../../data/story-map.json';
-import { STORY_CATEGORIES } from '../../lib/story/storyLibrary';
+import { STORY_CATEGORIES, type StoryCategory } from '../../lib/story/storyLibrary';
+import { LOCAL_STORY, STORY_REVISION } from '../../lib/story/storyRelease';
+
+// Counted from the immutable story-catalogue/story-{library,map}.json files.
+// The browser game-data pin predates IS7. Only local art reviews use those tables.
+const catalogue = {
+  revision: 'cd758bf6e2f24b61805c019f63c70f64c2940dc2',
+  counts: { main: 18, side: 53, mini: 21, manga: 18, rogue: 48, sandbox: 3, extra: 10, record: 379, module: 489 } satisfies Record<StoryCategory, number>,
+};
+const categoryCount = (id: StoryCategory) => LOCAL_STORY
+  ? id === 'manga' ? mapData.manga.length : libraryData.entries.filter(entry => entry.category === id).length
+  : catalogue.counts[id];
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
@@ -22,14 +34,15 @@ test('list content mounts in batches; full search, category counts and portraits
   await page.goto('/story?view=list');
   const cards = page.locator('.story-library .story-list-card');
   await expect(cards).toHaveCount(48);
-  const total = libraryData.entries.length + mapData.manga.length;
+  if (!LOCAL_STORY) expect(STORY_REVISION).toBe(catalogue.revision);
+  const total = LOCAL_STORY ? libraryData.entries.length + mapData.manga.length
+    : Object.values(catalogue.counts).reduce((sum, count) => sum + count, 0);
   await expect(page.locator('.story-library-count')).toHaveText(`${total} stories`);
   await page.evaluate(() => (window as unknown as { storyNextBatch: () => void }).storyNextBatch());
   await expect(cards).toHaveCount(96);
   await page.getByRole('combobox', { name: 'Story category' }).click();
   const options = page.getByRole('option');
-  await expect(options).toHaveText([`All categories (${total})`, ...STORY_CATEGORIES.map(([id, label]) => `${label} (${id === 'manga' ? mapData.manga.length : libraryData.entries.filter(entry => entry.category === id).length})`)]);
-  // The count is the data's, not a number written here: the next data pin moves it.
+  await expect(options).toHaveText([`All categories (${total})`, ...STORY_CATEGORIES.map(([id, label]) => `${label} (${categoryCount(id)})`)]);
   await page.getByRole('option', { name: /^Operator Records \(\d+\)$/ }).click();
   await expect(cards).toHaveCount(48);
   await page.getByRole('searchbox', { name: 'Search stories' }).fill('Ling');
@@ -41,12 +54,44 @@ test('list content mounts in batches; full search, category counts and portraits
   await expect(page.locator('.story-chapter-dialog')).toBeVisible();
 });
 
+test('the Stories grid, compact list and dialog show the full Thunder cover', async ({ page }) => {
+  await page.goto('/story?view=list&category=side&q=act50side');
+  const card = page.locator('.story-list-card[href="/story?chapter=act50side"]');
+  const art = card.locator('img');
+  await expect(art).toHaveAttribute('src', /\/story-map\/.*\.webp$/);
+  await expect.poll(() => art.evaluate((image: HTMLImageElement) =>
+    image.naturalWidth > 0 && image.naturalHeight > image.naturalWidth)).toBe(true);
+  await expect(art).toHaveCSS('object-fit', 'contain');
+  const src = await art.getAttribute('src');
+  await page.getByRole('button', { name: 'Compact list' }).click();
+  await expect(art).toHaveCSS('object-fit', 'contain');
+  await expect(art).toHaveAttribute('src', src!);
+  await card.press('Enter');
+  const cover = page.locator('.story-chapter-art');
+  await expect(cover).toHaveAttribute('src', src!);
+  await expect(cover).toHaveCSS('object-fit', 'contain');
+});
+
+test('portrait and landscape Side Content art stay whole without changing row height', async ({ page }) => {
+  await page.goto('/story?view=list&category=extra');
+  const images = page.locator('.story-list[data-category="extra"] .story-list-cover img');
+  await expect.poll(() => images.evaluateAll(elements => {
+    const loaded = elements as HTMLImageElement[];
+    return loaded.some(image => image.naturalWidth > image.naturalHeight)
+      && loaded.some(image => image.naturalHeight > image.naturalWidth);
+  })).toBe(true);
+  const frames = await images.evaluateAll(elements => elements.map(element => ({
+    height: element.getBoundingClientRect().height, fit: getComputedStyle(element).objectFit,
+  })));
+  expect(frames.every(frame => frame.fit === 'contain' && Math.abs(frame.height - frames[0].height) < 1)).toBe(true);
+});
+
 test('approaching the end loads another batch without changing the full category count', async ({ page }) => {
   await page.goto('/story?view=list&category=record');
   const cards = page.locator('.story-library .story-list-card');
   await expect(cards.first()).toBeVisible();
   const before = await cards.count();
-  const records = libraryData.entries.filter(entry => entry.category === 'record').length;
+  const records = categoryCount('record');
   expect(before).toBeLessThan(records);
   await cards.last().focus();
   await cards.last().scrollIntoViewIfNeeded();
@@ -57,10 +102,10 @@ test('approaching the end loads another batch without changing the full category
 
 test('the complete library navigates categories and opens an off-canvas module', async ({ page }) => {
   await page.goto('/story?view=list&category=module&q=Ling');
-  await expect(page.locator('.page-header h1')).toBeVisible();
-  await expect(page.locator('.page-header-actions')).toBeVisible();
-  const title = await page.locator('.page-header h1').boundingBox();
-  const actions = await page.locator('.page-header-actions').boundingBox();
+  await expect(page.locator('[data-story-nav] [data-section=list][aria-current]')).toBeVisible();
+  await expect(page.locator('[data-story-tools]')).toBeVisible();
+  const title = await page.locator('[data-story-nav] [data-section=list][aria-current]').boundingBox();
+  const actions = await page.locator('[data-story-tools]').boundingBox();
   expect(title && actions).toBeTruthy();
   expect(title!.x + title!.width <= actions!.x + 1 || title!.y + title!.height <= actions!.y + 1, 'the compact header actions do not overlap the title').toBe(true);
   const library = page.locator('.story-library');
@@ -73,9 +118,9 @@ test('the complete library navigates categories and opens an off-canvas module',
   const dialog = page.locator('.story-chapter-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('h2')).toContainText('Ling, SUM Y');
-  const link = dialog.getByRole('link', { name: /Continue reading/ });
+  const link = dialog.getByRole('link', { name: /Start reading/ });
   await expect(link).toHaveAttribute('href', 'https://arknights.timo.beer/story.html#module&uniequip_002_ling&0');
-  await dialog.getByRole('button', { name: 'Mark as read', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Mark all as read', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveText('Read');
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
@@ -110,22 +155,54 @@ test('search, keyboard navigation, missing chapters and map/list transitions sta
   await expect(library.getByText('No stories match these filters.')).toBeVisible();
   await library.getByRole('button', { name: 'Clear filters' }).click();
   await expect(library.getByRole('heading', { name: /^Main Story \d+$/ })).toBeVisible();
-  /* The view switch names the view it opens, and keeps one width in both views. */
-  const toggle = page.locator('.story-view-toggle');
+  /* The view switch names the view it opens, and retains its width on return. */
+  const toggle = page.locator('[data-story-nav] [data-section=map]');
   const listWidth = await toggle.evaluate(el => el.getBoundingClientRect().width);
   await expect(page.getByRole('button', { name: 'Story Map', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Story Map', exact: true }).click();
-  await expect(page.locator('.story-map-viewport')).toBeVisible();
+  await expect(page.locator('[data-terra]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Story map', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0);
-  const listButton = page.locator('.story-link-grid').getByRole('button', { name: /^Full List/ });
-  await expect(listButton).toBeVisible();
-  expect(await toggle.evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(listWidth, 0);
-  await listButton.click();
+  await switchFromTerra(page, 'Full List');
   await expect(library).toBeVisible();
+  expect(await toggle.evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(listWidth, 0);
   await expect(page.getByRole('heading', { name: 'Story list', exact: true })).toBeVisible();
   await page.goto('/story?view=list&chapter=missing-chapter');
   await expect(page.getByText('This chapter is not available in the current catalogue.')).toBeVisible();
   await expect(page.getByText('This chapter is not available in the current catalogue.')).toBeInViewport();
   await expect(page.locator('.story-chapter-dialog')).toHaveCount(0);
+});
+
+test('Integrated Strategies search opens IS7 endings and monthly texts in both native reading modes', async ({ page }) => {
+  for (const [chapter, part, total, title, first] of [
+    ['rogue_6', 2, 13, 'Reboot - A Glowing Sapling', 'Operator Aphrissa brought a gift'],
+    ['rogue_6_month_team_1', 0, 3, 'Floor 1', 'One winter night, a woman runs'],
+  ] as const) {
+    await page.goto('/story?view=list&category=rogue');
+    await page.getByRole('searchbox', { name: 'Search stories' }).fill(part ? 'IS7' : 'IS 7');
+    const card = page.locator(`.story-list-card[href="/story?chapter=${chapter}"]`);
+    await expect(card).toContainText('The Black Flow of the Drowning Seekers');
+    await expect(card.locator('.story-chapter-prefix')).toHaveText('IS7');
+    await expect(card.locator('img')).toHaveAttribute('src', /rogue_6/);
+    await card.click();
+    const dialog = page.locator('.story-chapter-dialog');
+    await expect(dialog.locator('[data-story-chapter]')).toHaveAttribute('aria-busy', 'false');
+    const parts = dialog.locator('.story-chapter-name');
+    await expect(parts).toHaveCount(total);
+    await expect(dialog.locator('a[href*="timo.beer"], a[href*="undefined"]')).toHaveCount(0);
+    for (let i = 0; i < total; i++) await expect(parts.nth(i)).toHaveAttribute('href', `/story/read?chapter=${chapter}&part=${i}`);
+    await expect(parts.nth(part)).toHaveText(title);
+    await parts.nth(part).click();
+    const scene = page.getByRole('article', { name:'Scene' });
+    await expect(scene.locator('[data-reader-dialogue]')).toContainText(first);
+    await expect(page.locator('a[href*="timo.beer"], a[href*="undefined"]')).toHaveCount(0);
+    await page.getByRole('button', { name:'Script', exact:true }).click();
+    await expect(page.locator('#line-0')).toContainText(first);
+    await page.locator('#line-1 button').click();
+    await expect(page.locator('#line-1')).toHaveAttribute('data-current', 'true');
+    await page.getByRole('button', { name:'Scene', exact:true }).click();
+    await expect(scene.locator('[data-line="1"]')).toBeVisible();
+    await page.reload();
+    await expect(scene.locator('[data-line="1"]')).toBeVisible();
+  }
 });

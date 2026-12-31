@@ -5,7 +5,7 @@ import { ALL_BANNERS } from '../../lib/pulls/sources';
 import { planBudgets, parsePullPlan } from '../../lib/pulls/plan';
 import { projectCertShops } from '../../lib/pulls/bannerCertificates';
 import { compilePaidPacks } from '../../lib/pulls/paidPacksServer';
-import { packIncome, packValue, planPacks, withPackTickets, type PackOffer } from '../../lib/pulls/paidPacks';
+import { packIncome, packValue, paidBannerPulls, planPacks, reconcilePackChoices, withPackTickets, type PackOffer } from '../../lib/pulls/paidPacks';
 import { emptyPullPlan } from '../../lib/polls/pull-poll-sync';
 
 const start = '2026-12-17T15:00:00Z', end = '2026-12-30T11:00:00Z';
@@ -131,7 +131,10 @@ test('active sale windows, explicit product IDs and purchase evidence are requir
   const sale: PackOffer = { ...group.packs![0], goodId: 'GP_Once_461' };
   const [pack] = compile({ ...group, packs: [sale] });
   assert.equal(pack.goodId, 'GP_Once_461');
-  assert.equal(planPacks([pack], {}, pack.start - 1, undefined).length, 0);
+  const ahead = planPacks([pack], { [pack.id]: { quantity: 1 } }, pack.start - 1, { GP_Once_461: 1 });
+  assert.equal(ahead[0].upcoming, true);
+  assert.equal(ahead[0].bought, 0);
+  assert.equal(packIncome(ahead, pack.start - 1).quantity, 0);
   assert.equal(planPacks([pack], {}, pack.start, undefined).length, 1);
   const row = { id: 'GP_Once_461', count: 1 };
   assert.deepEqual(paidPackClaims({ oneTime: { info: [row] } }, [pack], +now), { GP_Once_461: 1 });
@@ -311,4 +314,28 @@ test('the Worker pack API leaves the schedule and art tables in static storage',
   const inputs = Object.keys(result.metafile.inputs);
   assert.deepEqual(inputs.filter(path => path.startsWith('data/') || path === 'lib/pulls/schedule.ts'), []);
   assert.match(result.outputFiles[0].text, /_tables\/pull-packs\.json/);
+});
+
+test('event projections fund ordinary and restricted draws only from opening, and migrate once', () => {
+  const opening = +now + 3600000;
+  const forecast = { ...offers[0], id: 'forecast/first', start: opening, predictedPricing: true as const, priceCny: 6, priceUsdCents: 99 };
+  const ordinary = { ...forecast, id: 'forecast/ordinary', banner: undefined, permits: 1 };
+  const choices = { [forecast.id]: { quantity: 1, priceUsdCents: 149 }, [ordinary.id]: { quantity: 2 } };
+  const selected = planPacks([forecast, ordinary], choices, +now, undefined);
+  assert.equal(packIncome(selected, opening - 1).quantity, 0);
+  assert.equal(packIncome([selected[0]], opening).predictedPricing, undefined, 'an edited price is not the prediction');
+  assert.equal(packIncome([selected[1]], opening).predictedPricing, true);
+  assert.deepEqual(packIncome(selected, opening), { quantity: 3, cents: 347, missingPrice: false, predictedPricing: true,
+    permits: 2, bannerPulls: 2, orundum: 0, originitePrime: 0 });
+  const [target, other] = withPackTickets(banners, selected);
+  assert.equal(paidBannerPulls(target, new Date(opening - 1)), 0);
+  assert.equal(paidBannerPulls(target, new Date(opening)), 2);
+  assert.equal(paidBannerPulls(other, new Date(opening)), 0);
+  const confirmed = { ...offers[0], id: 'global/first', previousIds: [forecast.id], priceUsdCents: 199 };
+  const updated = reconcilePackChoices([confirmed], choices);
+  assert.deepEqual(updated, { [confirmed.id]: choices[forecast.id], [ordinary.id]: choices[ordinary.id] });
+  const total = packIncome(planPacks([forecast, confirmed], choices, +now, undefined), Infinity);
+  assert.equal(total.cents, 149);
+  assert.equal(total.predictedPricing, undefined);
+  assert.equal(packIncome(planPacks([confirmed], { ...choices, [confirmed.id]: { quantity: 0 } }, +now, undefined), Infinity).cents, 0);
 });

@@ -9,3 +9,15 @@ export function useTimingQualifier(): (timing: ReleaseTiming) => string | null {
   const t = useSiteText(COMMON_TEXT);
   return useCallback((timing: ReleaseTiming) => timing === 'confirmed' ? null : t(`timing.${timing}`), [t]);
 }
+
+/** Explicit labels for comparing dates. Keep the basis of an estimate visible,
+ * including when a regional forecast borrows Global dates. */
+export function useTimingLabel() {
+  const t = useSiteText(COMMON_TEXT);
+  return useCallback((timing: ReleaseTiming | null | undefined) => {
+    if (!timing) return null;
+    if (timing === 'cn-estimate') return t('timing.estimatedCn');
+    if (timing === 'global-fallback') return t('timing.estimatedGlobal');
+    return t(`timing.${timing}`);
+  }, [t]);
+}

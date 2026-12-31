@@ -182,7 +182,7 @@ export default function EventDormPreview({
   chibis: DormOperatorChibi[];
 }) {
   const text = useSiteText(EVENT_TEXT);
-  const { clock, started, observe } = useEventMotion();
+  const { clock, enabled, started, observe } = useEventMotion();
   const contentUrl = useContentUrl();
   const [scene3d, setScene3d] = useState<DormSceneData | null>(null);
   // Once this browser could not draw the 3D room, keep the flat preview: loading the
@@ -191,7 +191,7 @@ export default function EventDormPreview({
   // Shop art is a small item thumbnail, without room coordinates. Keep the
   // simulated pins opt-in and let the actual 3D room start with chibis enabled.
   const [showChibis, setShowChibis] = useState(!imagePath);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = !enabled;
   const [activeNote, setActiveNote] = useState<string | null>(null);
   const [failedChibis, setFailedChibis] = useState<Record<string, boolean>>({});
 
@@ -231,14 +231,6 @@ export default function EventDormPreview({
     setActors(initialActors(visibleChibis));
   }, [visibleChibis]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
 
   const clearActorTimer = useCallback((name: string) => {
     const id = timersRef.current[name];
@@ -372,7 +364,11 @@ export default function EventDormPreview({
     walkActorTo(nearest.name, spot.x, spot.y, spot);
   }, [actors, showChibis, text, walkActorTo]);
 
+  // A deliberate reset or visibility change needs one still, without restarting playback.
+  useEffect(() => { clock.invalidate(); }, [clock, showChibis]);
+
   const handleReset = useCallback(() => {
+    clock.invalidate();
     for (const id of Object.values(timersRef.current)) clock.clearTimeout(id);
     timersRef.current = {};
     setActiveNote(null);
@@ -400,7 +396,7 @@ export default function EventDormPreview({
     <div className="event-dorm-preview">
       <div className="event-dorm-toolbar">
         <span className="hint event-dorm-status" aria-live="polite">
-          {showChibis && visibleChibis.length > 0
+          {enabled && showChibis && visibleChibis.length > 0
             ? activeNote ?? text('dorm.hint')
             : text('dorm.preview')}
         </span>
@@ -437,6 +433,7 @@ export default function EventDormPreview({
               type="button"
               className={`btn-bare event-dorm-hotspot event-dorm-hotspot-${spot.action}${isActive ? ' is-active' : ''}`}
               style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+              disabled={!enabled}
               onClick={() => handleHotspotClick(spot)}
               aria-label={text('dorm.spotLabel', { spot: spot.name, action: text(ACTION_KEY[spot.action]) })}
               title={text('dorm.spot', { spot: spot.name, action: text(ACTION_KEY[spot.action]) })}
@@ -473,7 +470,7 @@ export default function EventDormPreview({
               {failed ? (
                 <button
                   type="button"
-                  className="btn-bare event-dorm-chibi-fallback"
+                  className="btn-bare event-dorm-chibi-fallback" disabled={!enabled}
                   onClick={() => handleChibiTap(op.name)}
                   aria-label={text('dorm.chibi', { operator: op.name })}
                 >
@@ -489,15 +486,15 @@ export default function EventDormPreview({
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
                     onLoadError={() => markChibiFailed(op.name)}
-                    paused={false}
+                    paused={!enabled}
                     moving={actor.moving}
                     flipped={actor.flipped}
                     onPointerDown={NOOP}
-                    onTap={() => handleChibiTap(op.name)}
+                    onTap={enabled ? () => handleChibiTap(op.name) : undefined}
                     roaming={true}
                     activity={actor.activity}
                     animationSequence={actor.animationSequence}
-                    playWhilePaused={true}
+                    playWhilePaused={enabled}
                   />
                 </div>
               )}

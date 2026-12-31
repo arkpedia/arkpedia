@@ -1,8 +1,9 @@
+import { preferRegionalWindow } from '@/lib/time/regional';
 import type { GameEvent } from '@/lib/home/frontPageContent';
 import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { parseGameRangeDays } from '@/lib/schedule/gameWindow';
 import { parseInstant, SERVER_TIME, serverInstant, type GameServer } from '@/lib/time/servers.mjs';
-import { eventReleaseTiming, preferRegionalWindow, sourcedTiming, type ReleaseTiming, type TimingEvidence } from '@/lib/time/releaseTiming';
+import { eventReleaseTiming, sourcedTiming, type ReleaseTiming, type TimingEvidence } from '@/lib/time/releaseTiming';
 import type { BroadcastRegion, OfficialBroadcast } from './officialBroadcasts';
 
 /** Whose schedule a start time is: a game server's event or an official broadcast. */

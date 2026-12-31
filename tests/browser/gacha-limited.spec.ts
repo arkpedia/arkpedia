@@ -14,6 +14,9 @@ for (const [event, banner, title] of [
   const [simPage] = await Promise.all([context.waitForEvent('page'), link.click()]);
   await expect(simPage).toHaveURL(url => url.pathname === '/gacha-simulator' && url.searchParams.get('banner') === banner);
   await expect(simPage.locator('.gacha-main-col').getByRole('heading', { name: new RegExp(title) })).toBeVisible();
+  const dates = simPage.locator('.gacha-main-col .gacha-banner-date');
+  await expect(dates).toHaveText(/^Global · (?:Confirmed|Datamined|Estimated(?: \(CN\))?) · \d{4}\//);
+  await expect(simPage.locator('.gacha-banner-sidebar-item.active .gacha-banner-sidebar-date')).toHaveText((await dates.textContent())!);
   await simPage.close();
 });
 
@@ -44,11 +47,18 @@ test('Limited navigation groups crossover banners while historical links retain 
 });
 
 
-test('datamined current pools and Orienteering forecasts keep distinct labels', async ({ page }) => {
+test('datamined current pools show the same dates in the picker, heading and details', async ({ page }) => {
   await page.goto("/gacha-simulator?banner=" + encodeURIComponent('Standard Pool #178 (Global)'));
-  await expect(page.locator('.gacha-main-col')).toContainText('Datamined Global · 2026/10/23–2026/11/06');
+  const expected = 'Global · Datamined · 2026/10/23–2026/11/06';
+  await expect(page.locator('.gacha-main-col .gacha-banner-date')).toHaveText(expected);
+  await expect(page.locator('.gacha-banner-sidebar-item.active .gacha-banner-sidebar-date')).toHaveText(expected);
   await expect(page.locator('.gacha-main-col')).toContainText('Ines');
   await expect(page.locator('.gacha-main-col')).toContainText('Zuo Le');
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Banner details' }).locator('.gacha-pull-preview-rarity')).toHaveText(expected);
+});
+
+test('Orienteering forecasts keep the lineup separate from the date', async ({ page }) => {
   // A pending special banner in the pinned data (pending-banner.ts): its Global date is never
   // labelled datamined, and its lineup awaits confirmation.
   const pending = await pendingSpecialBanner(page);
@@ -144,4 +154,35 @@ test('a mixed ten-pull keeps every rarity in the same size frame throughout the 
     expect(tile.shadow).toBe('none');
     tile.size.forEach((side, i) => expect(Math.abs(side - samples[0][0].size[i])).toBeLessThan(0.1));
   }
+});
+
+test('searching preserves a session and choosing a banner starts a fresh one', async ({ page }) => {
+  await page.goto('/gacha-simulator?banner=' + encodeURIComponent('Kernel #63 (Global)'));
+  const title = page.locator('.gacha-featured-section h2');
+  const results = page.locator('.gacha-pull-grid');
+  await expect(title).toContainText('Kernel #63');
+  await page.evaluate(() => document.fonts.ready);
+  const height = await results.evaluate(grid => grid.getBoundingClientRect().height);
+  await page.getByRole('button', { name: 'Pull ten operators' }).click();
+  await expect(results.locator('.gacha-result-caption')).toHaveCount(10);
+  expect(await results.evaluate(grid => grid.getBoundingClientRect().height)).toBe(height);
+
+  const search = page.getByRole('searchbox', { name: 'Search banners or operators' });
+  await search.fill('definitely-no-such-banner');
+  await expect(page.getByText('No matching banners.')).toBeVisible();
+  await search.fill('Logos');
+  const match = page.locator('.gacha-banner-sidebar-item').first();
+  await expect(match).toContainText('Logos');
+  await expect(title).toContainText('Kernel #63');
+  await expect(results.getByRole('button')).toHaveCount(10);
+  await match.click();
+  await expect(search).toHaveValue('');
+  await expect(title).not.toContainText('Kernel #63');
+  await expect(results.getByRole('button')).toHaveCount(0);
+
+  const current = await title.innerText();
+  await page.getByRole('button', { name: 'Next banner', exact: true }).click();
+  await expect(title).not.toHaveText(current, { useInnerText: true });
+  await page.getByRole('button', { name: 'Previous banner', exact: true }).click();
+  await expect(title).toHaveText(current, { useInnerText: true });
 });

@@ -1,3 +1,4 @@
+import { validStoryAudio, type StoryAudioPreferences } from '../story/storyAudioPreferences';
 import { LANGUAGE_CODE } from '@/lib/i18n/languages';
 
 /**
@@ -23,10 +24,14 @@ export interface SiteSettings {
    *  only the clause that holds the technique (false, the default). One setting for every
    *  record, remembered. */
   techniqueDetail: boolean;
+  desktopNav: 'top' | 'left';
+  ambientMotion: 'system' | 'off';
   /** Original event entrance effects and lobby themes. */
   eventMusic: boolean;
   /** Event banner chibis and interactive furniture previews. */
   eventAnimations: boolean;
+  /** Null until a reader chooses their own levels or playback switches. */
+  storyAudio: StoryAudioPreferences | null;
   musicVisualizer: 'spectrum' | 'waves';
   /** The language the site's own text is read in: `en`, or the code of a language the site
    *  offers (lib/i18n). One the site no longer offers reads as English. */
@@ -37,16 +42,22 @@ export type SettingKey = keyof SiteSettings;
 
 export const SETTINGS_DEFAULTS: Readonly<SiteSettings> = Object.freeze({
   techniqueDetail: false,
+  desktopNav: 'top',
+  ambientMotion: 'system',
   eventMusic: false,
   eventAnimations: true,
+  storyAudio: null,
   musicVisualizer: 'spectrum',
   language: 'en',
 });
 
 /** Checks each stored value is the right type before a page sees it. */
 const VALID: { [K in SettingKey]: (value: unknown) => value is SiteSettings[K] } = {
+  desktopNav: (value): value is SiteSettings['desktopNav'] => value === 'top' || value === 'left',
+  ambientMotion: (value): value is SiteSettings['ambientMotion'] => value === 'system' || value === 'off',
   techniqueDetail: (value): value is boolean => typeof value === 'boolean',
   eventAnimations: (value): value is boolean => typeof value === 'boolean',
+  storyAudio: (value): value is StoryAudioPreferences | null => value === null || validStoryAudio(value),
   eventMusic: (value): value is boolean => typeof value === 'boolean',
   musicVisualizer: (value): value is SiteSettings['musicVisualizer'] => value === 'spectrum' || value === 'waves',
   language: (value): value is string => typeof value === 'string' && LANGUAGE_CODE.test(value),

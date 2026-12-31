@@ -8,6 +8,7 @@
 .clock button { width: 100%; justify-content: space-between; }
 .desktop .utilities :global(.site-nav-clock-bar),
 .mobile .utilities :global(.site-nav-clock-mobile) { display: grid; }
+.desktop :global(.site-nav-link .site-nav-icon) { display: none; }
 /* Keep the game switch, clock and all four shortcuts on the same line. */
 @media (min-width: 901px) and (max-width: 1099px) {
   .desktop :global(.site-brand-text) { display: none; }
@@ -15,11 +16,10 @@
 @media (min-width: 901px) and (max-width: 1289px) {
   .desktop :global(.site-nav-inner) { gap: 10px; }
   .desktop :global(.site-nav-trigger), .desktop :global(.site-nav-link) { padding-inline: 8px; }
-  .desktop :global(.site-nav-link .site-nav-icon) { display: none; }
 }
 /* Keep the clock in the drawer and Settings on phones where the account button
    fills the bar. The standalone site still has room for its clock. */
-@media (max-width: 465px) {
+@media (max-width: 540px) {
   .mobile .utilities:has(:global(.profile-avatar-trigger)) :global(.site-nav-clock-mobile) { display: none; }
 }
 @media (min-width: 901px) and (max-width: 1039px) {
@@ -32,9 +32,6 @@
 }
 @media (max-width: 445px) {
   .mobile .utilities :global(.site-nav-clock-mobile) { margin-inline-end: 4px; }
-}
-@media (max-width: 390px) {
-  .mobile:global(.mobile-nav-bar) { padding-inline: 10px; }
 }
 .overlay:global(.modal-overlay) { padding: 0; justify-content: flex-start; align-items: stretch; }
 .drawer:global(.modal-box) {

@@ -130,8 +130,8 @@ export default function EventBannerChibiLounge({
 }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
-  const { clock, started, observe } = useEventMotion();
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const { clock, enabled, started, observe } = useEventMotion();
+  const reducedMotion = !enabled;
   const [statusHint, setStatusHint] = useState<string | null>(null);
   const [failedChibis, setFailedChibis] = useState<Record<string, boolean>>({});
 
@@ -149,14 +149,6 @@ export default function EventBannerChibiLounge({
     setActors(initialLoungeActors(visibleChibis));
   }, [visibleChibis]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
 
   const clearRevertTimer = useCallback((name: string) => {
     const id = revertTimersRef.current[name];
@@ -324,7 +316,7 @@ export default function EventBannerChibiLounge({
               {started && (failed ? (
                 <button
                   type="button"
-                  className="btn-bare event-dorm-chibi-fallback"
+                  className="btn-bare event-dorm-chibi-fallback" disabled={!enabled}
                   onClick={() => handleTap(op.name)}
                   aria-label={text('chibis.label', { operator: officialNames.operatorName(op.name) })}
                 >
@@ -340,21 +332,21 @@ export default function EventBannerChibiLounge({
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
                     onLoadError={() => markFailed(op.name)}
-                    paused={false}
+                    paused={!enabled}
                     moving={actor.moving}
                     flipped={actor.flipped}
                     onPointerDown={NOOP}
-                    onTap={() => handleTap(op.name)}
+                    onTap={enabled ? () => handleTap(op.name) : undefined}
                     roaming={true}
                     activity={actor.activity}
                     animationSequence={actor.animationSequence}
-                    playWhilePaused={true}
+                    playWhilePaused={enabled}
                   />
                 </div>
               ))}
             </div>
             {layout === 'paired' ? (
-              <span className="event-banner-chibi-label" aria-live="polite">{statusHint ?? text('chibis.tap')}</span>
+              <span className="event-banner-chibi-label" aria-live="polite">{enabled ? statusHint ?? text('chibis.tap') : text('chibis.still')}</span>
             ) : <span className="event-banner-chibi-label" lang={officialNames.operator(op.name) ? officialNames.lang : undefined}>{officialNames.operatorName(op.name)}</span>}
           </div>
         );
@@ -375,7 +367,7 @@ export default function EventBannerChibiLounge({
       <h4>
         {text('chibis.title')}
         <span className="event-banner-chibis-hint" aria-live="polite">
-          {statusHint ?? text('chibis.tap')}
+          {enabled ? statusHint ?? text('chibis.tap') : text('chibis.still')}
         </span>
       </h4>
       {stage}

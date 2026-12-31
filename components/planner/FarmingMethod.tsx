@@ -4,6 +4,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { usePlannerContent } from '@/lib/content/planner';
 import type { FarmingIncoming, FarmingMethod as Method } from '@/lib/planner/farmingMethod';
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { usePlannerText } from './usePlannerText';
 
 /**
@@ -26,6 +27,7 @@ export default function FarmingMethodMenu({ method, onChange, farming, claimedMo
 }) {
   const { farmingEvents, permanentRewards } = usePlannerContent();
   const { t } = usePlannerText();
+  const timingLabel = useTimingLabel();
   const modes = permanentRewards.modes;
   const readModes = modes.filter((mode) => claimedModes.has(mode.id)).map((mode) => mode.label);
   const togglePermanent = (id: string, on: boolean) => onChange({ ...method, permanent: on ? [...new Set([...method.permanent, id])] : method.permanent.filter((m) => m !== id) });
@@ -63,7 +65,7 @@ export default function FarmingMethodMenu({ method, onChange, farming, claimedMo
         {method.until.mode === 'banner' && (
           <StyledSelect label={t('farming.bannerLabel')} value={method.until.banner}
             onChange={(banner) => onChange({ ...method, until: { mode: 'banner', banner } })}
-            options={banners.map((b) => ({ value: b.name, label: t('farming.bannerOption', { banner: b.name, end: b.end }) }))} />
+            options={banners.map((b) => ({ value: b.name, label: [t('farming.bannerOption', { banner: b.name, end: b.end }), timingLabel(b.releaseTiming)].filter(Boolean).join(' · ') }))} />
         )}
         {method.until.mode === 'date' && (
           <label className="planner-farming-date">{t('farming.dateLabel')}
@@ -82,7 +84,7 @@ export default function FarmingMethodMenu({ method, onChange, farming, claimedMo
         {farming && counted > 0 && (
           <ul className="planner-farming-events">
             {farming.events.map((event) => (
-              <li key={event.name}><span>{event.name}</span><i>{event.start}{event.estimated ? ` ${t('farming.estimated')}` : ''}</i></li>
+              <li key={event.name}><span>{event.name}</span><i>{event.start}{event.releaseTiming ?  ` · ${timingLabel(event.releaseTiming)}` : event.estimated ? ` ${t('farming.estimated')}` : ''}</i></li>
             ))}
           </ul>
         )}

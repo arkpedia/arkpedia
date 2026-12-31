@@ -4,7 +4,7 @@ import isNodeData from '@/data/is-nodes.json';
 import ccStageData from '@/data/cc-stages.json';
 import contentWindowData from '@/data/content-windows.json';
 import contentTraits from '@/data/content-traits.json';
-import { loadAllEventYears } from '@/lib/events/loadEventsData';
+import { getCalendarEvents } from '@/lib/schedule/globalEvidenceServer';
 import { getEventPoster } from '@/lib/schedule/eventPosterMatch';
 import { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { StageContent, StageModeCard, StageSummary } from './stageTypes';
@@ -166,7 +166,7 @@ function renderFor(slug: string): string | null {
 export function getContentPoster(id: string, kind: string, name: string): string | null {
   const own = contentArtFor(id);
   if (own) return encodePath(own);
-  const hit = posterFor(kind, name, loadAllEventYears() as ScheduleEvent[]);
+  const hit = posterFor(kind, name, getCalendarEvents());
   // Encoded here, like the landing page's cards: the optimizer answers 400 for a raw
   // non-ASCII letter in a filename and 200 for the same letter encoded, and 30 of
   // these posters carry an en-dash. `next dev` optimizes differently, so an
@@ -187,7 +187,7 @@ export async function getStageModeCards(): Promise<StageModeCard[]> {
   // Facts about a content that only the whole record set answers; see
   // scripts/build/enrich-stage-index.mjs for what each one means.
   const traits = contentTraits as Record<string, { mapless?: boolean; ministory?: boolean }>;
-  const events = loadAllEventYears() as ScheduleEvent[];
+  const events = getCalendarEvents();
   const windows = contentWindowData as Record<string, number[]>;
 
   const stagesByContent = new Map<string, StageSummary[]>();

@@ -1,12 +1,16 @@
 import { HeadhuntingBanner } from './headhuntingBanners';
 import { parseBannerWindow } from './realGachaBanners';
 
+function canShowLive(banner: HeadhuntingBanner) {
+  return !banner.globalLineupPending && !banner.global_date_estimated && !banner.globalForecastWithdrawn;
+}
+
 /** Live at `now`: started, and not yet at its (exclusive) end. `now` is required on
  * purpose -- a render that read the clock itself would use the server's clock in the
  * markup and the reader's in the browser, and React rejects the markup when they
  * disagree about a banner. The page passes its useReaderClock value. */
 export function isBannerLive(banner: HeadhuntingBanner, now: number): boolean {
-  if (banner.globalLineupPending) return false;
+  if (!canShowLive(banner)) return false;
   const window = parseBannerWindow(banner);
   return window !== null && window.start.getTime() <= now && now < window.end.getTime();
 }
@@ -25,7 +29,7 @@ export function upcomingBanners<T extends HeadhuntingBanner>(banners: readonly T
       const window = parseBannerWindow(banner);
       if (!window || window.end.getTime() <= now) return [];
       const start = window.start.getTime();
-      return [{ banner, start, end: window.end.getTime(), live: !banner.globalLineupPending && start <= now }];
+      return [{ banner, start, end: window.end.getTime(), live: canShowLive(banner) && start <= now }];
     })
     .sort((a, b) => {
       if (a.live !== b.live) return a.live ? -1 : 1;

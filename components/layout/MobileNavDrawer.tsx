@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ArkpediaEditionSwitch from '@/components/edition/ArkpediaEditionSwitch';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
-import Image from '@/components/content/ContentImage';
+import SiteBrandMark from './SiteBrandMark';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import HeaderUtilities from './HeaderUtilities';
@@ -9,7 +9,6 @@ import { type SiteSearchControl } from './SiteSearch';
 import { ICONS } from './NavIcons';
 import { isActiveLink, type NavGroup, type NavLink } from '@/lib/nav/navLinks';
 import ServerClock from './ServerClock';
-import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { MobileNavOverride } from '@/lib/nav/mobileNavOverride';
 import { useChangelogUnseen } from '@/lib/changelog/seen';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
@@ -164,6 +163,11 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   // actually needs.
   useEffect(() => {
     function handleTouchStart(e: TouchEvent) {
+      // The Story canvas and readers own horizontal drags, including edge swipes.
+      if (!open && barRef.current?.closest('.story-site-header') && e.target instanceof Element && e.target.closest('#page-content')) {
+        touchStartRef.current = null;
+        return;
+      }
       const t = e.touches[0];
       touchStartRef.current = { x: t.clientX, y: t.clientY };
     }
@@ -191,8 +195,6 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
       document.removeEventListener('touchend', handleTouchEnd);
     };
   }, [open]);
-
-  const logoPath = getEssentialIconPath('Arkpedia');
 
   return (
     <>
@@ -243,11 +245,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         ) : (
           <ArkpediaEditionSwitch>
             <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
-              {logoPath ? (
-                <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
-              ) : (
-                <span className="site-brand-mark">A</span>
-              )}
+              <SiteBrandMark size={24} />
               <span className="site-brand-text">ARKPEDIA</span>
             </Link>
           </ArkpediaEditionSwitch>
@@ -270,17 +268,14 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         ref={drawerRef}
         className={`mobile-nav-drawer${open ? ' open' : ''}`}
         role="dialog"
-        aria-modal="true"
+        aria-modal={open || undefined}
+        inert={!open}
         aria-label={t('menu.dialog')}
       >
         <div className="mobile-nav-drawer-header">
           <ArkpediaEditionSwitch place="drawer">
             <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')} onClick={() => setOpen(false)}>
-              {logoPath ? (
-                <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
-              ) : (
-                <span className="site-brand-mark">A</span>
-              )}
+              <SiteBrandMark size={24} />
               <span className="site-brand-text">ARKPEDIA</span>
             </Link>
           </ArkpediaEditionSwitch>

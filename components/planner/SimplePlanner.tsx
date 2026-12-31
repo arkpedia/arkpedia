@@ -1,10 +1,11 @@
 import { addCostGroup, totalsToCostGroup } from "@/lib/planner/plannerLogic";
 import { PromotionIcon } from "./PromotionIcon";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import Image from "@/components/content/ContentImage";
 import type {
   PlannerOperator,
-  PlannerOperatorSummary,
   CostGroup,
 } from "@/lib/operators/operatorTypes";
 import { getOperatorIconPath } from "@/lib/operators/operatorIcon";
@@ -12,6 +13,7 @@ import type { BuilderState } from "@/lib/planner/builderStates";
 import { upgradeCostGroups } from "@/lib/planner/upgradeCostGroups";
 import { usePlannerContent } from "@/lib/content/planner";
 import { sortMaterials } from "@/lib/farming/materialSortOrder";
+import { plannerEliteArt, type OperatorPlannerProps } from "@/lib/planner/operatorPlannerPage";
 import { plannerModules } from "@/lib/planner/build";
 import { MaterialIcon } from "./MaterialIcon";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -25,30 +27,44 @@ import type { OperatorPreviewItem } from "@/components/operators/OperatorPreview
 import { usePlannerOperatorSearch, usePlannerText } from "./usePlannerText";
 import { useOfficialRecordNames } from "@/lib/i18n/useOfficialRecordNames";
 
-function Materials({ cost, missingShares }: { cost: CostGroup; missingShares?: Map<string, number> }) {
-  /* The release's catalogue order, which the page's props carry (usePlannerContent). */
+function Materials({ cost, missingShares, showAll = false }: { cost: CostGroup; missingShares?: Map<string, number>; showAll?: boolean }) {
   const { catalogue } = usePlannerContent();
   const { t } = usePlannerText();
   const { itemName } = useOfficialRecordNames();
-  const shown = missingShares ? cost.map(item => ({ ...item, quantity: Math.round(Number(item.quantity) * (missingShares.get(item.name) ?? 0)) })) : cost;
-  const items = sortMaterials(shown.filter((c) => Number(c.quantity) > 0), catalogue.order);
+  // This is the operator's share of the plan-wide shortfall. A crafted item
+  // can be covered even if none are held directly in the depot.
+  const short = (item: CostGroup[number]) => Math.round(Number(item.quantity) * (missingShares?.get(item.name) ?? 0));
+  const items = sortMaterials(cost.filter(c => Number(c.quantity) > 0 && (showAll || !missingShares || short(c) > 0)), catalogue.order);
   return items.length ? (
     <ul className="simple-materials">
-      {items.map((c) => (
-        <li key={c.name} title={itemName(c.name)} aria-label={t('simple.materialCount', { name: itemName(c.name), count: Math.ceil(Number(c.quantity)).toLocaleString() })}>
-          {c.name === "EXP" ? (
-            <MaterialIcon name="Strategic Battle Record" size={42} />
-          ) : (
-            <MaterialIcon name={c.name} size={42} />
-          )}
-          <span>
-            <b>{Math.ceil(Number(c.quantity)).toLocaleString()}</b>
-          </span>
-        </li>
-      ))}
+      {items.map(c => {
+        const total = Math.ceil(Number(c.quantity));
+        const needed = short(c);
+        const count = missingShares && !showAll ? needed : total;
+        return (
+          <li key={c.name} title={itemName(c.name)}>
+            <MaterialIcon name={c.name === "EXP" ? "Strategic Battle Record" : c.name} size={42} />
+            <span>
+              <small>{itemName(c.name)}</small>
+              <span className="simple-material-numbers">
+                <b>{count.toLocaleString()}</b>
+                {missingShares && <small>{t(showAll ? 'simple.total' : 'need.missing')}</small>}
+              </span>
+              {missingShares && <>
+                <span className="simple-progress" aria-hidden="true">
+                  <span style={{ width: (100 * Math.max(0, total - needed) / total) + '%' }} />
+                </span>
+                <small className="simple-covered">
+                  {(total - needed).toLocaleString()} / {total.toLocaleString()} {t('need.covered')}
+                </small>
+              </>}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   ) : (
-    <p className="simple-no-cost">{t(missingShares ? 'simple.noMissing' : 'simple.noUpgrades')}</p>
+    <p className="simple-no-cost">{t(missingShares && !showAll ? 'simple.noMissing' : 'simple.noUpgrades')}</p>
   );
 }
 
@@ -82,10 +98,10 @@ export function SimpleMaterialGroups({
         />
         {missingShares && <SegmentedControl label={t('simple.which')} value={showAll ? 'all' : 'missing'} onChange={value => setShowAll(value === 'all')} options={[{ value: 'missing', label: t('need.missing') }, { value: 'all', label: t('need.all') }]} />}
       </div>
-      {view === 'total' ? <Materials cost={total} missingShares={showAll ? undefined : missingShares} /> : groups.map(g => (
+      {view === 'total' ? <Materials cost={total} missingShares={missingShares} showAll={showAll} /> : groups.map(g => (
         <section key={g.kind}>
           <h3>{t(`simple.group.${g.kind}`)}</h3>
-          <Materials cost={g.cost} missingShares={showAll ? undefined : missingShares} />
+          <Materials cost={g.cost} missingShares={missingShares} showAll={showAll} />
         </section>
       ))}
     </div>
@@ -114,6 +130,8 @@ export function SimplePlanner({
   combinedBill,
   selected,
   onSelect,
+  onMove,
+  onDepot,
   onEdit,
   onRemove,
   onRetry,
@@ -127,7 +145,7 @@ export function SimplePlanner({
   clearControl?: React.ReactNode;
   materialsPanel?: React.ReactNode;
   materialsControls?: React.ReactNode;
-  operators: PlannerOperatorSummary[];
+  operators: OperatorPlannerProps["operators"];
   selectedNames: string[];
   states: Record<string, BuilderState>;
   details: Record<string, PlannerOperator>;
@@ -136,6 +154,8 @@ export function SimplePlanner({
   failedNames: Set<string>;
   selected: string | null;
   onSelect: (name: string | null) => void;
+  onMove: (name: string, to: string) => void;
+  onDepot: () => void;
   onEdit: (name: string, step?: "current" | "goal") => void;
   /** The starting levels' lock (pages/operator-planner.tsx): "Set current" reads "Locked". */
   levelsLocked: boolean;
@@ -170,16 +190,32 @@ export function SimplePlanner({
   const closePreview = useCallback(() => setPreview(null), []);
   const art = name && summary ? (
     <Image
-      src={summary.art || getOperatorIconPath(summary)}
+      src={getOperatorIconPath(summary)}
       alt={official.operatorName(name)}
       fill
-      sizes="(max-width: 640px) 150px, 300px"
+      sizes="(max-width: 700px) 120px, 176px"
     />
   ) : null;
   const op = name ? details[name] : null;
   const state = name ? states[name] : null;
   const starters = useMemo(() => operators.filter((o) => !o.cnOnly).map((o) => ({ id: o.name, name: o.name, icon: getOperatorIconPath(o) })), [operators]);
   const pending = selectedNames.filter((n) => !bills[n]);
+  // Keep the six starters' footprint while the first operator's bill loads
+  // behind the wizard. Focus returns to the search in its original position.
+  const [starterHeight, setStarterHeight] = useState<number>();
+  const rail = useRef<HTMLDivElement>(null);
+  const vertical = useMediaQuery('(min-width: 1050px)');
+  useClientLayoutEffect(() => {
+    const list = rail.current?.querySelector<HTMLElement>('[role="tablist"]');
+    if (!list) return;
+    list.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+    if (!vertical) return;
+    const tab = list.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!tab) return;
+    const delta = tab.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (delta < 0) list.scrollTop += delta;
+    else if (delta + tab.offsetHeight > list.clientHeight) list.scrollTop += delta + tab.offsetHeight - list.clientHeight;
+  }, [name, selectedNames, vertical]);
   return (
     <div>
       <div className="simple-search-row">
@@ -218,7 +254,18 @@ export function SimplePlanner({
       />
       {clearControl}</div>
       {selectedNames.length > 0 ? (
-        <>
+        <div className="simple-workspace" style={{ minHeight: starterHeight }}>
+          <div className="simple-queue section-rule" ref={rail} onKeyDown={event => {
+            if (!vertical || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+            const index = tabs.findIndex(tab => tab === event.target);
+            if (index < 0) return;
+            event.preventDefault();
+            const next = tabs[(index + (event.key === 'ArrowUp' ? -1 : 1) + tabs.length) % tabs.length];
+            next.focus({ preventScroll: true });
+            next.click();
+          }}>
+          <h2 className="section-title">{t('plan.title')}</h2>
           {/* The site's tabs: All, then one per planned operator, each removable.
               A tab may not hold a button, so the × is the mouse's way to remove
               one and Delete (or Backspace) on the focused tab is the keyboard's. */}
@@ -230,12 +277,16 @@ export function SimplePlanner({
             onChange={(value) => { viewHold.capture(); onSelect(value === ALL_MATERIALS ? null : value); }}
             options={[
               { value: ALL_MATERIALS, label: t('simple.all') },
-              ...selectedNames.map((n) => {
+              ...selectedNames.map((n, index) => {
                 const o = operators.find((o) => o.name === n);
                 return {
                   value: n,
-                  label: official.operatorName(n),
-                  icon: o ? <Image src={getOperatorIconPath(o)} alt="" width={32} height={32} /> : undefined,
+                  ariaLabel: official.operatorName(n),
+                  label: <span className="simple-tab-label">{official.operatorName(n)}
+                    <small>{classWord(o?.className ?? '')} · {t('simple.level', { level: states[n]?.level ?? 1 })}</small>
+                  </span>,
+                  icon: o ? <><span className="simple-tab-order">{String(index + 1).padStart(2, '0')}</span>
+                    <Image src={getOperatorIconPath(o)} alt="" width={44} height={44} /></> : undefined,
                 };
               }),
             ]}
@@ -244,10 +295,22 @@ export function SimplePlanner({
               label: (option) => (option.value === ALL_MATERIALS ? null : t('simple.removeTab', { name: official.operatorName(option.value) })),
             }}
           />
-          <div ref={viewHold.ref} style={viewHold.style}>
+          {name && selectedNames[0] !== name && <button className="ghost btn-sm" type="button" onClick={() => {
+            onMove(name, selectedNames[0]);
+            document.getElementById(tabId('planner-operator', name))?.focus({ preventScroll: true });
+          }}>{t('simple.moveFirst')}</button>}
+          </div>
+          <div className="simple-detail" ref={viewHold.ref} style={viewHold.style}>
           {name && summary && state ? (
             <article className="simple-dossier panel" {...tabPanelProps("planner-operator", name)}>
               <div className="simple-portrait">
+                {summary.art && <Image
+                  className="simple-portrait-backdrop"
+                  src={summary.hasEliteArt ? plannerEliteArt(summary) : summary.art}
+                  alt=""
+                  fill
+                  sizes="(max-width: 1050px) 100vw, 980px"
+                />}
                 {/* The artwork opens the operator's quick preview, the gacha simulator's
                     pop-up (LazyOperatorPreview); the button is the art's own frame, so the
                     picture still fills it. */}
@@ -264,7 +327,7 @@ export function SimplePlanner({
                 ) : (
                   <div className="simple-portrait-art">{art}</div>
                 )}
-                <div className="simple-portrait-caption">
+                <div className="simple-portrait-caption art-meta-ink">
                   <span>
                     {summary.rarity ? <Rarity n={rarityLevel(summary.rarity)} /> : null} {classWord(summary.className)}
                   </span>
@@ -314,6 +377,7 @@ export function SimplePlanner({
                       </span>
                     ))}
                   </div>
+                  <button type="button" className="ghost btn-sm" onClick={onDepot}>{t('depot.open')}</button>
                   {/* The one way to remove the operator on show that every reader has:
                       the tab's × is a mouse shortcut (aria-hidden, a tab may not hold a
                       button) and Delete needs a keyboard, so a touch screen reader or
@@ -349,7 +413,7 @@ export function SimplePlanner({
               </div>
             </article>
           ) : (
-            <section className="simple-all panel" {...tabPanelProps("planner-operator", ALL_MATERIALS)}>
+            <section className="simple-all panel section-rule" {...tabPanelProps("planner-operator", ALL_MATERIALS)}>
               <div className="simple-all-heading"><h2 className="section-title">{t('simple.allMaterials')}</h2>{materialsControls}</div>
               {pending.length ? (
                 <p role="status">
@@ -368,9 +432,9 @@ export function SimplePlanner({
             </section>
           )}
           </div>
-        </>
+        </div>
       ) : (
-        <div className="simple-empty">
+        <div className="simple-empty panel section-rule" onClickCapture={event => setStarterHeight(event.currentTarget.offsetHeight)}>
           <h2 className="section-title">{t('simple.emptyTitle')}</h2>
           <p>{t('simple.emptyLead')}</p>
           <OperatorShortcuts label={t('simple.emptyTitle')} choices={starters} pick={(name, keyboard) => {

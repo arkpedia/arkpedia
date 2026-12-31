@@ -11,8 +11,9 @@ test('overview voice credits jump to the selected language and focus the recordi
 test('story guide opens the requested video only after consent and closes cleanly', async ({ page }) => {
   await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>Video fixture</title>' }));
   await page.goto('/story');
-  const opener = page.getByRole('button', { name: 'How to read the story', exact: true });
+  const opener = page.getByRole('button', { name: 'More reading options' });
   await opener.click();
+  await page.getByRole('button', { name: 'How to read the story', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'How to read the story', exact: true });
   await expect(dialog.locator('iframe')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Play Arkpedia story-reading guide', exact: true }).click();

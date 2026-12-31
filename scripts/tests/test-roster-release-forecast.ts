@@ -2,12 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import type { GameEventListing } from '../../lib/home/frontPageContent';
-import { rosterReleaseForecasts } from '../../lib/operators/rosterReleaseForecast';
+import { resolvedRosterForecasts, rosterReleaseForecasts } from '../../lib/operators/rosterReleaseForecast';
 
 const banner = (name: string, cn: string, global: string | null, six: string[], five: string[] = []): HeadhuntingBanner => ({
   name, category: 'Standard', cn_date: cn, global_date: global, six_stars: six, five_stars: five, four_stars: [],
 } as unknown as HeadhuntingBanner);
 const day = (instant: string) => instant.slice(0, 10);
+
+test('a calendar-derived CN estimate keeps its matching forecast hour without replacing an independent date', () => {
+  const projected = { isFuture: true, releaseTiming: 'cn-estimate' as const, releaseEstimate: '2027-02-19' };
+  const operators = [
+    { ...projected, name: 'Projected' },
+    { ...projected, name: 'Dated', releaseTiming: 'estimated' as const },
+    { ...projected, name: 'Different day', releaseEstimate: '2027-02-20' },
+    { ...projected, name: 'Exact', releaseAt: '2027-02-19T13:00:00Z' },
+  ];
+  const pool = banner('CN Pool', '2026/09/01–2026/09/15', '2027/02/19–2027/03/05', operators.map(op => op.name));
+  assert.deepEqual(resolvedRosterForecasts(operators, [pool], []), { Projected: '2027-02-19T15:00:00.000Z' });
+});
 
 test('Show CN orders unreleased operators by the forecast Global start', () => {
   const banners = [

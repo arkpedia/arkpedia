@@ -7,14 +7,20 @@ for (const theme of ['dark', 'light']) {
       localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() }));
       const state = { elite: 2, level: 90, skillLevel: 7, masteryTargets: { 0: 3, 1: 3, 2: 3 }, moduleStageTargets: { 0: 3 },
         startingElite: 0, startingLevel: 1, startingSkillLevel: 1, startingMasteryLevels: {}, startingModuleStages: {} };
-      localStorage.setItem('plannerState', JSON.stringify({ selectedNames: ['Surtr', 'Thorns', 'Executor'],
-        builderStates: { Surtr: state, Thorns: state, Executor: state } }));
+      localStorage.setItem('plannerState', JSON.stringify({ selectedNames: ['Surtr', 'Thorns', 'Executor', 'Młynar', 'Kroos'],
+        builderStates: { Surtr: state, Thorns: state, Executor: state, 'Młynar': state, Kroos: { ...state, elite: 1, level: 55, masteryTargets: {}, moduleStageTargets: {} } } }));
     }, theme);
     await page.goto("/operator-planner");
     let size: { width: number; height: number } | undefined;
-    for (const name of ['Surtr', 'Thorns', 'Executor']) {
+    for (const name of ['Surtr', 'Thorns', 'Executor', 'Młynar', 'Kroos']) {
       await page.getByRole('tab', { name, exact: true }).click();
-      const art = page.locator('.simple-portrait img');
+      const art = page.locator('.simple-portrait-art img');
+      const scene = page.locator('.simple-portrait-backdrop');
+      await expect(scene).toBeVisible();
+      await expect.poll(() => scene.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      const source = await scene.evaluate((img: HTMLImageElement) => decodeURIComponent(img.currentSrc));
+      expect(source).toContain(name === 'Kroos' ? 'Base.webp' : 'Elite 2.webp');
+      await expect(scene).toHaveCSS('object-fit', 'cover');
       await expect(art).toBeVisible();
       await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
       // A fractional tab translation rounds the shared image and caption edge differently.

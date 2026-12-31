@@ -358,11 +358,15 @@ for (const theme of ['dark', 'light'] as const) {
       const measured = await panels.evaluateAll((els) => els.map((panel) => {
         const h2 = panel.querySelector(':scope > h2');
         const box = h2?.getBoundingClientRect();
+        // Framed panels have the same empty registration mark as the rest of the site.
+        const mark = getComputedStyle(panel, '::before');
         return {
           text: h2?.textContent?.trim() ?? '',
           visible: !!box && box.width > 2 && box.height > 2 && !h2!.classList.contains('visually-hidden'),
           colour: h2 ? getComputedStyle(h2).color : '',
-          tab: panel.hasAttribute('data-tab') || getComputedStyle(panel, '::before').content !== 'none',
+          tab: panel.hasAttribute('data-tab'),
+          framed: panel.classList.contains('panel'),
+          mark: { content: mark.content, width: mark.width, height: mark.height, pointerEvents: mark.pointerEvents },
         };
       }));
       for (const m of measured) {
@@ -370,6 +374,13 @@ for (const theme of ['dark', 'light'] as const) {
         expect(m.visible, `${route}: "${m.text}" is not visible`).toBe(true);
         expect(m.colour, `${route}: "${m.text}" is not amber`).not.toBe(amber);
         expect(m.colour, `${route}: "${m.text}" is in --heading`).toBe(heading);
+        if (m.framed) {
+          expect(m.mark, `${route}: "${m.text}" has only the decorative section rule`).toEqual({
+            content: '""', width: '28px', height: '2px', pointerEvents: 'none',
+          });
+        } else {
+          expect(m.mark.content).toBe('none');
+        }
         expect(m.tab, `${route}: "${m.text}" still draws a CSS tab`).toBe(false);
       }
     }

@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
  * turn, so the turn and its hold are legible. JS stays the clock: the panel keys this by each
  * start of its timer, so every turn and every release starts the line from empty, and a hold
  * hides it, since the count starts over on release. styles/core/motion.css draws the fill;
- * under reduced motion it is never drawn and the panels turn as before.
+ * under reduced motion automatic turns stop and the panel stays on the reader's selection.
  */
 export default function CarouselTimer({ ms, held }: { ms: number; held: boolean }) {
   return <span className="front-carousel-timer" aria-hidden="true" data-held={held ? '' : undefined}

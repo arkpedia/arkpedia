@@ -41,6 +41,14 @@ test('thumbnail visibility reveals an existing image once and never requests ano
   assert.doesNotMatch(text, /\b(?:onMore|loadMore|nextPage|setPage|setShown|fetch|LoadOnScroll)\b/);
 });
 
+const weather = path.join('components', 'ui', 'TerraWeather.tsx');
+test('the weather observer only pauses the offscreen canvas and never requests another page', () => {
+  const { text } = sources.find(({ file }) => file === weather)!;
+  assert.match(text, /observer\.observe\(canvas\)/);
+  assert.match(text, /visible && !document\.hidden/);
+  assert.doesNotMatch(text, /\b(?:onMore|loadMore|nextPage|setPage|setShown|fetch|LoadOnScroll)\b/);
+});
+
 test('lists watch the reader through the one loader', () => {
   // A list with its own IntersectionObserver is how /skins' copy came to differ from every
   // other list's button. The entries below observe visibility/sticky state rather than
@@ -51,6 +59,7 @@ test('lists watch the reader through the one loader', () => {
   const visibilityObservers = new Set([
     path.join('components', 'ui', 'LoadOnScroll.tsx'),
     thumbnail,
+    weather,
     path.join('components', 'skins', 'SkinShelf.tsx'),
     path.join('components', 'events', 'EventBannerChibiLounge.tsx'),
     path.join('components', 'events', 'EventDormPreview.tsx'),
@@ -58,6 +67,10 @@ test('lists watch the reader through the one loader', () => {
     path.join('components', 'home', 'CommunityFader.tsx'),
     path.join('components', 'schedule', 'EventsPanel.tsx'),
     path.join('components', 'schedule', 'WorldMapEvents.tsx'),
+    // These observers pause or discard offscreen map canvases, never paginate.
+    path.join('components', 'story', 'TerraConstruction.tsx'),
+    path.join('components', 'story', 'TerraEnvironment.tsx'),
+    path.join('components', 'story', 'TerraMotion.tsx'),
   ]);
   const own = sources.filter(({ file, text }) => /new IntersectionObserver\b/.test(text) && !visibilityObservers.has(file));
   assert.deepEqual(own.map(({ file }) => file), []);

@@ -1,3 +1,4 @@
+import { switchFromTerra } from './story-views';
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
@@ -18,7 +19,7 @@ test('opening and toggling parts persists progress; complete stages and stories 
   const before = collapse.getByRole('button', { name: 'Mark 0-1 Collapse, before the operation as read', exact: true });
   await expect(before).toHaveAttribute('aria-pressed', 'false');
   const popup = page.waitForEvent('popup');
-  await collapse.getByRole('link', { name: /before the operation/ }).click();
+  await collapse.getByRole('link', { name: /^Timo .*before the operation/ }).click();
   await (await popup).close();
   await expect(collapse.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
   await expect(collapse).not.toHaveClass(/is-read/);
@@ -35,19 +36,24 @@ test('opening and toggling parts persists progress; complete stages and stories 
     localStorage.setItem('arkpedia.story-progress.v1', JSON.stringify({ ...progress, main_1: [2] }));
     window.dispatchEvent(new Event('arkpediaStoryProgressChanged'));
   });
-  await dialog.getByRole('button', { name: 'Mark as read', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Mark all as read', exact: true }).click();
   await expect(dialog.locator('.story-read-check[aria-pressed="false"]')).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arkpedia.story-progress.v1')!).main_1)).toEqual([2]);
   await page.reload();
   await expect(dialog.locator('.story-read-check[aria-pressed="false"]')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('[data-selected-story]')).toHaveAttribute('data-read-state', 'read');
+  await switchFromTerra(page, 'Diagram');
   const picture = page.locator('.story-map-picture[href="/story?chapter=main_0"]');
   await expect(picture).toHaveClass(/is-read/);
   await expect(picture.locator('.story-map-read-mark')).toHaveCount(1);
   await page.goto('/story?chapter=main_0');
-  await dialog.getByRole('button', { name: 'Mark as unread', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Mark all as unread', exact: true }).click();
   await expect(dialog.locator('.story-read-check[aria-pressed="true"]')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('[data-selected-story]')).toHaveAttribute('data-read-state', 'unread');
+  await switchFromTerra(page, 'Diagram');
+  await expect(picture).toBeVisible();
   await expect(picture).not.toHaveClass(/is-read/);
 });
 
@@ -60,6 +66,7 @@ test('story export/import restores only story progress, and rejects account file
     window.dispatchEvent(new Event('arkpediaStoryProgressChanged'));
   });
   await page.locator('.story-chapter-dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'More reading options' }).click();
   await page.getByRole('button', { name: 'Import / export', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export story JSON', exact: true }).click();
@@ -68,6 +75,7 @@ test('story export/import restores only story progress, and rejects account file
   expect(JSON.parse(text).progress).toEqual({ main_0: [2, 3] });
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await page.evaluate(() => { localStorage.removeItem('arkpedia.story-progress.v1'); window.dispatchEvent(new Event('arkpediaStoryProgressChanged')); });
+  await page.getByRole('button', { name: 'More reading options' }).click();
   await page.getByRole('button', { name: 'Import / export', exact: true }).click();
   await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'story.json', mimeType: 'application/json', buffer: Buffer.from(text) });
   await expect(page.getByRole('status')).toHaveText('Story progress imported.');
@@ -120,4 +128,31 @@ test('Export everything downloads exactly three files and the ZIP restores them 
   await (await chooser).setFiles({ name: 'arkpedia.zip', mimeType: 'application/zip', buffer });
   await expect(page.getByRole('status')).toContainText('story progress');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('arkpedia.story-progress.v1')!))).toEqual({ main_0: [2, 3] });
+});
+
+test('story utilities handle invalid JSON, recover text and restore focus without loading a video', async ({ page }) => {
+  await page.goto('/story');
+  const menu = page.getByRole('button', { name: 'More reading options' });
+  await menu.click();
+  await page.getByRole('button', { name: 'Import / export' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Story progress' });
+  await expect(dialog).toBeVisible();
+  await dialog.locator('summary').click();
+  const text = dialog.getByRole('textbox', { name: 'Story progress JSON' });
+  await text.fill('{"kind":"arkpedia-backup"}');
+  await dialog.getByRole('button', { name: 'Import text' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Choose an Arkpedia story progress');
+  await dialog.getByRole('button', { name: 'Get story text' }).click();
+  await expect(text).toBeFocused();
+  expect(await text.evaluate(el => (el as HTMLTextAreaElement).selectionEnd)).toEqual((await text.inputValue()).length);
+  await expect(dialog.getByRole('status')).toBeEmpty();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.press('Enter');
+  await page.getByRole('button', { name: 'How to read the story' }).click();
+  const guide = page.getByRole('dialog', { name: 'How to read the story' });
+  await expect(guide.getByRole('link')).toHaveAttribute('href', /youtube.com\/watch/);
+  await expect(guide.locator('iframe')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
 });

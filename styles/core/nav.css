@@ -9,7 +9,6 @@
   left: 0;
   right: 0;
   z-index: 50;
-  backdrop-filter: blur(6px);
   /* Its own view-transition layer: the Stronghold companion animates its taps in a
      snapshot overlay that ignores fixed positioning, and without a layer of its own
      the moving rows draw straight through this bar. Inert everywhere no transition
@@ -55,19 +54,6 @@
 /* Same reason as .power-distribution-svg: an img is inline, and the mark picked up
    the baseline gap inside a flex row that is otherwise centred by the pixel. */
 .site-brand-mark-img { display: block; }
-.site-brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-control);
-  background: linear-gradient(135deg, var(--teal), #1C4E45);
-  color: #06211C;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .site-brand-text {
   font-family: var(--font-display);
   font-weight: 700;
@@ -329,7 +315,9 @@
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 /* A setting's words wrap in a language that needs two lines, rather than run off the menu. */
-.site-nav-popitem.check { white-space: normal; }
+.site-nav-popitem.check, .header-action-menu .site-nav-popitem { white-space: normal; }
+.header-action-menu:has(.profile-identity) .site-nav-popitem { min-height: 38px; box-sizing: border-box; }
+.header-action-menu:has(.settings-title) .site-nav-popitem { padding-block: 7px; }
 /* The reader's languages, in Settings: a few chips that wrap inside the menu's width. */
 .site-language-options, .site-server-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 6px; }
 .site-nav-popitem:hover { background: var(--panel-2); color: var(--text); }
@@ -405,7 +393,6 @@
   z-index: 60;
   background: var(--panel);
   border-bottom: 1px solid var(--line-soft);
-  backdrop-filter: blur(6px);
 }
 /* A page that is slow to come (a Worker's cold start) draws a line along the bar's lower
    edge until it arrives (lib/nav/routeMotion.ts sets html[data-route] 150ms into a
@@ -663,15 +650,15 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
 .mobile-nav-bar .site-search-trigger:active { background: var(--panel-2); }
 /* Make space for the wordmark without squeezing the four mobile controls. */
 @media (max-width: 415px) {
-  .mobile-nav-bar:has([data-game="arknights"]) { padding-inline: 8px; }
-  .mobile-nav-bar [data-game="arknights"] .site-brand { gap: 4px; }
+  .mobile-nav-bar:has([data-edition-switch]) { padding-inline: 8px; }
+  .mobile-nav-bar [data-edition-switch] .site-brand { gap: 4px; }
 }
 @media (max-width: 385px) {
-  .mobile-nav-bar [data-game="arknights"] .site-brand-text { font-size: 13px; letter-spacing: .04em; }
+  .mobile-nav-bar [data-edition-switch] .site-brand-text { font-size: 13px; letter-spacing: .04em; }
 }
 @media (max-width: 359px) {
-  .mobile-nav-bar:has([data-game="arknights"]) { padding-inline: 4px; }
-  .mobile-nav-bar [data-game="arknights"] :is(.site-brand-mark-img, .site-brand-mark) { display: none; }
+  .mobile-nav-bar:has([data-edition-switch]) { padding-inline: 4px; }
+  .mobile-nav-bar [data-edition-switch] .site-brand-mark-img { display: none; }
 }
 
 /* The bar's inner is capped at 1040px, so every viewport at or above that gets the same
@@ -817,3 +804,130 @@ html[data-route="pending"] :is(.site-nav, .mobile-nav-bar)::after { opacity: 0.3
 .site-server-times dt { text-wrap: balance; }
 .site-server-times dd { margin: 0; min-height: 1.4em; text-align: right; white-space: nowrap; color: var(--text); font: 500 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
 .theme-toggle-menu > svg { flex: none; margin-inline: 2px; }
+
+/* Only the compact column reserves space. Expanding it never reflows a page
+   or changes the vertical position of the article being read. */
+.site-nav .site-nav-expand, .site-nav .site-nav-group-icon { display: none; }
+@media (min-width: 901px) {
+  :root[data-desktop-nav="left"]:has(.site-nav-adaptive) {
+    --rail-size: 88px;
+    --nav-h: 0px;
+  }
+  :root[data-desktop-nav="left"] #__next:has(.site-nav-adaptive) { padding-left: var(--rail-size); }
+  :root[data-desktop-nav="left"] .site-nav-adaptive + .site-nav-spacer { display: none; }
+  :root[data-desktop-nav="left"] .site-nav-adaptive {
+    width: var(--rail-size);
+    height: 100dvh;
+    right: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+    box-sizing: border-box;
+
+    &::after { right: 0; left: auto; height: 100%; width: 2px; }
+    & .site-nav-inner {
+      box-sizing: border-box;
+      display: grid;
+      grid-template-rows: auto auto minmax(100px, 1fr) auto;
+      height: 100%;
+      padding: 12px 6px;
+      gap: 8px;
+      justify-items: center;
+      overflow-y: auto;
+    }
+    & .site-nav-expand {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 38px;
+      color: var(--teal);
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background: var(--well);
+    }
+    & .site-nav-expand:hover { background: var(--teal-dim); border-color: var(--teal); }
+    & .site-brand { min-height: 36px; }
+    & .site-nav-links {
+      width: 100%;
+      height: 100%;
+      align-items: stretch;
+      flex-direction: column;
+      gap: 3px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      border-block: 1px solid var(--line);
+      box-sizing: border-box;
+      padding-block: 8px;
+    }
+    & .site-nav-menu { flex: none; max-width: none; }
+    & .site-nav-links :is(.site-nav-trigger, .site-nav-link) {
+      display: flex;
+      position: relative;
+      width: 100%;
+      max-width: none;
+      flex: none;
+      align-items: center;
+      box-sizing: border-box;
+      gap: 4px;
+      justify-content: center;
+      padding: 7px 1px;
+      flex-direction: column;
+      font-size: 11px;
+      line-height: 14px;
+      border-radius: var(--radius-control);
+    }
+    & .site-nav-menu-label { max-width: 100%; }
+    & .site-nav-group-icon, & .site-nav-link .site-nav-icon { display: inline-flex; height: 20px; width: 20px; opacity: 1; }
+    & .site-nav-links svg:not(.site-nav-chev) { width: 100%; height: 100%; }
+    & .site-nav-trigger:is(:hover, .active, .open) .site-nav-group-icon { color: var(--teal); }
+    & .header-utilities, & .header-utility-actions { flex: none; margin: 0; gap: 5px; }
+    & .header-utility-actions > .site-search-trigger { border: 0; width: var(--control-h); padding: 0; align-content: center; justify-content: center; }
+    & .header-utility-actions > .site-search-trigger svg { margin: 0; }
+    & .site-nav-clock-bar { display: grid; margin: 0; }
+    & .site-nav-trigger .nav-menu-indicator { display: flex; margin-left: auto; }
+    &[data-expanded="false"] {
+      & .site-brand-text, & [data-edition-label], & [data-edition-status], & .site-nav-chev, & .site-search-trigger kbd { display: none; }
+      & .site-nav-trigger .nav-menu-indicator { position: absolute; top: 4px; right: 4px; }
+      @media (max-height: 780px) {
+        & .site-nav-links :is(.site-nav-trigger, .site-nav-link) { padding-block: 3px; gap: 2px; }
+      }
+      & .header-utilities, & .header-utility-actions { flex-direction: column; }
+      & .site-nav-clock-bar { grid-template-columns: auto; height: auto; justify-items: center; }
+      & .site-nav-clock-bar .site-nav-clock-label:not(button) { display: none; }
+      & .site-nav-clock-bar :is(.site-nav-clock-time,.site-nav-clock-reset,.site-nav-clock-server) { font-size: 11px; }
+      & .site-nav-clock-bar .site-nav-clock-server { margin-block: 6px; }
+    }
+    &[data-expanded="true"] .site-nav-links :is(.site-nav-trigger, .site-nav-link) {
+      padding: 9px 12px;
+      gap: 12px;
+      justify-content: flex-start;
+      flex-direction: row;
+      font-size: 13px;
+    }
+    &[data-expanded="true"] {
+      width: 320px;
+      box-shadow: var(--shadow-panel);
+      & .site-nav-inner { grid-template-columns: 1fr auto; grid-template-rows: auto minmax(100px, 1fr) auto; padding: 12px; }
+      & [data-edition-switch] { grid-column: 1; grid-row: 1; justify-self: start; }
+      & [data-edition-status] { display: none; }
+      & .site-nav-expand { grid-column: 2; grid-row: 1; }
+      & .site-nav-links, & .header-utilities { grid-column: 1 / -1; }
+      & .header-utilities { width: 100%; justify-content: space-between; }
+      & .site-search-trigger kbd { display: none; }
+      & .site-nav-link .visually-hidden { position: static; clip-path: none; clip: auto; width: auto; height: auto; }
+      & .site-nav-pop {
+        position: static;
+        max-height: none;
+        border: 0;
+        border-left: 1px solid var(--line);
+        background: transparent;
+        box-shadow: none;
+        margin-left: 21px;
+        padding: 4px 0 4px 8px;
+      }
+      & .site-nav-popitem { white-space: normal; padding-block: 6px; }
+    }
+    /* Leave the framework's dev badge clear of account and search controls. */
+    &[data-dev] .site-nav-inner { padding-bottom: 62px; }
+  }
+}

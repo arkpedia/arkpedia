@@ -1,5 +1,6 @@
 import { withPublishedAnnouncements } from '@/lib/gacha/announcementServer';
 import { getBannerOdds } from './bannerOdds';
+import { pollBanners } from '@/lib/polls/pull-poll';
 import { globalRecruitmentMembers } from '@/lib/gacha/recruitmentPool';
 import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
 import { smartRecruitPool } from './recruitmentCertificates';
@@ -7,8 +8,8 @@ import { pullArtworkUrl } from './artwork';
 import { bannerNotice, regionalBanners, type RegionalSchedules } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
 import type { BannerOdds } from './probability';
-import { bundledSimulatorCatalogue, projectedObtainFlags } from '@/lib/gacha/catalogueServer';
-import { readPublishedContentPageProps } from '@/lib/content/release';
+import { bundledSimulatorCatalogue, compatibleSimulatorBanners, projectedObtainFlags } from '@/lib/gacha/catalogueServer';
+import { loadRelease, readPageProps, readPublishedContentPageProps } from '@/lib/content/release';
 import { serverPoolInputs, simulatorBannerConfig, getMechanicType } from '@/lib/gacha/realGachaBanners';
 import { featuredFourShare, sixStarWeightedPool, fiveStarWeightedPool, BASE_RATES } from '@/lib/gacha/gachaEngine';
 import type { CertificatePool } from './rosterCertificates';
@@ -110,12 +111,21 @@ export function plannerLineups(catalogue: Catalogue, schedule: UpcomingBanner[],
   for (const server of ['jp', 'kr'] as const) {
     if (table?.servers[server]) regionalPools[server] = plannerPools(catalogue, scheduledBanners, {}, server, table);
   }
-  return { ...global, scheduledBanners, bannerOdds: { ...bannerOdds, ...global.bannerOdds }, regionalPools };
+  // The poll checks first appearances against the entire historical catalogue.
+  // Send only the matching keys to the planner, never that catalogue itself.
+  const pollBannerNames = pollBanners(schedule, catalogue.banners).map(banner => banner.name);
+  return { ...global, pollBannerNames, scheduledBanners, bannerOdds: { ...bannerOdds, ...global.bannerOdds }, regionalPools };
 }
 
-export async function certificatePools(schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
-  const catalogue = await readPublishedContentPageProps<Catalogue>('/gacha') ?? bundledSimulatorCatalogue();
-  return plannerLineups({ ...catalogue, banners: await withPublishedAnnouncements(catalogue.banners) }, schedule, odds, table);
+export async function certificatePools(schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules, page: object = {}) {
+  const release = await loadRelease();
+  const id = (page as { __contentRelease?: { release: string } }).__contentRelease?.release;
+  if (id && release?.context.release !== id) throw new Error('Content release changed during planner load');
+  if (!release) return plannerLineups(bundledSimulatorCatalogue(), schedule, odds, table);
+  const catalogue = await readPageProps(release, '/gacha') as (Catalogue & { sharedBannerWindows?: boolean }) | null;
+  if (!catalogue) throw new Error('Simulator catalogue unavailable for this release');
+  const banners = catalogue.sharedBannerWindows ? catalogue.banners : await compatibleSimulatorBanners(catalogue.banners, page, release);
+  return plannerLineups({ ...catalogue, banners: await withPublishedAnnouncements(banners) }, schedule, odds, table);
 }
 
 export async function recruitmentCertificatePool() {

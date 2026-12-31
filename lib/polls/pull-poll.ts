@@ -1,6 +1,9 @@
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import type { BannerGoal } from '@/lib/pulls/plan';
 import type { UpcomingBanner } from '@/lib/pulls/pulls';
+import { planningWindowEnd } from '@/lib/pulls/planningWindows';
+import { plannerBannerTiming } from '@/lib/gacha/bannerTimingLabel';
+import { isReleaseEstimate, type ReleaseTiming } from '@/lib/time/releaseTiming';
 
 export const PULL_POLL_ID = 'pull-or-skip-v1';
 export const BANNER_INTENT = '$banner';
@@ -10,12 +13,21 @@ export type Want = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type Ballot = Record<string, Record<string, Want>>;
 export interface PollBanner {
   id: string; name: string; aliases: string[]; start: string; end: string;
+  releaseTiming?: ReleaseTiming;
   endAt: string | null; estimated: boolean; image: string | null; operators: string[]; category?:string; limited?:boolean;
   /** Standalone artwork in reveal order, without a banner timetable or operator lineup. */
   artwork?: { description: string; original: string };
   /** Returning limited operators in the off-banner pool; selectable individually. */
   returningOperators?: string[];
   newOperators?: string[]; sixStars?: string[]; rerun?:boolean;
+}
+/** A forecast of the event does not demote a sourced banner opening. */
+export function pollWindow(banner: UpcomingBanner, lineup?: HeadhuntingBanner) {
+  const releaseTiming = banner.releaseTiming ?? (lineup?.global_date ? plannerBannerTiming(lineup) : 'estimated');
+  return {
+    start: banner.start, end: banner.end, endAt: banner.endAt ?? null,
+    releaseTiming, estimated: isReleaseEstimate(releaseTiming),
+  };
 }
 export function pollBanners(banners: UpcomingBanner[], lineups: readonly HeadhuntingBanner[] = []): PollBanner[] {
   const day=(range:string|null|undefined)=>range?.match(/\d{4}[/−-]\d{2}[/−-]\d{2}/)?.[0].replaceAll('/','-')??'';
@@ -31,7 +43,7 @@ export function pollBanners(banners: UpcomingBanner[], lineups: readonly Headhun
     const date=day(lineup?.cn_date||lineup?.global_date);
     const newOperators=rerun?[]:featured.filter(name=>!date||!earliest.has(name)||earliest.get(name)===date);
     if(!limited&&!rerun&&!newOperators.length)return [];
-    return [{id:b.poolId??`${b.name}:${b.start}`,name:b.name,aliases:b.aliases??[],start:b.start,end:b.end,endAt:b.endAt??null,estimated:!!b.datesEstimated,
+    return [{id:b.poolId??`${b.name}:${b.start}`,name:b.name,aliases:b.aliases??[],...pollWindow(b,lineup),
       image:b.image,category:b.category,limited,rerun,sixStars:b.globalLineupPending?[]:b.sixStars,newOperators:b.globalLineupPending?[]:newOperators,
       operators:b.globalLineupPending?[]:[...new Set([...featured,...b.alsoRatedUp])],
       returningOperators:b.globalLineupPending||!limited?[]:b.alsoRatedUp.filter(name=>!featured.includes(name))}];
@@ -75,7 +87,9 @@ export type OwnedPotentials=Record<string,number>;
 export function constrainOwned(ballot:Ballot,owned:OwnedPotentials):Ballot {
   return Object.fromEntries(Object.entries(ballot).map(([id,choices])=>[id,Object.fromEntries(Object.entries(choices).map(([name,want])=>[name,want>0&&want<=(owned[name]??0)?(owned[name]>=6?0:owned[name]+1):want]))])) as Ballot;
 }
-export function activePollBanners(banners:readonly PollBanner[],now=Date.now()):PollBanner[]{return banners.filter(b=>b.artwork || Date.parse(b.endAt??`${b.end}T23:59:59-07:00`)>now);}
+export function activePollBanners(banners: readonly PollBanner[], now = Date.now()): PollBanner[] {
+  return banners.filter(b => b.artwork || planningWindowEnd({ end: b.end, endAt: b.endAt ?? undefined }) > now);
+}
 /** Keep historical drafts usable when a banner leaves the current catalogue. */
 export function currentBallot(value:unknown,banners:readonly PollBanner[]):Ballot {
   if(!value||typeof value!=='object'||Array.isArray(value))return parseBallot(value,banners);

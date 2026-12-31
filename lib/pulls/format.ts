@@ -14,12 +14,10 @@ import { formatShortDate } from '@/lib/i18n/dateFormat';
 import type { ReleaseTiming } from '@/lib/time/releaseTiming';
 import type { UpcomingBanner } from './pulls';
 
-/** How sure a banner's dates are, as a kind the page words (components/pulls/strings.ts
- *  `timing.*`): none for confirmed dates unless `includeConfirmed` asks to say so. */
-export function pullTiming(banner: UpcomingBanner | null | undefined, includeConfirmed = false): ReleaseTiming | null {
+// A legacy schedule may only carry the estimate flag. A missing banner has no date to qualify.
+export function pullTiming(banner: UpcomingBanner | null | undefined): ReleaseTiming | null {
   if (!banner) return null;
-  const timing = banner.releaseTiming ?? (banner.datesEstimated ? 'estimated' : 'confirmed');
-  return timing === 'confirmed' && !includeConfirmed ? null : timing;
+  return banner.releaseTiming ?? (banner.datesEstimated ? 'estimated' : 'confirmed');
 }
 
 const NUMBER_LOCALE = 'en-US';
