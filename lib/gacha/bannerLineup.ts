@@ -13,7 +13,7 @@ export function lineupPendingNote(banner: Pick<HeadhuntingBanner, 'announcedLine
   const parts = lineupPendingParts(banner);
   if (parts.kind === 'awaitingGlobal') return 'Awaiting Global lineup confirmation.';
   if (parts.kind === 'pending') return LINEUP_PENDING;
-  const groups = parts.groups.map(group => `${group.names.join(', ')} (${group.kind === 'six' ? '6★' : group.kind === 'rateUpSix' ? '6★, increased chance' : '5★'})`);
+  const groups = parts.groups.map(group => `${group.names.join(', ')} (${group.kind === 'six' ? '6★' : group.kind === 'rateUpSix' ? '6★, increased chance' : group.kind === 'four' ? '4★' : '5★'})`);
   return `Announced rate-up: ${groups.join(' · ')}. ${LINEUP_PENDING}`;
 }
 
@@ -21,11 +21,11 @@ export function lineupPendingNote(banner: Pick<HeadhuntingBanner, 'announcedLine
  *  (pages/gacha-simulator.tsx): awaiting Global's lineup, to be confirmed, or the announced
  *  rate-ups by group, each group's names as the announcement wrote them. */
 export function lineupPendingParts(banner: Pick<HeadhuntingBanner, 'announcedLineup' | 'globalLineupPending'>):
-  { kind: 'awaitingGlobal' } | { kind: 'pending' } | { kind: 'announced'; groups: { kind: 'six' | 'rateUpSix' | 'five'; names: string[] }[] } {
+  { kind: 'awaitingGlobal' } | { kind: 'pending' } | { kind: 'announced'; groups: { kind: 'six' | 'rateUpSix' | 'five' | 'four'; names: string[] }[] } {
   if (banner.globalLineupPending) return { kind: 'awaitingGlobal' };
   const announced = banner.announcedLineup;
   if (!announced) return { kind: 'pending' };
-  const groups = ([['six', announced.six], ['rateUpSix', announced.rateUpSix], ['five', announced.five]] as const)
+  const groups = ([['six', announced.six], ['rateUpSix', announced.rateUpSix], ['five', announced.five], ['four', announced.four ?? []]] as const)
     .filter(([, names]) => names.length).map(([kind, names]) => ({ kind, names: [...names] }));
   return groups.length ? { kind: 'announced', groups } : { kind: 'pending' };
 }

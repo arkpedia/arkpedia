@@ -1,3 +1,4 @@
+import { announcedFeaturedBanner } from '@/lib/gacha/announcedBanner';
 import { getGachaIconPools } from './gachaIconPools';
 import { getBannersSortedByDate } from './headhuntingBannerData';
 import { resolveGachaSimulatorBanners } from './gachaBannerWindows';
@@ -42,7 +43,7 @@ export function projectedObtainFlags(banners: HeadhuntingBanner[], releases: Rel
 
 export function bundledSimulatorCatalogue() {
   const pools = getGachaIconPools();
-  const banners = resolveGachaSimulatorBanners(getBannersSortedByDate());
+  const banners = resolveGachaSimulatorBanners(getBannersSortedByDate().map(announcedFeaturedBanner));
   const derivedReleaseDates = deriveReleaseDatesFromBanners(banners);
   const operators = getAllOperators();
 

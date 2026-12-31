@@ -121,7 +121,6 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const { server, schedule, globalSchedule } = useRegionalTime();
   const official = useOfficialMaterial();
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
-  const ownRow = schedulePresentation({ server, schedule, globalSchedule, official, now });
   const externalEvents = useMemo(() => externalGameScheduleEvents(), []);
   const { events, regionalRows, upcoming, past, timelineRows, eventByName } = useMemo(() => scheduleViewAt({
     globalEvents, calendarRows, externalEvents, schedule, server, now,
@@ -132,6 +131,9 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const colors = useReleaseTable<typeof import('@/data/event_colors.json')>('event_colors');
   const materials = useReleaseTable<typeof import('@/data/event_materials.json')>('event_materials');
   const globalBanners = useReleaseTable<HeadhuntingBanner[]>('headhunting_banners');
+  const announcedEvents = useMemo(() => new Map(globalBanners.flatMap(b => b.linked_event && b.announcedEventName
+    ? [[b.linked_event, b.announcedEventName] as const] : [])), [globalBanners]);
+  const ownRow = schedulePresentation({ server, schedule, globalSchedule, official, now, announcedEvents });
   const banners = useMemo(() => regionalBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const router = useRouter();
   /* Everything that depends on the moment comes from `now`, the request's clock, so

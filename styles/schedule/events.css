@@ -51,6 +51,7 @@
   border-radius: var(--radius);
   background: var(--panel-2);
 }
+.event-detail-featured-op img.event-class-icon { background: var(--scrim-ground); padding: 14px; box-sizing: border-box; }
 .event-detail-featured-meta { display: flex; align-items: baseline; justify-content: center; gap: 5px; color: var(--text-faint); }
 .event-detail-featured-pct { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
 /* Each operator opens its preview: its name turns teal on hover and keyboard focus. */
@@ -175,10 +176,25 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   .event-banner-extras { grid-template-columns: 56px max-content 1px max-content 1px minmax(0, 1fr); column-gap: 12px; }
   .event-banner-extra-label { grid-column: 1 / -1; padding-right: 0; }
   .event-banner-extra { grid-column: 1 / -1; }
-  /* Three operators to a line: a lineup is three. */
+  /* Keep the usual trio on one line. Four rate-ups share a row when space permits. */
   .event-banner-card .event-detail-featured-ops { gap: 12px; }
   .event-banner-card .event-detail-featured-op { width: calc((100% - 24px) / 3); font-size: 12px; }
   .event-banner-card .event-detail-featured-op img { width: 72px; height: 72px; }
+  .event-banner-card .event-detail-featured-ops:has(> :nth-child(4):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .event-banner-card .event-detail-featured-ops:has(> :nth-child(4):last-child) .event-detail-featured-op {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 380px) and (max-width: 640px) {
+  .event-banner-card .event-detail-featured-ops:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .event-banner-card .event-detail-featured-ops:has(> :nth-child(4):last-child) img { width: 64px; height: 64px; }
 }
 
 /* Keep the free operator's name and unlock task readable on small phones. */

@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { announcedFeaturedBanner } from '../../lib/gacha/announcedBanner';
+import { getFeaturedOperatorRates } from '../../lib/gacha/eventBannerRates';
+import { createInitialState } from '../../lib/gacha/gachaTypes';
+import { doSinglePull, featuredFourShare, simulatorPullable } from '../../lib/gacha/gachaEngine';
+import { buildRealBannerConfig } from '../../lib/gacha/realGachaBanners';
+import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
+import { getPullSchedule } from '../../lib/pulls/schedule';
+
+const source: HeadhuntingBanner = {
+  name: 'Pending notice', year: 2027, cn_date: '2027/01/05–2027/01/19', global_date: null,
+  cn_window: { timingSource: 'https://ak.hypergryph.com/news/5192' },
+  linked_event: null, category: 'special', pull_type: 'featured', lineupSource: 'pending',
+  six_stars: [], five_stars: [], four_stars: [], rate_up_six_stars: [],
+  announcedLineup: { six: ['甲'], five: ['乙', '丙'], four: ['丁'], rateUpSix: [] },
+  announcedRates: { six: .5, five: .5, four: .2, focusedAfter: 150 },
+  announcedOperators: [
+    { name: 'Six', cnName: '甲', rarity: 6, class: 'Caster', branch: 'Core', acquisition: 'featured' },
+    { name: 'Five', cnName: '乙', rarity: 5, class: 'Sniper', branch: 'Flinger', acquisition: 'featured' },
+    { name: 'Other', cnName: '丙', rarity: 5, class: 'Specialist', branch: 'Geek', acquisition: 'featured', existing: true },
+    { name: 'Four', cnName: '丁', rarity: 4, class: 'Supporter', branch: 'Bard', acquisition: 'featured' },
+    { name: 'Free', cnName: '戊', rarity: 5, class: 'Caster', branch: 'Core', acquisition: 'event' },
+  ],
+};
+
+test('a complete notice supports an estimated goal and rate-ups without fabricating a client ID', () => {
+  const view = announcedFeaturedBanner(source);
+  assert.deepEqual(getFeaturedOperatorRates(view).map(op => [op.name, op.percent]), [
+    ['Six', 50], ['Five', 25], ['Other', 25], ['Four', 20],
+  ]);
+  assert.equal(getFeaturedOperatorRates({ ...view, lineupSource: 'wiki', announcedLineup: undefined }).at(-1)?.percent, 20);
+  assert.equal(source.lineupSource, 'pending');
+  assert.deepEqual(source.six_stars, []);
+  const [goal] = getPullSchedule([source]);
+  assert.equal(goal.poolId, null);
+  assert.deepEqual(goal.sixStars, ['Six']);
+  assert.ok(goal.datesEstimated);
+  for (const change of [{ globalLineupPending: true }, { announcedRates: undefined },
+    { announcedOperators: source.announcedOperators!.filter(op => op.name !== 'Four') },
+    { announcedOperators: source.announcedOperators!.filter(op => op.name !== 'Five') }]) {
+    const pending = { ...source, ...change };
+    assert.equal(announcedFeaturedBanner(pending), pending);
+  }
+});
+
+test('draws respect the 20% within-rarity boundary and first six-star after 150 misses', t => {
+  const banner = announcedFeaturedBanner(source);
+  const items = [{ name: 'Off', icon: null }];
+  const config = buildRealBannerConfig(banner, { six: items, five: items, four: items, three: [] },
+    [], {}, { Off: '2020/01/01' }, new Set(), { Off: { 'Standard Headhunting': 'Yes' } });
+  assert.ok(simulatorPullable(banner, config));
+  assert.equal(featuredFourShare({ ...config, fourStarShare: undefined }), .5);
+  const rolls = [.25, .19999, .25, .2, .01, .8, .01, .8];
+  t.mock.method(Math, 'random', () => rolls.shift()!);
+  const pull = (misses: number) => doSinglePull(config, { ...createInitialState(), pullsSinceFeatured6Star: misses }).items[0];
+  assert.equal(pull(0).name, 'Four');
+  assert.equal(pull(0).name, 'Off');
+  assert.equal(pull(149).name, 'Off');
+  assert.equal(pull(150).name, 'Six');
+});

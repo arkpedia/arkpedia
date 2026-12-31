@@ -63,15 +63,22 @@ export function getBannerOdds(schedule: UpcomingBanner[]): Record<string, Banner
   const result: Record<string, BannerOdds> = {};
   for (const banner of schedule) {
     const raw = banners.find(b => b.name === banner.name);
-    if (!raw || !banner.poolId || raw.globalLineupPending || raw.lineupSource === 'pending') continue;
-    const verified = LIMITED_RULES[banner.poolId] && resolveLimitedRules(LIMITED_RULES[banner.poolId], nameOf);
+    if (!raw || raw.globalLineupPending || raw.lineupSource === 'pending') continue;
+    // The odds model can be identified by the notice before a client pool exists.
+    // Keep UpcomingBanner.poolId empty until the client actually assigns one.
+    const notice = raw.pull_type === 'featured' && raw.six_stars.length === 1
+      && raw.announcedRates?.focusedAfter === 150 && raw.announcedRates.six === .5 && raw.announcedRates.five === .5
+      ? raw.cn_window?.timingSource : undefined;
+    const id = banner.poolId || notice;
+    if (!id) continue;
+    const verified = LIMITED_RULES[id] && resolveLimitedRules(LIMITED_RULES[id], nameOf);
     if (verified && 'missing' in verified) {
       // Said in the build and content-export logs; the page just shows no odds for it.
       console.warn(`Pull odds: ${banner.name} (${banner.poolId}) is left unverified, because its limited rules name ${verified.missing.join(', ')} and no operator record has that id.`);
     }
     const limited = verified && 'resolved' in verified ? verified.resolved : null;
-    const crossover = CROSSOVER_SOURCES[banner.poolId];
-    const type = limited ? 'limited' : crossover ? 'crossover' : raw.pull_type === 'featured' && banner.ruleType === 'SINGLE' ? 'single' : ORIENTEERING_SOURCES[banner.poolId] ? 'orienteering' : null;
+    const crossover = CROSSOVER_SOURCES[id];
+    const type = limited ? 'limited' : crossover ? 'crossover' : raw.pull_type === 'featured' && (banner.ruleType === 'SINGLE' || notice) ? 'single' : ORIENTEERING_SOURCES[id] ? 'orienteering' : null;
     if (!type || !raw.six_stars.length || !raw.five_stars.length) continue; // unknown special rules need verification
     const run = {
       start: new Date(banner.startAt ?? banner.start + 'T11:00:00Z'),
@@ -94,8 +101,8 @@ export function getBannerOdds(schedule: UpcomingBanner[]): Record<string, Banner
       returning.forEach(name => add(name, 6, .3 * weight(name) / denominator, 'returning', limited.returning200.includes(name) ? 200 : 300));
     }
     result[banner.name] = {
-      id: banner.poolId, type, operators,
-      sources: [limited?.source || crossover || ORIENTEERING_SOURCES[banner.poolId] || 'https://ak.hypergryph.com/news/2023033352'],
+      id, type, operators,
+      sources: [limited?.source || crossover || ORIENTEERING_SOURCES[id] || notice || 'https://ak.hypergryph.com/news/2023033352'],
       ...(limited ? { bonus: limited.bonus, ordinarySix } : {}),
     };
   }

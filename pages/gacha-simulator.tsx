@@ -23,9 +23,10 @@ import { OperatorSeries } from '@/lib/operators/operatorSeries';
 import { KernelAdditionLookup } from '@/lib/operators/kernelAdditionDates';
 import { ReleaseDateLookup, getReleaseDate } from '@/lib/operators/operatorReleaseDates';
 import { getAllOperators } from '@/lib/operators/operators';
+import AnnouncedOperatorPreview from '@/components/operators/AnnouncedOperatorPreview';
 import OperatorPreviewModal, { type OperatorPreviewItem as PreviewItem } from '@/components/operators/OperatorPreviewModal';
 import { createInitialState, GachaState, BannerConfig, PulledItem, GachaItem } from '@/lib/gacha/gachaTypes';
-import { doPulls, sixStarWeightedPool, fiveStarWeightedPool, simulatorPullable, BASE_RATES, ratesAtPull } from '@/lib/gacha/gachaEngine';
+import { doPulls, featuredFourShare, sixStarWeightedPool, fiveStarWeightedPool, simulatorPullable, BASE_RATES, ratesAtPull } from '@/lib/gacha/gachaEngine';
 import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtualRows';
 import StyledSelect from '@/components/ui/StyledSelect';
 import PageHeader from '@/components/ui/PageHeader';
@@ -167,7 +168,7 @@ function PullHistory({ history, onSelect }: { history: PulledItem[]; onSelect: (
   );
 }
 
-function FeaturedChip({ item, rarity, percent, tags, count, onSelect }: { item: GachaItem; rarity: 6 | 5; percent?: number; tags?: ('rateUp' | 'limited')[]; count?: number; onSelect: (item: PreviewItem) => void }) {
+function FeaturedChip({ item, rarity, percent, tags, count, onSelect }: { item: GachaItem; rarity: 6 | 5 | 4; percent?: number; tags?: ('rateUp' | 'limited')[]; count?: number; onSelect: (item: PreviewItem) => void }) {
   const officialNames = useOfficialRecordNames();
   const say = useSiteText(GACHA_TEXT);
   return (
@@ -207,12 +208,13 @@ function BannerDetails({ banner, regional, dateLabel, onClose, onSelect, preview
   // dropped (allocate), and it must not take the whole page down with it.
   const sixOdds = new Map(sixStarWeightedPool(banner).flatMap(({ item, weight }) => (item?.name ? [[item.name, weight] as const] : [])));
   const fiveOdds = new Map(fiveStarWeightedPool(banner).flatMap(({ item, weight }) => (item?.name ? [[item.name, weight] as const] : [])));
+  const fourOdds = new Map(banner.fourStarFeatured?.map((op, _, featured) => [op.name, featuredFourShare(banner) / featured.length]));
   const openOperator = (item: GachaItem, rarity: 6 | 5 | 4 | 3) => onSelect({ ...item, rarity, isFeatured: false });
   /* `id` keys the section; `title` is what it says. */
   const featuredGroups: { id: string; title: string; rarity: 6 | 5 | 4; items: GachaItem[]; odds?: Map<string, number>; note?: string }[] = [
     { id: 'six', title: banner.type === 'celebration' ? say('details.availableSix') : say('details.rateUpSix'), rarity: 6, items: banner.sixStarFeatured, odds: sixOdds },
     { id: 'five', title: say('details.rateUpFive'), rarity: 5, items: banner.fiveStarFeatured, odds: fiveOdds, note: banner.type === 'crossover' ? say('details.crossoverNote') : undefined },
-    { id: 'four', title: say('details.rateUpFour'), rarity: 4, items: banner.fourStarFeatured ?? [] },
+    { id: 'four', title: say('details.rateUpFour'), rarity: 4, items: banner.fourStarFeatured ?? [], odds: fourOdds },
     { id: 'returning', title: say('details.returningSix'), rarity: 6, items: banner.rateUpSixStars ?? [], odds: sixOdds, note: say('details.returningNote') },
   ];
   const remainingGroups: { rarity: 6 | 5 | 4 | 3; items: GachaItem[] }[] = [
@@ -275,7 +277,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   // on every server (lib/i18n/officialMaterial.ts): never a Standard, Kernel or Joint Operation
   // pool. The keys and links stay canonical when the server changes.
   const official = useOfficialMaterial();
-  const shownBannerName = (name: string) => official.banner(name)?.name ?? bannerDisplayName(name);
+  const shownBannerName = (b: HeadhuntingBanner) => official.banner(b.name)?.name ?? b.announcedBannerName ?? bannerDisplayName(b.name);
   const banners = useMemo(() => regionalBanners(globalBanners, schedule, server)
     .map(banner => simulatorLineup(banner, howToObtainLookup)), [globalBanners, schedule, server, howToObtainLookup]);
   const inputs = useMemo(() => serverPoolInputs(banners, server, schedule, releaseLookup, howToObtainLookup, operatorSeriesMap),
@@ -323,8 +325,8 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const selectedFallback = selectedBanner && !selectedArt && preview(selectedBanner);
   const bannerArtworkView = !selectedBanner ? null : selectedArt ? (
     <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noreferrer"
-      aria-label={say('banners.openArt', { banner: shownBannerName(selectedBanner.name) })}>
-      <Image src={selectedArt} alt={shownBannerName(selectedBanner.name)} width={1600} height={900}
+      aria-label={say('banners.openArt', { banner: shownBannerName(selectedBanner) })}>
+      <Image src={selectedArt} alt={shownBannerName(selectedBanner)} width={1600} height={900}
         className="gacha-banner-main-image" priority />
     </a>
   ) : selectedFallback ? (
@@ -358,6 +360,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const [previewedPull, setPreviewedPull] = useState<PreviewItem | null>(null);
   /* One function for the dialog's life: its effect re-subscribes on a new onClose, and the page
      re-renders every minute (the clock), which moved focus to Close while a pull was open. */
+  const announcedPreview = selectedBanner?.announcedOperators?.find(op => !op.existing && op.name === previewedPull?.name);
   const closePreview = useCallback(() => setPreviewedPull(null), []);
 
   const [orienteeringSelected, setOrienteeringSelected] = useState<GachaItem[]>([]);
@@ -647,14 +650,14 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       className={`gacha-banner-sidebar-item${b.name === selectedBanner?.name ? ' active' : ''}`}
                       onClick={() => changeBanner(b.name)}
                       aria-pressed={b.name === selectedBanner?.name}
-                      title={shownBannerName(b.name)}
+                      title={shownBannerName(b)}
                     >
                       {art
                         ? <Image src={art} alt="" fill sizes="260px" className="gacha-banner-sidebar-bg" />
                         : fallback && <BannerArtworkThumbnail operators={fallback} />}
                       {isCurrentlyActive && <span className="badge-live gacha-banner-sidebar-live-badge">{say('banners.live')}</span>}
                       <span className="gacha-banner-sidebar-text">
-                        <span className="gacha-banner-sidebar-name">{featuredNames(b).join(' / ') || shownBannerName(b.name)}</span>
+                        <span className="gacha-banner-sidebar-name">{featuredNames(b).join(' / ') || shownBannerName(b)}</span>
                         <span className="gacha-banner-sidebar-date">{bannerDateLabel(say, b)}</span>
                       </span>
                     </button>
@@ -668,7 +671,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
           <div className="gacha-main-col">
             {selectedBanner && getMechanicType(selectedBanner) === 'unsupported' ? (
               <section className="op-section">
-                <h2 lang={official.banner(selectedBanner.name)?.name ? official.lang : undefined}>{shownBannerName(selectedBanner.name)}</h2>
+                <h2 lang={official.banner(selectedBanner.name)?.name ? official.lang : undefined}>{shownBannerName(selectedBanner)}</h2>
                 {bannerArtworkView}
                 <p className="hint">
                   {say('banners.unclassified')}
@@ -1048,6 +1051,10 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                           />
                         );
                       })}
+                      {banner.fourStarFeatured?.map((item, _, featured) => (
+                        <FeaturedChip key={item.name} item={item} rarity={4} onSelect={setPreviewedPull}
+                          percent={100 * featuredFourShare(banner) / featured.length} count={state.obtainedCounts[item.name]} />
+                      ))}
                     </div>}
                     {(banner.rateUpSixStars || []).length > 0 && <>
                       <h3 style={{ marginTop: 16, marginBottom: 4 }}>{say('roster.returning')}</h3>
@@ -1122,7 +1129,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
       </main>
 
       {showDetails && banner && <BannerDetails banner={banner} regional={server !== 'en'} dateLabel={bannerDateLabel(say, selectedBanner)} onClose={() => setShowDetails(false)} onSelect={setPreviewedPull} previewOpen={!!previewedPull} />}
-      {previewedPull && <OperatorPreviewModal key={previewedPull.name} item={previewedPull} onClose={closePreview} />}
+      {announcedPreview ? <AnnouncedOperatorPreview operator={announcedPreview} onClose={closePreview} /> : previewedPull && <OperatorPreviewModal key={previewedPull.name} item={previewedPull} onClose={closePreview} />}
 
       {showSparkStore && banner && (
         <ModalDialog className="gacha-spark-store-modal" ariaLabel={say('spark.title')} onClose={() => setShowSparkStore(false)}>
@@ -1309,6 +1316,9 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/gacha",
     ...(b.cn_window ? { cn_window: b.cn_window } : {}),
     banner_image: b.banner_image ?? null,
     ...(b.lineupSource ? { lineupSource: b.lineupSource } : {}),
+    ...(b.announcedBannerName && { announcedBannerName: b.announcedBannerName }),
+    ...(b.announcedOperators && { announcedOperators: b.announcedOperators.filter(op => op.acquisition === 'featured') }),
+    ...(b.announcedRates && { announcedRates: b.announcedRates }),
     ...(b.announcedLineup ? { announcedLineup: b.announcedLineup } : {}),
     six_stars: b.six_stars ?? [],
     rate_up_six_stars: b.rate_up_six_stars ?? [],

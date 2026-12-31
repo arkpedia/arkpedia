@@ -341,6 +341,8 @@ export { WISH_MIN_ORUNDUM } from './wishingWall';
 export const EVENT_SHOP_PERMITS = 3;
 
 export interface UpcomingBanner {
+  announcedEventName?: string;
+  announcedBannerName?: string;
   packTickets?: { start: number; pulls: number }[];
   server?: GameServer;
   name: string;

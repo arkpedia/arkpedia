@@ -8,7 +8,7 @@ import type { BannerOdds } from './probability';
 import { bundledSimulatorCatalogue, projectedObtainFlags } from '@/lib/gacha/catalogueServer';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { serverPoolInputs, simulatorBannerConfig, getMechanicType } from '@/lib/gacha/realGachaBanners';
-import { sixStarWeightedPool, fiveStarWeightedPool, BASE_RATES } from '@/lib/gacha/gachaEngine';
+import { featuredFourShare, sixStarWeightedPool, fiveStarWeightedPool, BASE_RATES } from '@/lib/gacha/gachaEngine';
 import type { CertificatePool } from './rosterCertificates';
 import type { UpcomingBanner } from './pulls';
 
@@ -62,7 +62,7 @@ export function plannerPools(catalogue: Catalogue, schedule: UpcomingBanner[], o
       if (operators.length && probability > 0) groups.push({ rarity, probability, names: operators.map(op => op.name) });
     };
     group(3, BASE_RATES.three, config.threeStarPool);
-    const fourShare = config.fourStarFeatured?.length ? config.type === 'trio' ? .45 : .5 : 0;
+    const fourShare = featuredFourShare(config);
     group(4, BASE_RATES.four * fourShare, config.fourStarFeatured ?? []);
     group(4, BASE_RATES.four * (1 - fourShare), config.fourStarPool);
     for (const rarity of [5, 6] as const) {

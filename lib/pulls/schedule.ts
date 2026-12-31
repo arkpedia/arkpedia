@@ -1,3 +1,4 @@
+import { announcedFeaturedBanner } from '@/lib/gacha/announcedBanner';
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import eventRewards from '@/data/pull-event-rewards.json';
 import clearMedals from '@/data/rerun-clear-medals.json';
@@ -24,7 +25,7 @@ export const pullBannerKey = (name: string) => name.normalize('NFKC').toLowerCas
 type CurrentPullBanner = { pull_type?: string; globalPoolId?: string; globalLineupPending?: boolean; name: string; aliases?: string[]; global_date: string | null; global_date_estimated?: boolean;
   cn_date?: string | null; globalScheduleStatus?: 'announced' | 'datamined';
   global_window?: { startAt?: string; endAt?: string; timingSource?: string | null }; category?: string; six_stars?: string[]; rate_up_six_stars?: string[];
-  banner_image?: string | null; linked_event?: string | null; cnPoolId?: string;
+  announcedEventName?: string; announcedBannerName?: string; banner_image?: string | null; linked_event?: string | null; cnPoolId?: string;
 };
 export function resolvePullSchedule(rewards: readonly UpcomingBanner[], current: readonly CurrentPullBanner[]): UpcomingBanner[] {
   const byName = new Map(rewards.flatMap(b => [b.name, ...(b.aliases ?? [])].map(name => [pullBannerKey(name), b] as const)));
@@ -51,6 +52,8 @@ export function resolvePullSchedule(rewards: readonly UpcomingBanner[], current:
       ...(waitsForGlobal(latest) ? { globalLineupPending: true, ruleType: null, freeDaily: 0, freeTicket: 0, freePulls: 0 } : {}),
       alsoRatedUp: (latest.rate_up_six_stars ?? banner?.alsoRatedUp ?? []).filter(name => !featured.includes(name)),
       image: latest.banner_image === undefined ? banner?.image ?? null : latest.banner_image,
+      ...(latest.announcedBannerName && { announcedBannerName: latest.announcedBannerName }),
+      ...(latest.announcedEventName && { announcedEventName: latest.announcedEventName }),
       event: latest.linked_event === undefined ? banner?.event ?? null : latest.linked_event,
       poolId: waitsForGlobal(latest) ? null : latest.cnPoolId ?? banner?.poolId ?? null,
       datesEstimated: !latest.global_window?.timingSource || latest.global_date_estimated === true,
@@ -62,7 +65,7 @@ export function resolvePullSchedule(rewards: readonly UpcomingBanner[], current:
 export function getPullSchedule(banners = getAllHeadhuntingBanners()): UpcomingBanner[] {
   const estimated = new Map(getEventCalendar().filter(event => event.isPredicted).map(event => [pullBannerKey(event.name), event.releaseTiming ?? 'estimated'] as const));
   // Use the simulator's event forecasts and CN fallback for every new banner.
-  const current = resolveGachaSimulatorBanners(banners);
+  const current = resolveGachaSimulatorBanners(banners.map(announcedFeaturedBanner));
   return resolvePullSchedule(ALL_BANNERS, current).map(banner => {
     const eventEstimate = banner.event ? estimated.get(pullBannerKey(banner.event)) : undefined;
     return { ...banner, image: pullArtworkUrl(banner.image), datesEstimated: banner.datesEstimated || !!eventEstimate,
