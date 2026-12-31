@@ -1,28 +1,34 @@
 .albums {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
   gap: 8px;
-  margin-bottom: 16px;
 }
 .albums .album {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 145px;
+  gap: 12px;
   min-width: 0;
-  max-width: 250px;
   padding: 6px 10px 6px 6px;
+  text-decoration: none;
 }
 .cover {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 72px;
+  height: 72px;
   border-radius: var(--radius);
 }
 .caption {
   display: grid;
   min-width: 0;
-  font-size: 13px;
+  gap: 4px;
+  font-size: 15px;
   line-height: 1.4;
+  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .cover {
+    width: 56px;
+    height: 56px;
+  }
 }

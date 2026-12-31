@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import AlbumCover from '@/components/music/AlbumCover';
 import type { EventAlbum } from '@/lib/events/eventAlbums';
@@ -13,11 +14,14 @@ export default function EventAlbums({ albums }: { albums: EventAlbum[] }) {
     {albums.map(({ id, cover, title, operator }) => {
       const shown = operator && names.operator(operator);
       return <Link key={id} href={`/music/discover?facet=${encodeURIComponent('album:' + id)}`} prefetch={false}
-        className={`pick-card ${styles.album}`} title={title}>
-        <AlbumCover coverPath={cover} size={44} className={styles.cover} />
+        className={`pick-card pick-card-picture ${styles.album}`}>
+        <AlbumCover coverPath={cover} size={72} className={styles.cover} />
         <span className={styles.caption}>
-          <span className="hint">{text(operator ? 'page.operatorEp' : 'page.eventOst')}</span>
-          <strong lang={shown ? names.lang : undefined}>{shown || operator || title}</strong>
+          <strong>{title.split(/(?<=[.\]])/).map((part, index) =>
+            <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</strong>
+          <span className="hint">{operator
+            ? <>{text('page.operatorEp')} · <span lang={shown ? names.lang : undefined}>{shown || operator}</span></>
+            : text('page.eventOst')}</span>
         </span>
       </Link>;
     })}

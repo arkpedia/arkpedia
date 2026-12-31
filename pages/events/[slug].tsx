@@ -404,6 +404,7 @@ export default function EventDetailPage({
     medals: !!medals,
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
+    music: albums.length > 0,
     packs: hasPacks,
     news: regionalNews === undefined || (hydrated ? hasEventNews(server, articles, news, board) : !!regionalNews),
     pvs: videos.length > 0,
@@ -526,14 +527,20 @@ export default function EventDetailPage({
     const onDone = () => clearJumpLock();
     const completed = () => {
       clearJumpLock();
+      // The banner or furniture can finish loading during the long jump past Skins.
+      // Correct that shift only on a completed jump, never after the reader interrupts it.
+      if (next === 'music' && behavior === 'smooth') {
+        const landed = targetTop();
+        if (Math.abs(landed - top) > 1) window.scrollTo({ top: landed, behavior: 'instant' });
+      }
       if (behavior === 'smooth') markSectionLanded(next);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
     // The animation preference, banner and localized names can change the height above
-    // Furniture and Stages on first load. Keep the heading clear of the sticky bar.
-    const settle = (next === 'stages' || next === 'furniture') && behavior === 'auto'
+    // Furniture, Music and Materials on first load. Keep the heading clear of the sticky bar.
+    const settle = (next === 'stages' || next === 'music' || next === 'furniture') && behavior === 'auto'
       ? new ResizeObserver(() => window.scrollTo({ top: targetTop(), behavior: 'instant' }))
       : null;
     if (settle && contentRef.current) {
@@ -585,7 +592,7 @@ export default function EventDetailPage({
     setLink(eventLink('rewards', next, rewardTabs));
   }
 
-  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #packs, #news, #pvs)
+  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #music, #packs, #news, #pvs)
      select any reward sub-tab and jump smoothly to the target section. */
   useEffect(() => {
     const sectionKeys = sections.map((s) => s.key);
@@ -1007,7 +1014,6 @@ export default function EventDetailPage({
               </div>
             </>
           )}
-          {albums.length > 0 && <EventAlbums albums={albums} />}
           {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>{text('page.empty')}</p>}
 
           {availableSections.overview && mode && (
@@ -1248,6 +1254,15 @@ export default function EventDetailPage({
                   );
                 })()}
                 </div>
+              </div>
+            </section>
+          )}
+
+          {availableSections.music && (
+            <section id="event-section-panel-music" data-event-section="music" className="op-section">
+              <div className="panel event-section-card artwork-glass">
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.music')}</h3></div>
+                <EventAlbums albums={albums} />
               </div>
             </section>
           )}
