@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { EventAlbum } from '../../lib/events/eventAlbums';
+import { fixturePageProps } from './census-routes';
 import { stubMonsterSiren } from './monster-siren-stub';
 import { stubYouTube, youtube } from './youtube-stub';
 
@@ -10,6 +12,27 @@ const ep = (page: Page) => panel(page).getByRole('button', { name: /Тысячу
 const ost = (page: Page) => panel(page).getByRole('button', { name: /Choose a track from 时间啊/ });
 const picker = (page: Page) => page.getByRole('dialog', { name: /时间啊/ });
 
+// The browser pin includes track 953934 but predates its Тоска credit. Add
+// only that published association on first load, reload and client navigation.
+// The soundtrack, track catalogue and playback paths remain the site's own.
+async function fixtureEventEp(page: Page) {
+  const pathname = path.split('#')[0];
+  const credit = ({ albums }: { albums: EventAlbum[] }) => {
+    if (!albums.some(album => album.id === '1005')) albums.push({
+      id: '1005', title: 'Тысячу лет спустя', operator: 'Тоска',
+      cover: '/album-covers/Тысячу_лет_спустя_cover.webp', trackIds: ['msr:953934'],
+    });
+  };
+  await fixturePageProps(page, pathname, credit);
+  await page.route(url => url.pathname.startsWith('/_next/data/')
+    && decodeURIComponent(url.pathname).endsWith(decodeURIComponent(pathname) + '.json'), async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    credit(data.pageProps);
+    await route.fulfill({ response, json: data });
+  });
+}
+
 async function setup(page: Page, eventMusic: boolean, mediaConsent = true) {
   // Any media outside our silent local fixtures must fail closed.
   await page.route('**/*', route => route.request().resourceType() === 'media'
@@ -17,6 +40,7 @@ async function setup(page: Page, eventMusic: boolean, mediaConsent = true) {
     ? route.abort() : route.fallback());
   await stubYouTube(page, 'allow', { mediaConsent });
   const siren = await stubMonsterSiren(page);
+  await fixtureEventEp(page);
   await page.addInitScript(({ eventMusic, mediaConsent }) => {
     localStorage.setItem('arkpedia:settings', JSON.stringify({ version: 1, values: { eventMusic } }));
     if (!mediaConsent) localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
