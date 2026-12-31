@@ -1,28 +1,107 @@
 .albums {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 266px), 1fr));
   gap: 8px;
-  margin-bottom: 16px;
 }
 .albums .album {
   display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.albums .album[data-active] {
+  border-color: var(--teal);
+}
+.listen {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 10px;
-  flex: 1 1 145px;
   min-width: 0;
-  max-width: 250px;
-  padding: 6px 10px 6px 6px;
+  padding: 6px;
+  text-align: left;
+}
+.art {
+  position: relative;
+  flex: none;
 }
 .cover {
-  flex: none;
-  width: 44px;
-  height: 44px;
+  display: block;
+  width: 64px;
+  height: 64px;
   border-radius: var(--radius);
+}
+.badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
 }
 .caption {
   display: grid;
   min-width: 0;
-  font-size: 13px;
-  line-height: 1.4;
+  gap: 3px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.status {
+  font-size: 12px;
+  color: var(--teal);
+}
+.open {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  flex: none;
+  color: var(--text-dim);
+}
+.open:hover, .listen:hover .badge {
+  color: var(--teal);
+}
+.picker {
+  width: min(440px, 94vw);
+}
+.tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(calc(10 * var(--control-h)), 56dvh);
+  overflow: auto;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.tracks button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2ch 1fr auto;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 6px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tracks button:hover, .tracks button[aria-current] {
+  background: var(--teal-dim);
+  color: var(--teal);
+}
+@media (max-width: 600px) {
+  .cover {
+    width: 56px;
+    height: 56px;
+  }
 }

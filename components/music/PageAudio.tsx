@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { usePrivacyChoice } from '@/lib/privacy/preferences';
+import { getSetting } from '@/lib/settings/siteSettings';
 import { useSiteSetting } from '@/lib/settings/useSiteSetting';
 import { loadYouTubeApi, useMusicPlayer, type YTPlayer } from '@/lib/music/musicPlayerContext';
 import { loadMusicCatalogue, MUSIC_CATALOGUE_PATH, type MusicCatalogueSong } from '@/lib/music/musicCatalogue';
@@ -18,17 +19,33 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 type Status = 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
 /** A separate page-owned engine: never borrows the main player's queue, song or clock. */
 type AudioPreference = 'eventMusic';
-export default function PageAudio({ musicId, pageKey, preference, entranceFolder, suspended = false }: { musicId: string | null; pageKey: string; preference: AudioPreference; entranceFolder?: string; suspended?: boolean }) {
-  // Each page owns its engine; the enabled setting persists across navigation.
-  return <PageAudioSession key={`${pageKey}:${musicId}`} musicId={musicId} preference={preference} entranceFolder={entranceFolder} suspended={suspended} />;
+type PageAudioProps = {
+  musicId: string | null;
+  selection?: MusicCatalogueSong | null;
+  preference: AudioPreference;
+  entranceFolder?: string;
+  suspended?: boolean;
+};
+
+export default function PageAudio({ pageKey, ...props }: PageAudioProps & { pageKey: string }) {
+  const { releaseEventAudio } = useMusicPlayer();
+  const manual = !!props.selection;
+  useEffect(() => () => {
+    // Returning to a silent event (including a different event on the same route)
+    // releases a manual handoff without changing the saved autoplay setting.
+    if (manual && !getSetting('eventMusic')) releaseEventAudio();
+  }, [pageKey, manual, releaseEventAudio]);
+  const musicId = props.selection?.id ?? props.musicId;
+  return <PageAudioSession key={`${pageKey}:${musicId}`} {...props} musicId={musicId} />;
 }
-function PageAudioSession({ musicId, preference, entranceFolder, suspended }: { musicId: string | null; preference: AudioPreference; entranceFolder?: string; suspended: boolean }) {
-  const enabled = useSiteSetting(preference), consent = usePrivacyChoice('externalMedia');
-  const { isPlaying, starting, buffering, volume, excludeCopyrighted, streamSafe, games, dataSaver } = useMusicPlayer();
+function PageAudioSession({ musicId, selection, preference, entranceFolder, suspended = false }: PageAudioProps) {
+  const enabled = useSiteSetting(preference) || !!selection, consent = usePrivacyChoice('externalMedia');
+  const { isPlaying, starting, buffering, volume, excludeCopyrighted, streamSafe, games, dataSaver, pauseForEvent } = useMusicPlayer();
+  const [paused, setPaused] = useState(false);
   const [song, setSong] = useState<MusicCatalogueSong | null>(null), [status, setStatus] = useState<Status>('loading');
   const officialCid = song?.cid && (!song.videoId || !dataSaver) ? song.cid : undefined;
   const { hold: entranceHold, lobbyCid } = useEventEntranceAudio(entranceFolder, officialCid);
-  const mainBusy = isPlaying || starting || buffering || entranceHold || suspended;
+  const mainBusy = isPlaying || starting || buffering || entranceHold || suspended || paused;
   const owner = useRef({});
   const busy = useRef(mainBusy), engine = useRef<PlaybackEngine | null>(null);
   const activeLobbyCid = useRef(lobbyCid);
@@ -56,7 +73,8 @@ function PageAudioSession({ musicId, preference, entranceFolder, suspended }: { 
     window.addEventListener(MAIN_AUDIO_START, suspend);
     const onPageHide = () => { engine.current?.pauseVideo(); };
     window.addEventListener('pagehide', onPageHide);
-    void loadMusicCatalogue(catalogueUrl, abort.signal).then(async songs => {
+    const catalogue = selection ? Promise.resolve([selection]) : loadMusicCatalogue(catalogueUrl, abort.signal);
+    void catalogue.then(async songs => {
       const track = songs.find(item => (item.id === musicId || item.cid === musicId) && songAllowed({ excludeCopyrighted, games, streamSafe }, item));
       if (disposed || !track) return;
       setSong(track);
@@ -125,7 +143,7 @@ function PageAudioSession({ musicId, preference, entranceFolder, suspended }: { 
       window.removeEventListener(MAIN_AUDIO_START, suspend); window.removeEventListener('pagehide', onPageHide);
       container?.replaceChildren();
     };
-  }, [enabled, consent, musicId, catalogueUrl, excludeCopyrighted, streamSafe, games, dataSaver]);
+  }, [enabled, consent, musicId, selection, catalogueUrl, excludeCopyrighted, streamSafe, games, dataSaver]);
   useEffect(() => {
     busy.current = mainBusy;
     if (mainBusy) engine.current?.pauseVideo();
@@ -134,13 +152,18 @@ function PageAudioSession({ musicId, preference, entranceFolder, suspended }: { 
   useEffect(() => { engine.current?.setVolume(Math.min(volume, 15)); }, [volume]);
   useEffect(() => {
     const identity = owner.current;
-    if (enabled && consent && song) publishPagePlayback({ owner: identity,
+    if (enabled && consent && song) publishPagePlayback({ owner: identity, id: song.id,
       title: songTitle(song.title, song.altTitle), status: mainBusy ? 'paused' : status,
       needsPlay: !mainBusy && (status === 'blocked' || status === 'error'),
-      play: () => attempt.current(),
+      play: () => {
+        pauseForEvent(true);
+        setPaused(false);
+        if (!mainBusy) attempt.current();
+      },
+      pause: () => setPaused(true),
     });
     return () => clearPagePlayback(identity);
-  }, [enabled, consent, song, status, mainBusy]);
+  }, [enabled, consent, song, status, mainBusy, pauseForEvent]);
   if (!enabled || !consent || !musicId) return null;
   return <div className="music-hidden-frame" data-page-audio={status} ref={host} aria-hidden="true" />;
 }

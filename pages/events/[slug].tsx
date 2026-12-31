@@ -9,6 +9,7 @@ import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
 import EventIntroActions from '@/components/events/EventIntroActions';
 import PageAudio from '@/components/music/PageAudio';
+import type { MusicCatalogueSong } from '@/lib/music/musicCatalogue';
 import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import { eventMusic, type PageMusicTable } from '@/lib/music/pageMusic';
 import PageMeta from '@/components/layout/PageMeta';
@@ -375,6 +376,12 @@ export default function EventDetailPage({
   const lobby = eventMusic(name, pageMusic);
   const [pickedMusic, setPickedMusic] = useState<{ event: string; cid: string } | null>(null);
   const chosenCid = pickedMusic?.event === name && lobby?.choices?.some(choice => choice.cid === pickedMusic.cid) ? pickedMusic.cid : null;
+  const [pickedTrack, setPickedTrack] = useState<{ event: string; song: MusicCatalogueSong } | null>(null);
+  const eventTrack = pickedTrack?.event === name ? pickedTrack.song : null;
+  const eventMusicEnabled = useSiteSetting('eventMusic');
+  useEffect(() => {
+    setPickedTrack(previous => previous?.event === name && eventMusicEnabled ? previous : null);
+  }, [name, eventMusicEnabled]);
   const musicId = entrance?.musicCid ?? chosenCid ?? lobby?.videoId ?? lobby?.cid ?? null;
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
@@ -412,6 +419,7 @@ export default function EventDetailPage({
     medals: !!medals,
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
+    music: albums.length > 0,
     packs: hasPacks,
     news: regionalNews === undefined || (hydrated ? hasEventNews(server, articles, news, board) : !!regionalNews),
     pvs: videos.length > 0,
@@ -507,7 +515,8 @@ export default function EventDetailPage({
     jumpCleanupRef.current?.();
     jumpCleanupRef.current = null;
     jumpTargetRef.current = next;
-    if (isSectionAfterSkins(next)) skinsLoadPausedRef.current = true;
+    const afterSkins = isSectionAfterSkins(next);
+    if (afterSkins) skinsLoadPausedRef.current = true;
     setJumpTarget(next);
     setActiveSection(next);
 
@@ -534,14 +543,20 @@ export default function EventDetailPage({
     const onDone = () => clearJumpLock();
     const completed = () => {
       clearJumpLock();
+      // The banner or furniture can finish loading during the long jump past Skins.
+      // Correct that shift only on a completed jump, never after the reader interrupts it.
+      if (afterSkins && behavior === 'smooth') {
+        const landed = targetTop();
+        if (Math.abs(landed - top) > 1) window.scrollTo({ top: landed, behavior: 'instant' });
+      }
       if (behavior === 'smooth') markSectionLanded(next);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
     // The animation preference, banner and localized names can change the height above
-    // Furniture and Stages on first load. Keep the heading clear of the sticky bar.
-    const settle = (next === 'stages' || next === 'furniture') && behavior === 'auto'
+    // Furniture, Materials and the sections below Skins. Keep headings clear of the sticky bar.
+    const settle = (next === 'stages' || next === 'furniture' || afterSkins) && behavior === 'auto'
       ? new ResizeObserver(() => window.scrollTo({ top: targetTop(), behavior: 'instant' }))
       : null;
     if (settle && contentRef.current) {
@@ -593,7 +608,7 @@ export default function EventDetailPage({
     setLink(eventLink('rewards', next, rewardTabs));
   }
 
-  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #packs, #news, #pvs)
+  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #music, #packs, #news, #pvs)
      select any reward sub-tab and jump smoothly to the target section. */
   useEffect(() => {
     const sectionKeys = sections.map((s) => s.key);
@@ -967,7 +982,7 @@ export default function EventDetailPage({
 
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={musicId} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
+      <PageAudio selection={eventTrack} musicId={musicId} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
       <PageMeta title={announcedEventName ?? name} description={metaDescription} path={metaPath} image={metaImage}
         jsonLd={eventJsonLd({ name, description: metaDescription, path: metaPath, image: metaPicture })} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
@@ -1010,14 +1025,14 @@ export default function EventDetailPage({
                   )}
                   {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : <div className="event-media-actions">
                     <EventIntroActions name={name} server={server} entrance={entrance} choices={lobby?.choices}
-                      musicId={musicId} onMusic={cid => setPickedMusic({ event: name, cid })} />
+                      musicId={eventTrack?.cid ?? musicId} onReplay={() => setPickedTrack(null)}
+                      onMusic={cid => { setPickedTrack(null); setPickedMusic({ event: name, cid }); }} />
                     {launchAction}
                   </div>}
                 </div>
               </div>
             </>
           )}
-          {albums.length > 0 && <EventAlbums albums={albums} />}
           {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>{text('page.empty')}</p>}
 
           {availableSections.overview && mode && (
@@ -1263,6 +1278,15 @@ export default function EventDetailPage({
                   );
                 })()}
                 </div>
+              </div>
+            </section>
+          )}
+
+          {availableSections.music && (
+            <section id="event-section-panel-music" data-event-section="music" className="op-section">
+              <div className="panel event-section-card artwork-glass">
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.music')}</h3></div>
+                <EventAlbums key={name} albums={albums} onSelect={song => setPickedTrack({ event: name, song })} />
               </div>
             </section>
           )}
@@ -1777,7 +1801,8 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       : undefined);
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
       ...withIcons,
-      albums: withIcons.albums ?? await eventAlbums(withIcons.name),
+      albums: withIcons.albums?.every(album => album.trackIds)
+        ? withIcons.albums : await eventAlbums(withIcons.name),
       medals: withIcons.medals === undefined ? await eventMedals(withIcons.name) : withIcons.medals,
       farming: await (await import('@/lib/farming/eventStageDrops')).eventFarmingWindow(
         props.name, (props as { __contentRelease?: { release: string } }).__contentRelease?.release,

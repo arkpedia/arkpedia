@@ -12,7 +12,7 @@ import { NO_EXTRAS, type EventExtras } from '../../lib/events/tableRewards';
  * catches, and Next swapped the page for "Application error". And an event whose rewards were
  * only packs, an announcement or a furniture set opened on an All tab that said "Nothing here."
  */
-const sections = ['banner', 'rewards', 'skins', 'furniture', 'packs'] as const;
+const sections = ['banner', 'furniture', 'stages', 'rewards', 'skins', 'music', 'packs'] as const;
 const extras = (over: Partial<EventExtras>): EventExtras => ({ ...NO_EXTRAS, ...over });
 const notice = { title: 'Login gifts', source: 'https://example.invalid/post', lines: ['10 Headhunting Permits'] };
 const pack = { title: 'Packs', source: 'https://example.invalid/post', packs: [{ name: 'Starter Pack', start: '2026-09-16T15:00:00.000Z', end: null, contents: [] }] };
@@ -35,6 +35,8 @@ test('a hash the page did not write never throws, and names nothing it does not 
   assert.equal(readEventLink('#100%', sections, full), null);
   assert.equal(readEventLink('#', sections, full), null);
   assert.equal(readEventLink('#banner', ['rewards'], full), null, 'a section this event does not have');
+  assert.deepEqual(readEventLink('#music', sections, full), { section: 'music', rewardTab: undefined });
+  assert.deepEqual(readEventLink('#stages', sections, full), { section: 'stages', rewardTab: undefined });
   assert.deepEqual(readEventLink('#skins', sections, full), { section: 'skins', rewardTab: undefined });
 });
 

@@ -238,7 +238,8 @@ interface MusicPlayerContextValue {
   togglePlay: () => void;
   pausePlayback: () => void;
   /** Reserve event audio without changing the personal queue or playback position. */
-  pauseForEvent: () => void;
+  pauseForEvent: (explicit?: boolean) => void;
+  releaseEventAudio: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
   toggleShuffle: () => void;
@@ -2146,10 +2147,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (cancelEventResume) eventAudioResume.current = null;
   }
 
-  function pauseForEvent() {
-    if (eventAudioActive.current || !getSetting('eventMusic') || !readPrivacy().externalMedia) return;
-    eventAudioActive.current = true;
+  function pauseForEvent(explicit = false) {
+    if (!readPrivacy().externalMedia || (!explicit && !getSetting('eventMusic'))) return;
     const requested = isPlayingRef.current || bufferingRef.current || pendingPlayRef.current || starting;
+    // A listener can restart their queue mid-event, then choose another event track.
+    // Switching between event tracks must keep the original resume position.
+    if (eventAudioActive.current && !(explicit && requested)) return;
+    eventAudioActive.current = true;
     const id = pendingVideoIdRef.current || videoIdRef.current;
     const primed = document.querySelector<HTMLAudioElement>('audio[data-music-audio]');
     eventAudioResume.current = requested && id ? { id,
@@ -2174,7 +2178,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // The actions keep their identity across renders (lib/ui/useLatestActions.ts), so the value
   // below changes only with the state it carries.
   const actions = useLatestActions({
-    setAutoplay, dismissNotice, setGames, setDataSaver, initializePlayer, pauseForEvent,
+    setAutoplay, dismissNotice, setGames, setDataSaver, initializePlayer, pauseForEvent, releaseEventAudio,
     toggleShuffle, cycleRepeat, toggleFavorite, toggleNoAutoplay: toggleSongNoAutoplay,
     reorderQueue, reorderShuffleOrder, moveQueueItemToTop, removeFromQueue, queueSong, clearQueue,
     undoClearQueue, setExcludeCopyrighted,

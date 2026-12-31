@@ -6,6 +6,8 @@ export interface EventAlbum {
   title: string;
   cover: string | null;
   operator?: string;
+  /** In album order. Older content releases contain links only. */
+  trackIds?: string[];
 }
 
 export type EventAlbumIndex = Record<string, EventAlbum[]>;

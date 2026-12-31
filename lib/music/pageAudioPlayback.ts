@@ -4,10 +4,12 @@ import { useSyncExternalStore } from 'react';
 // personal queue. The on/off preference stays in siteSettings.
 type PagePlayback = {
   owner: object;
+  id: string;
   title: string;
   status: 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
   needsPlay: boolean;
   play: () => void;
+  pause: () => void;
 } | null;
 let current: PagePlayback = null;
 const listeners = new Set<() => void>();

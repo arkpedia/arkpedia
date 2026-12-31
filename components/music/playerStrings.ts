@@ -115,6 +115,7 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'eventMusic.error': 'Unavailable',
   'eventMusic.play': 'Play event music',
   'eventMusic.playShort': 'Play',
+  'eventMusic.pause': 'Pause event music',
   // The audio debug panel (?audioDebug).
   'debug.title': 'Audio debug',
   'debug.hide': 'Hide',
@@ -271,6 +272,7 @@ export const MUSIC_PLAYER_TEXT = defineText('music', 'Music player', {
   'transport.nowPlayingBy': 'Now playing: {title}, {artist}. Open Now playing',
   'transport.chooseInLibrary': 'Choose a song in Library',
   'transport.openNowPlaying': 'Open Now playing',
+  'transport.noSelection': 'No song selected',
   'transport.nothingPlaying': 'Nothing playing yet',
   'transport.loading': 'Loading…',
   'transport.pickSong': 'Pick a song in Library or Discover',

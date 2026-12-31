@@ -46,7 +46,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     at: '2026-12-31T08:36:00Z',
     added: [{
       title: 'Event OSTs and Operator EPs',
-      detail: 'Event pages now link to soundtrack albums and Operator EPs when available.',
+      detail: 'Play event OSTs and Operator EPs on event pages, or open the full album when available.',
       href: '/schedule',
     }],
     changed: [{
