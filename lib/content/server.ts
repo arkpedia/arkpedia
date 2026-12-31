@@ -41,8 +41,11 @@ async function readSponsors(value?: unknown): Promise<SponsorCampaignTable> {
   const table = unifiedLootBarCampaigns(checkSponsorCampaigns(value ?? (await import('../../data/sponsor-campaigns.json')).default));
   // Runtime uses the published catalogue after merging editor artwork. A
   // content export instead resolves against its own source before publication.
-  if (process.env.ARKPEDIA_EXPORT_CONTENT !== '1') return table;
-  return (await import('../sponsors/eventCampaigns')).resolveSponsorEvents(table);
+  // Keep the export's artwork and banner catalogues out of the Worker API bundle.
+  if (process.env.ARKPEDIA_WORKER !== '1' && process.env.ARKPEDIA_EXPORT_CONTENT === '1') {
+    return (await import('../sponsors/eventCampaigns')).resolveSponsorEvents(table);
+  }
+  return table;
 }
 
 async function readerOverrides(table: SponsorCampaignTable): Promise<SponsorCampaignTable> {

@@ -95,6 +95,11 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^(?:@\/components\/events\/(Dorm3DStage|EventDormPreview|EventBannerChibiLounge)|\.\/(Dorm3DStage|EventDormPreview|RoamingChibis|ChibiCanvas|DynamicArtwork)|@\/components\/operators\/ChibiCanvas|@\/components\/community\/DesktopChibisArt|@\/components\/base\/BaseAccountOptimizer|@\/components\/friends\/ImportedFriends|@\/lib\/events\/rewardSummaryImage)$/,
     }));
+    // Event and home canvases load their WebGL players in browser effects.
+    // Keep the canvas components and their static fallback artwork in SSR.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/lib\/(?:events\/gameUiPlayer|vendor\/spine-3\.8\/spine-webgl)$/,
+    }));
     // Client-only account dialogs (imported via ssr: false in AccountActions).
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^\.\/(DataDialog|AvatarPicker)$/,

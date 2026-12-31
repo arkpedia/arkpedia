@@ -21,8 +21,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }) | null;
     let schedule: ShopSchedule | null | undefined = page;
     if (release && page && !page.scheduledEvents.some(event => event.releaseTiming)) {
-      const { compatiblePlannerRewards } = await import('@/lib/pulls/releasedPlannerRewards');
-      const current = await compatiblePlannerRewards({ ...page, __contentRelease: release.context });
+      const { compatiblePlannerEvents } = await import('@/lib/pulls/releasedPlannerEvents');
+      const current = await compatiblePlannerEvents({ ...page, __contentRelease: release.context });
       if (current?.scheduledEvents) schedule = { ...page, scheduledEvents: current.scheduledEvents };
     }
     if (!schedule && process.env.ARKPEDIA_WORKER !== '1') {

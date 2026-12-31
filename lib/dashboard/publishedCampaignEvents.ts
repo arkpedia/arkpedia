@@ -35,10 +35,12 @@ async function campaignWindows(needsEvents: boolean, needsBanners: boolean): Pro
       const pools = needsBanners ? readDataTable<HeadhuntingBanner[]>('headhunting_banners.json') : [];
       const en = getGlobalEvidence();
       return { events: campaignEventOptions(events), banners: campaignBannerOptions(pools.map(pool => resolveBannerEvidence(pool, en))) };
+    } else {
+      // The explicit else keeps this import unreachable during Worker compilation.
+      const { getCanonicalSchedule } = await import('../schedule/canonicalServer');
+      const local = getCanonicalSchedule();
+      return { events: needsEvents ? campaignEventOptions(local.events) : [], banners: needsBanners ? campaignBannerOptions(local.banners) : [] };
     }
-    const { getCanonicalSchedule } = await import('../schedule/canonicalServer');
-    const local = getCanonicalSchedule();
-    return { events: needsEvents ? campaignEventOptions(local.events) : [], banners: needsBanners ? campaignBannerOptions(local.banners) : [] };
   }
   const page = await readPageProps(release, '/schedule').catch(() => null) as SchedulePage | null;
   const en = page?.__contentTables?.['regional-schedules']?.servers.en;

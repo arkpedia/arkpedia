@@ -4,7 +4,14 @@ import { type EventRewardBlock, type EventStoresFile } from '@/lib/events/loadEv
 import { parseRewardQuantity, totalRewards } from '@/lib/events/rewardTotals';
 import { EVENTS_STORE, prayDays, tableRewardStores, type EventRewardsFile } from '@/lib/events/tableRewards';
 import { wishingWallOrundum } from './wishingWall';
-import type { PullEventReward } from './pulls';
+import { getPredictedGapDays } from '@/lib/schedule/globalEvidenceServer';
+import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
+import { serverCalendarTime } from '@/lib/time/servers.mjs';
+import type { ReleaseTiming } from '@/lib/time/releaseTiming';
+import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
+import eventRewards from '@/data/pull-event-rewards.json';
+import { pullBannerKey } from './scheduledBanners';
+import { rerunBacklogEvent, type BacklogSources, type PullEventReward } from './pulls';
 
 export interface EventRewardTables {
   rewards: EventRewardsFile;
@@ -46,4 +53,36 @@ export function eventBudget(record: EventRecord, tables: EventRewardTables, lega
   const wishActId = wishDays ? walls[0]?.source.match(/activity_table ([\w-]+)$/)?.[1] ?? legacy?.wishActId ?? null : null;
   const cnAct = record.activityId ?? legacy?.cnAct ?? clears.find(group => !group.inherited)?.source.match(/stage_table ([\w-]+)$/)?.[1] ?? null;
   return { op, opSource, shopPermits, cnAct, wishActId, wishDays, wishOrundum: wishingWallOrundum(wishDays, 'minimum') };
+}
+
+export type RewardWindow = { name: string; start: Date | number; end: Date | number; releaseTiming?: ReleaseTiming };
+
+/** Use calendar windows, including projections, independently of any
+ * headhunting banner. Never borrow a date from an old reward snapshot. */
+export function scheduledEventRewards(current: readonly (ScheduleEvent & EventRecord)[], backlog: BacklogSources,
+  tables?: EventRewardTables, calendar?: readonly RewardWindow[]): PullEventReward[] {
+  const windows = calendar && new Map(calendar.map(row => [row.name, row]));
+  const legacy = new Map(eventRewards.map(row => [pullBannerKey(row.event), row]));
+  const day = (date: Date) => serverCalendarTime(date, 'en').toISOString().slice(0, 10);
+  return current.flatMap((record): PullEventReward[] => {
+    if (record.bannerName || record.modeId) return [];
+    const window = windows ? windows.get(record.name) : eventCalendarWindow(record.global, record.cn, getPredictedGapDays());
+    if (!window || !(+window.end > +window.start)) return [];
+    const previous = legacy.get(pullBannerKey(record.name));
+    const reward = tables ? eventBudget(record, tables, previous) : previous && { ...previous, opSource: 'cn' as const };
+    if (!reward || (!reward.op && !reward.shopPermits && !reward.wishOrundum)) return [];
+    const { name, global } = record;
+    const start = new Date(window.start), end = new Date(window.end);
+    const { cnAct, op, opSource, shopPermits, wishActId, wishDays, wishOrundum } = reward;
+    return [{
+      name, event: name, start: day(start), end: day(end), startAt: start.toISOString(), endAt: end.toISOString(),
+      ...(window.releaseTiming ? { releaseTiming: window.releaseTiming } : {}),
+      rerun: /rerun/i.test(name), op, opSource, hasShop: shopPermits > 0, shopPermits,
+      ...(shopPermits ? { shopSource: tables?.stores.events[name]?.region === 'Global' ? 'global' : 'cn' } : {}),
+      inBacklog: rerunBacklogEvent({ name, event: name }, backlog.playable) !== undefined,
+      ...(global.shopEndAt ? { shopEndAt: global.shopEndAt } : {}),
+      wishActId, wishDays, wishOrundum,
+      ...(cnAct ? { cnAct } : {}),
+    }];
+  }).sort((a,b) => a.start.localeCompare(b.start));
 }

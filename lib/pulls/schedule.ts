@@ -5,13 +5,9 @@ import clearMedals from '@/data/rerun-clear-medals.json';
 import clearOperators from '@/data/rerun-clear-operators.json';
 import { getCalendarEvents } from '@/lib/schedule/globalEvidenceServer';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
-import { serverCalendarTime } from '@/lib/time/servers.mjs';
-import type { ReleaseTiming } from '@/lib/time/releaseTiming';
-import { eventBudget, type EventRecord, type EventRewardTables } from './eventRewardsServer';
+import { scheduledEventRewards, type EventRecord, type EventRewardTables, type RewardWindow } from './eventRewardsServer';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
-import { rerunBacklogEvent, type BacklogSources, type PullEventReward } from './pulls';
-import { PREDICTED_GAP_DAYS } from '@/lib/schedule/predictedGap';
+import type { BacklogSources, PullEventReward } from './pulls';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import type { UpcomingBanner } from './pulls';
 import { ALL_BANNERS } from './sources';
@@ -24,37 +20,19 @@ export function getPullSchedule(banners?: HeadhuntingBanner[], events?: Schedule
   return resolvePullSchedule(ALL_BANNERS, current.map(announcedFeaturedBanner)).map(banner => ({ ...banner, image: pullArtworkUrl(banner.image) }));
 }
 
-type RewardWindow = { name: string; start: Date | number; end: Date | number; releaseTiming?: ReleaseTiming };
-
-/** Use calendar windows, including projections, independently of any
- * headhunting banner. Never borrow a date from an old reward snapshot. */
 export function resolvePullEventSchedule(current: readonly (ScheduleEvent & EventRecord)[], backlog: BacklogSources,
   tables?: EventRewardTables, calendar?: readonly RewardWindow[]): PullEventReward[] {
-  const windows = calendar && new Map(calendar.map(row => [row.name, row]));
-  const legacy = new Map(eventRewards.map(row => [pullBannerKey(row.event), row]));
-  const day = (date: Date) => serverCalendarTime(date, 'en').toISOString().slice(0, 10);
-  return current.flatMap((record): PullEventReward[] => {
-    if (record.bannerName || record.modeId) return [];
-    const window = windows ? windows.get(record.name) : eventCalendarWindow(record.global, record.cn, PREDICTED_GAP_DAYS);
-    if (!window || !(+window.end > +window.start)) return [];
-    const previous = legacy.get(pullBannerKey(record.name));
-    const reward = tables ? eventBudget(record, tables, previous) : previous && { ...previous, opSource: 'cn' as const };
-    if (!reward || (!reward.op && !reward.shopPermits && !reward.wishOrundum)) return [];
-    const { name, global } = record;
-    const start = new Date(window.start), end = new Date(window.end);
-    const { cnAct, op, opSource, shopPermits, wishActId, wishDays, wishOrundum } = reward;
-    return [{
-      name, event: name, start: day(start), end: day(end), startAt: start.toISOString(), endAt: end.toISOString(),
-      ...(window.releaseTiming ? { releaseTiming: window.releaseTiming } : {}),
-      rerun: /rerun/i.test(name), op, opSource, hasShop: shopPermits > 0, shopPermits,
-      ...(shopPermits ? { shopSource: tables?.stores.events[name]?.region === 'Global' ? 'global' : 'cn' } : {}),
-      inBacklog: rerunBacklogEvent({ name, event: name }, backlog.playable) !== undefined,
-      ...(global.shopEndAt ? { shopEndAt: global.shopEndAt } : {}),
-      wishActId, wishDays, wishOrundum,
-      legacyNames: ALL_BANNERS.filter(b => b.event === name).map(b => b.name),
-      ...(cnAct ? { cnAct, clearMedal: rerunClearMedal(cnAct), clearOperator: rerunClearOperator(cnAct) } : {}),
-    }];
-  }).sort((a,b) => a.start.localeCompare(b.start));
+  return withRerunDetails(scheduledEventRewards(current, backlog, tables, calendar));
+}
+
+/** Only the planner needs historical banner aliases and account clear markers.
+ * The shop discovery API uses the same event windows and permit quantities. */
+export function withRerunDetails(events: PullEventReward[]): PullEventReward[] {
+  return events.map(event => ({
+    ...event,
+    legacyNames: ALL_BANNERS.filter(b => b.event === event.name).map(b => b.name),
+    ...(event.cnAct ? { clearMedal: rerunClearMedal(event.cnAct), clearOperator: rerunClearOperator(event.cnAct) } : {}),
+  }));
 }
 /**
  * The medal that marks the event a rerun returns as cleared on an account: its set's "complete
