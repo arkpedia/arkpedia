@@ -63,7 +63,11 @@ function indexDebuts({ banners, events }: DebutSchedule) {
       byName.set(name, [...(byName.get(name) ?? []), banner]);
     }
   }
-  return { byName, byEvent };
+  // The opening roster predates its first featured rate-ups. Anchor launch
+  // to the first Standard pool of this release, including date-only exports.
+  const firstPool = banners.find(b => b.name === 'Standard Pool #01 (Global)');
+  const launch = firstPool && parseGameWindow(firstPool.global_date, firstPool.global_window ?? {}, 'en', true);
+  return { byName, byEvent, launchDay: launch && Date.parse(day(launch.start)) };
 }
 
 const indexes = new WeakMap<DebutSchedule, ReturnType<typeof indexDebuts>>();
@@ -71,10 +75,11 @@ const indexes = new WeakMap<DebutSchedule, ReturnType<typeof indexDebuts>>();
 /** Use only the supplied revision. A prior release date guards against old
  * rate-ups; an undated CN-only record can follow its debut banner too.
  * A banner closes independently of the event stages and their shop. */
-function operatorWindows(op: DebutOperator, schedule: DebutSchedule) {
+function operatorWindows(op: DebutOperator, schedule: DebutSchedule): { debut?: Debut; forecast?: Forecast } {
   let index = indexes.get(schedule);
   if (!index) indexes.set(schedule, index = indexDebuts(schedule));
   const recorded = recordedReleaseDay(op);
+  if (recorded !== null && recorded === index.launchDay && !op.releaseEstimate) return {};
   const near = (at: string) => recorded === null ? op.isFuture === true : Math.abs(Date.parse(at) - recorded) <= 45 * 86_400_000;
   const debuts: Debut[] = [], forecasts: Forecast[] = [];
   function offer(location?: string | null, banner?: ReleaseBanner) {

@@ -5,15 +5,15 @@ import type { GameEventListing } from '@/lib/home/frontPageContent';
 import { isReleaseEstimate } from '@/lib/time/releaseTiming';
 import { linkedBannerWindows, resolveBannerCalendar, type BannerWindow } from './canonical';
 import { eventCalendarWindow } from './eventCalendarWindow';
-import { getGlobalEvidence, getCalendarEvents } from './globalEvidenceServer';
-import { PREDICTED_GAP_DAYS } from './predictedGap';
+import { getGlobalEvidence, getCalendarEvents, getPredictedGapDays } from './globalEvidenceServer';
 import type { ScheduleEvent } from './scheduleTypes';
 
 export function scheduleListings(events: readonly ScheduleEvent[]): GameEventListing[] {
   const result: GameEventListing[] = [];
+  const gap = getPredictedGapDays();
   for (const event of events) {
     if (event.modeId || event.bannerName || event.externalGame) continue;
-    const window = eventCalendarWindow(event.global, event.cn, PREDICTED_GAP_DAYS);
+    const window = eventCalendarWindow(event.global, event.cn, gap);
     if (!window) continue;
     result.push({
       ...(event.global?.dateRange && event.global),
@@ -28,7 +28,7 @@ export function scheduleListings(events: readonly ScheduleEvent[]): GameEventLis
 export function resolveScheduleBanners<T extends HeadhuntingBanner>(
   banners: readonly T[], events = getCalendarEvents(), calendar = scheduleListings(events),
 ): T[] {
-  const records = resolveBannerCalendar(banners, events, calendar, getGlobalEvidence(), PREDICTED_GAP_DAYS);
+  const records = resolveBannerCalendar(banners, events, calendar, getGlobalEvidence(), getPredictedGapDays());
   return records.sort((a, b) => (b.global_date ?? '').localeCompare(a.global_date ?? ''));
 }
 
