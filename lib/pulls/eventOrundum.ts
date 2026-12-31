@@ -3,6 +3,8 @@ import type { RewardClaims } from '@/lib/account/rewardClaims';
 import type { PullEventReward } from './pulls';
 
 export interface LoginOrundum {
+  /** Earlier releases only forecast Orundum and omit this field. */
+  resource?: 'originitePrime' | 'permits';
   activity: string;
   label: string;
   event: string;

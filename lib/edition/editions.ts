@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 /**
  * Arkpedia's two editions: Arknights, and Endfield under /endfield. The Endfield static export
  * on its own origin still serves readers until its addresses redirect here.
@@ -51,13 +52,13 @@ export const switchHref = (from: Edition) => EDITION_HOME[otherEdition(from)] + 
  */
 export function arrivalScript(here: Edition): string {
   const from = otherEdition(here);
-  return `(function(){try{if(location.hash!==${JSON.stringify(arrivalHash(from))})return;history.replaceState(history.state,'',location.pathname+location.search);if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;var r=document.documentElement;r.setAttribute('data-edition-arrival',${JSON.stringify(here)});r.setAttribute('data-edition-arrival-stamp',${JSON.stringify(EDITION_NAME[here])});}catch(e){}})();`;
+  return `(function(){try{if(location.hash!==${JSON.stringify(arrivalHash(from))})return;history.replaceState(history.state,'',location.pathname+location.search);if(document.documentElement.dataset.ambient==='off'||window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;var r=document.documentElement;r.setAttribute('data-edition-arrival',${JSON.stringify(here)});r.setAttribute('data-edition-arrival-stamp',${JSON.stringify(EDITION_NAME[here])});}catch(e){}})();`;
 }
 
 /** The same arrival when the other edition is in this app and the router changes the page: played as
  *  the departing sweep goes, so the new page is uncovered by it. */
 export function playArrival(here: Edition): void {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (reducedMotion()) return;
   const root = document.documentElement;
   root.setAttribute('data-edition-arrival', here);
   root.setAttribute('data-edition-arrival-stamp', EDITION_NAME[here]);

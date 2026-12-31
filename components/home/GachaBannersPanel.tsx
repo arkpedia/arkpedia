@@ -1,9 +1,11 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import CountdownTimer from '../ui/CountdownTimer';
 import { GachaBannerWithWindow } from '@/lib/home/frontPageContent';
+import { isLineupPending } from '@/lib/gacha/bannerLineup';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { windowCountdown } from '@/lib/schedule/gameWindow';
 import { useShortCountdown } from '@/components/ui/useShortCountdown';
@@ -16,6 +18,8 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { ARRIVED } from '@/lib/ui/imageArrival';
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
+import { plannerBannerTiming } from '@/lib/gacha/bannerTimingLabel';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
 interface Props {
@@ -67,6 +71,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
   // as /gacha reads it for its LIVE NOW.
   const clock = useReaderClock(now, { tickMs: 60_000, onFocus: true });
   const countdown = useShortCountdown();
+  const timingLabel = useTimingLabel();
   const t = useSiteText(HOME_TEXT);
   // Keep the canonical link key. JP and KR use only their own pool artwork.
   const official = useOfficialMaterial();
@@ -74,24 +79,35 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
   const hold = useSwitchHold('home-banners');
   const shownName = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.name ?? bannerDisplayName(banner.name);
   const shownArt = (banner: GachaBannerWithWindow) => banner.timingServer === 'jp' || banner.timingServer === 'kr' ? banner.banner_image : official.banner(banner.name)?.art ?? banner.banner_image;
+  // Some standard pools arrive with confirmed rate-ups before their poster.
+  const lineupArt = (banner: GachaBannerWithWindow) => {
+    const stars = banner.six_stars;
+    if (isLineupPending(banner) || !stars?.length || stars.length > 2) return null;
+    const images = stars.map(name => portraits?.[name]?.src);
+    if (!images.every((src): src is string => !!src)) return null;
+    return <span className="front-gacha-lineup-art" aria-hidden="true">
+      {images.map(src => <Image key={src} src={src} alt="" width={180} height={360} />)}
+    </span>;
+  };
   // The artwork reveal (styles/core/motion.css) answers the reader's own pick, never the load:
   // the first banner is a phone's LCP. The old picture stays up until the new one is in
   // (lib/ui/imageArrival.ts), so the mark goes on at the new picture's load, and comes off
   // when the reveal ends or on the next pick, which starts it over.
+  const reduced = useReducedMotion();
   const [picked, setPicked] = useState(false);
   const [revealing, setRevealing] = useState(false);
   const awaitingArt = useRef(false);
   const pick = (index: number) => {
     if (index !== activeIndex) {
       hold.capture();
-      awaitingArt.current = true;
-      setPicked(true);
+      awaitingArt.current = !reduced;
+      setPicked(!reduced);
       setRevealing(false);
     }
     onSelect(index);
   };
   const artLoaded = (event: SyntheticEvent<HTMLImageElement>) => {
-    if (!awaitingArt.current) return;
+    if (reduced || !awaitingArt.current) return;
     awaitingArt.current = false;
     // Art that follows a banner without any is a new image, and already fades in as it arrives.
     if (!event.currentTarget.hasAttribute(ARRIVED)) setRevealing(true);
@@ -127,7 +143,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
         <span className="front-gacha-preview">
           {preview
             ? <Image src={preview} alt={full} width={256} height={82} />
-            : <span className="art-placeholder front-gacha-empty">{t('banners.noArt')}</span>}
+            : lineupArt(b) ?? <span className="art-placeholder front-gacha-empty">{t('banners.noArt')}</span>}
           {status?.kind === 'upcoming' && <span className="front-gacha-soon">{t('banners.in', { time: status.startsInShort })}</span>}
         </span>
         <span className="front-gacha-choice">
@@ -147,12 +163,15 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, port
           data-front-reveal={revealing ? '' : undefined} onAnimationEnd={event => { if (event.animationName === 'front-art-reveal') setRevealing(false); }}>
           {art
             ? <Image src={art} alt={shownName(active)} width={1024} height={328} sizes="600px" priority={priorityPoster && activeIndex === 0} onLoad={artLoaded} />
-            : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
+            : lineupArt(active) ?? <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
         </Link>
         <div className="front-gacha-info">
           <span key={active.name} className="front-gacha-name" data-picked={picked ? '' : undefined} lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
           {state?.kind === 'live' && <span className="badge-live">{t('banners.live')}</span>}
-          <span className="front-gacha-time"><CountdownTimer start={active.start} target={active.end} /></span>
+          <span className="front-gacha-time front-window">
+            <span className="front-window-label">{timingLabel(plannerBannerTiming(active))}</span>
+            <CountdownTimer start={active.start} target={active.end} />
+          </span>
         </div>
         <FeaturedLineup banner={active} portraits={portraits} />
       </div>

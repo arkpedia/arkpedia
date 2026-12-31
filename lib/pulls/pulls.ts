@@ -416,8 +416,9 @@ export function bannerTicketPulls(banner: UpcomingBanner, daysIn: number): numbe
 }
 
 /** The reward schedule also contains events without a headhunting banner. */
-export type PullEventReward = Pick<UpcomingBanner, 'name' | 'event' | 'start' | 'end' | 'startAt' | 'endAt' | 'rerun' | 'op' | 'opSource' | 'inBacklog' | 'hasShop' | 'wishActId' | 'wishDays' | 'wishOrundum'> & {
+export type PullEventReward = Pick<UpcomingBanner, 'name' | 'event' | 'releaseTiming' | 'start' | 'end' | 'startAt' | 'endAt' | 'rerun' | 'op' | 'opSource' | 'inBacklog' | 'hasShop' | 'wishActId' | 'wishDays' | 'wishOrundum'> & {
   shopPermits?: number;
+  shopSource?: 'cn' | 'global';
   /** The token shop can remain open after playable stages close. */
   shopEndAt?: string;
   /** Preserve saved rerun choices previously keyed by banner name. */

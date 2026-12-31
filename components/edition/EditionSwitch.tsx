@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import ContentImage from '@/components/content/ContentImage';
 import Router from 'next/router';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
@@ -142,7 +143,7 @@ export default function EditionSwitch({ edition, text, mascot, mascotAlt, place 
     event.preventDefault();
     stop();
     setState('leaving');
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reducedMotion();
     const home = EDITION_HOME[destination];
     const inApp = home.startsWith('/');
     // Fetched while the sweep plays, so the page is there when it has covered the screen.

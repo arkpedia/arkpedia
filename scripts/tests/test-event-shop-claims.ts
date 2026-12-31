@@ -37,5 +37,9 @@ test('shop discovery uses regional shop expiry, not stage expiry, and maps the r
   const regional = { sources: {}, events: { Rerun: { startAt: event.startAt, endAt: event.endAt, shopEndAt: '2026-11-19T11:00:00Z', activityId: 'act42regional', timingSource: 'fixture' } } };
   assert.deepEqual(activeEventShopRequests([event], regional, Date.parse('2026-11-15T18:00:00Z')), [{ shopId: 'shop_act42regional', eventId: 'act42sre' }]);
   assert.deepEqual(activeEventShopRequests([event], regional, Date.parse('2026-11-19T11:00:00Z')), []);
+  const revised = { ...event, shopEndAt: '2026-11-17T11:00:00Z' };
+  const now = Date.parse('2026-11-18T11:00:00Z');
+  assert.deepEqual(activeEventShopRequests([revised], regional, now, 'en'), []);
+  assert.equal(activeEventShopRequests([revised], regional, now, 'jp').length, 1);
   assert.deepEqual(activeEventShopRequests([event], regional, Date.parse('2026-11-01T11:00:00Z')), []);
 });

@@ -2,6 +2,10 @@
  * to the viewport, but cancel every pending frame and freeze the remaining timer delays. */
 export function createAnimationClock() {
   let running = false;
+  let still = false;
+  let dirty = false;
+  let compositeDirty = false;
+  const composites = new Set<FrameRequestCallback>();
   let frame: number | null = null;
   let nextId = 0;
   const draws = new Set<FrameRequestCallback>();
@@ -9,11 +13,17 @@ export function createAnimationClock() {
 
   function tick(now: number) {
     frame = null;
-    draws.forEach(draw => draw(now));
+    const repaint = running || dirty;
+    dirty = compositeDirty = false;
+    // The room uploads the chibis' canvases. Even when a model arrives after
+    // the room, its first pose must be ready before compositing that frame.
+    if (repaint) draws.forEach(draw => draw(now));
+    composites.forEach(draw => draw(now));
     scheduleFrame();
   }
   function scheduleFrame() {
-    if (running && draws.size > 0 && frame === null) frame = requestAnimationFrame(tick);
+    const requested = running || (still && (dirty || compositeDirty));
+    if (requested && (draws.size || composites.size) && frame === null) frame = requestAnimationFrame(tick);
   }
   function stopFrame() {
     if (frame !== null) cancelAnimationFrame(frame);
@@ -38,15 +48,28 @@ export function createAnimationClock() {
     timers.delete(id);
   }
 
+  function invalidate() {
+    dirty = true;
+    scheduleFrame();
+  }
+  function invalidateComposite() {
+    compositeDirty = true;
+    scheduleFrame();
+  }
+  function subscribe(collection: Set<FrameRequestCallback>, draw: FrameRequestCallback) {
+    collection.add(draw);
+    invalidate();
+    return () => {
+      collection.delete(draw);
+      if (!draws.size && !composites.size) stopFrame();
+    };
+  }
   return {
-    onFrame(draw: FrameRequestCallback) {
-      draws.add(draw);
-      scheduleFrame();
-      return () => {
-        draws.delete(draw);
-        if (!draws.size) stopFrame();
-      };
-    },
+    onFrame: (draw: FrameRequestCallback) => subscribe(draws, draw),
+    onComposite: (draw: FrameRequestCallback) => subscribe(composites, draw),
+    invalidate,
+    invalidateComposite,
+    get running() { return running; },
     setTimeout,
     clearTimeout,
     repeat(callback: () => void, delay: number) {
@@ -57,14 +80,22 @@ export function createAnimationClock() {
       let id = setTimeout(run, delay);
       return () => clearTimeout(id);
     },
-    setRunning(next: boolean) {
-      if (running === next) return;
+    // A visible still repaints only on asset arrival, a resize or a user edit.
+    // Hidden stages retain those requests until they come back into view.
+    setRunning(next: boolean, paintStill = false) {
+      still = !next && paintStill;
+      if (running === next) {
+        if (still || running) scheduleFrame();
+        else stopFrame();
+        return;
+      }
       running = next;
       if (running) {
         scheduleFrame();
         timers.forEach((_, id) => startTimer(id));
       } else {
         stopFrame();
+        scheduleFrame();
         const now = performance.now();
         timers.forEach(timer => {
           window.clearTimeout(timer.handle);

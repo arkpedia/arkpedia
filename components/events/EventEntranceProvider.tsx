@@ -1,3 +1,5 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { subscribeReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { useRouter } from 'next/router';
 import { siteServerNow } from '@/lib/time/siteServer';
@@ -146,7 +148,6 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
 
   useEffect(() => {
     let warmTimer: ReturnType<typeof setTimeout> | undefined;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pick = (href: string) => entranceForUrl(href, location.origin, siteServerNow(), Date.now(), id => {
       try { return sessionStorage.getItem('arkpedia:event-entrance:' + id) ?? lastVariants.current.get(id) ?? null; }
       catch { return lastVariants.current.get(id) ?? null; }
@@ -162,20 +163,20 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     if (router.isReady) arrive(location.href);
     const anchor = (event: Event) => event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     const warm = (event: Event) => {
-      if (active.current || reduced.matches) return;
+      if (active.current || reducedMotion()) return;
       const a = anchor(event);
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
       clearTimeout(warmTimer);
       const href = a.href;
       if (!pick(href)) return;
       warmTimer = setTimeout(() => {
-        if (active.current || reduced.matches) return;
+        if (active.current || reducedMotion()) return;
         const entry = pick(href);
         if (entry) void prepare(entry).catch(() => {});
       }, 150);
     };
     const arm = (event: MouseEvent) => {
-      if (event.defaultPrevented || !event.isTrusted || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || reduced.matches) return;
+      if (event.defaultPrevented || !event.isTrusted || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || reducedMotion()) return;
       const a = anchor(event);
       if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
       const url = new URL(a.href), entry = pick(a.href);
@@ -190,7 +191,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       intent.current = null;
       if (options.shallow) return;
       pending.current = null;
-      if (!armed || armed.pathname !== next.pathname || performance.now() - armed.at > INTENT_MS || reduced.matches) { finish(); return; }
+      if (!armed || armed.pathname !== next.pathname || performance.now() - armed.at > INTENT_MS || reducedMotion()) { finish(); return; }
       pending.current = armed;
       open(armed.entry, next.pathname);
     };
@@ -207,15 +208,15 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       if (active.current?.pathname === pathname) finish();
     };
     const pop = () => { intent.current = null; finish(); };
-    const motion = () => { if (reduced.matches) finish(); };
+    const motion = () => { if (reducedMotion()) finish(); };
     document.addEventListener('pointerover', warm, true); document.addEventListener('focusin', warm, true);
     document.addEventListener('click', arm, true); window.addEventListener('popstate', pop, true);
-    reduced.addEventListener('change', motion); window.addEventListener(MAIN_AUDIO_START, stopSound);
+    const unsubscribeMotion = subscribeReducedMotion(motion); window.addEventListener(MAIN_AUDIO_START, stopSound);
     router.events.on('routeChangeStart', start); router.events.on('routeChangeError', cancel); router.events.on('routeChangeComplete', arrive);
     return () => {
       clearTimeout(warmTimer); document.removeEventListener('pointerover', warm, true); document.removeEventListener('focusin', warm, true);
       document.removeEventListener('click', arm, true); window.removeEventListener('popstate', pop, true);
-      reduced.removeEventListener('change', motion); window.removeEventListener(MAIN_AUDIO_START, stopSound);
+      unsubscribeMotion(); window.removeEventListener(MAIN_AUDIO_START, stopSound);
       router.events.off('routeChangeStart', start); router.events.off('routeChangeError', cancel); router.events.off('routeChangeComplete', arrive);
     };
   }, [router.isReady, router.events, activateAudio, finish, land, open, prepare, stopSound]);

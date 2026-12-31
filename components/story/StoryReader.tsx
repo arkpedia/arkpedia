@@ -1,5 +1,6 @@
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useRouter } from 'next/router';
 import StyledSelect from '@/components/ui/StyledSelect';
@@ -78,7 +79,11 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     setAnswers(inferStoryAnswers(source, line, saved));
     setIndex(line);
   }, [chapter.revision, id, section.index]);
+  const reduced = useReducedMotion();
   const [turn, setTurn] = useState(false);
+  // Drop the current cue when motion is reduced. Restoring System should
+  // animate the next deliberate turn, never replay a line already read.
+  useClientLayoutEffect(() => { if (reduced) setTurn(false); }, [reduced]);
   const lastTurn = useRef(0);
   const navigating = useRef(false);
   const [resume] = useState(() => {
@@ -164,7 +169,7 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
 
   const seek = useCallback((line: number, animate = false, selection = answers) => {
     if (!lines || line < 0 || line >= lines.length) return;
-    setTurn(animate);
+    setTurn(animate && !reduced);
     setIndex(line);
     save(line);
     // A People deep link should reopen on the latest deliberate turn.
@@ -177,7 +182,7 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
       const href = location.pathname + location.search + '#line-' + line;
       history.replaceState({ ...history.state, as: href, url: href }, '', href);
     }
-  }, [lines, save, answers, id, section.index, chapter.revision, setNote, warning]);
+  }, [lines, save, answers, id, section.index, chapter.revision, setNote, warning, reduced]);
   const answered = useRef(false);
   useClientLayoutEffect(() => {
     if (!answered.current) return;

@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 /**
  * The server clock re-syncing, for both sites: when the reader switches server (the clock's
  * own button, or Settings), every clock strip (.site-nav-clock: bar, phone bar, drawer) and
@@ -20,7 +21,7 @@ const BLINK_MS = 450;
 let clear: ReturnType<typeof setTimeout> | undefined;
 
 export function replayClockSync(): void {
-  if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (typeof window === 'undefined' || reducedMotion()) return;
   const parts = document.querySelectorAll<HTMLElement>('.site-nav-clock, .site-server-times');
   for (const part of parts) {
     part.removeAttribute(CLOCK_SYNC);

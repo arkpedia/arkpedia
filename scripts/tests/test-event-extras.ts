@@ -112,11 +112,11 @@ test('furniture uses published official Global shop art, then CN, including old 
   assert.equal(extras([]).furniture[0].imagePath, null);
   assert.equal(extras([cn]).furniture[0].imagePath, `/${cn}`);
   assert.equal(extras([cn, en]).furniture[0].imagePath, `/${en}`);
-  const html = render(createElement(EventFurniture, { animationsEnabled: false, sets: extras([cn, en]).furniture }));
+  const html = render(createElement(EventFurniture, { sets: extras([cn, en]).furniture }));
   assert.match(html, /furni_set_gunworkshop-en.webp/);
   assert.match(html, /in-game shop artwork/);
   assert.match(html, /Storage Rack/);
-  assert.doesNotMatch(render(createElement(EventFurniture, { animationsEnabled: false, sets: extras([]).furniture })), /<img/);
+  assert.doesNotMatch(render(createElement(EventFurniture, { sets: extras([]).furniture })), /<img/);
 });
 
 test("the furniture checklist names the store and price, else the block, by the blocks' own labels", () => {

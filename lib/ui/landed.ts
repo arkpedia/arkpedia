@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 /**
  * Where an explicit jump landed, for both sites' operator pages: the section the reader sent
  * the page to (the section menu, a #link, the voice-lines button; on Endfield also a ?skill=
@@ -16,7 +17,7 @@ let landed: HTMLElement | null = null;
 let clear: ReturnType<typeof setTimeout> | undefined;
 
 export function markLanded(target: HTMLElement | null): void {
-  if (!target || typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!target || typeof window === 'undefined' || reducedMotion()) return;
   if (landed && landed !== target) delete landed.dataset.landed;
   target.dataset.landed = target.dataset.landed === 'a' ? 'b' : 'a';
   landed = target;

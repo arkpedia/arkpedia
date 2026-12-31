@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import LootBarWidget from '@/components/home/LootBarWidget';
@@ -65,6 +66,7 @@ export function useSponsorCampaign(placement: SponsorSlot): SponsorCampaign | nu
  * motion. Preload the next campaign near its turn while the slot is in view.
  */
 function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCampaign[], placement: SponsorSlot): { shown: SponsorCampaign | null; turned: boolean } {
+  const reduced = useReducedMotion();
   const [turn, setTurn] = useState(0);
   const contentUrl = useContentUrl();
   const table = useContext(ContentTablesContext)['sponsor-campaigns'] as SponsorCampaignTable | undefined;
@@ -75,7 +77,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
   const nextUrl = nextImage && (/^https?:\/\//.test(nextImage) ? nextImage : contentUrl(nextImage));
   useEffect(() => {
     const slot = ref.current;
-    if (count < 2 || !slot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (count < 2 || !slot || reduced) return;
     if (!nextUrl) return;
     const view=slot.ownerDocument.defaultView;
     if(!view)return;
@@ -90,7 +92,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
       setTurn(value => (value + 1) % count);
     }, seconds * 1000);
     return ()=>{observer.disconnect();view.clearTimeout(preload);view.clearInterval(timer);};
-  }, [ref, count, current?.id, seconds, nextUrl, turn]);
+  }, [ref, count, current?.id, seconds, nextUrl, turn, reduced]);
   // `turned` once a campaign has replaced another: only then does the new artwork fade in
   // (motion.css). The first is the page's own picture, which may be in before hydration.
   return { shown: current ?? null, turned: turn > 0 };

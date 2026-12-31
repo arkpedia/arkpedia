@@ -232,7 +232,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 
 /* Section headings in Simple mode are .section-title: the look and the gap below
    (--heading-gap) are shared.css's .op-section h2. */
-.simple-all { padding:24px; } /* .panel (the shared card) */
+.simple-all { --rule-inset: 24px; padding:24px; } /* .panel (the shared card) */
 .simple-empty { padding-block:22px; border-top:1px solid var(--line); }
 .simple-empty p { margin-top:0; color:var(--text-dim); } /* --heading-gap under the heading, not the paragraph's own 1em */
 /* The starting levels' lock (OperatorStateForm `locked`): a fieldset only for the disabled state it
@@ -1841,3 +1841,84 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   .planner-sanity-strip { gap: 8px 16px; padding: 12px; }
   .planner-sanity-source { margin-left: 0; }
 }
+
+/* The same plan order, removals and material groups in both layouts. */
+@media (max-width: 1049px) { .simple-queue::before { display: none; } }
+.simple-queue > h2, .simple-tab-order, .simple-tab-label small { display: none; }
+.simple-queue > button { margin-bottom: 12px; }
+.simple-detail { min-width: 0; }
+.simple-detail .simple-dossier { display: block; position: relative; }
+.simple-detail .simple-portrait {
+  position: relative; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 216px;
+  isolation: isolate; overflow: hidden; background: var(--scrim-ground); border-bottom: 1px solid var(--line);
+}
+/* Fade only the E2 artwork. The solid caption ground stays the same
+   with a bright illustration, missing artwork or the light theme. */
+.simple-portrait-backdrop {
+  object-fit: cover;
+  object-position: center 35%;
+  z-index: -1;
+  opacity: .76;
+  mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 12%) 36%, black 69%, rgb(0 0 0 / 35%));
+}
+.simple-detail .simple-portrait-caption {
+  /* All rarity labels sit on a dark ground, even in light mode. */
+  --rarity-1: var(--rarity-fill-1);
+  --rarity-2: var(--rarity-fill-2);
+  --rarity-3: var(--rarity-fill-3);
+  --text: var(--scrim-ink-bright);
+  grid-area: 1 / 1;
+  padding: 18px 22px;
+  min-width: 0;
+  text-shadow: 0 2px 6px var(--scrim-ground);
+}
+.simple-detail .simple-portrait-caption h2 { max-width: 24ch; overflow-wrap: anywhere; }
+.simple-detail .simple-portrait-caption > span { color: var(--scrim-ink); }
+.simple-detail .simple-portrait-art { grid-area: 1 / 2; height: 166px; width: 166px; justify-self: center; overflow: hidden; }
+.simple-detail .simple-portrait-art img { object-position: center bottom; object-fit: contain; filter: drop-shadow(0 2px 8px var(--scrim-ground)); }
+.simple-detail .simple-state-link:last-child { background: var(--teal-dim); border-color: var(--teal); }
+.simple-detail .simple-state-link:last-child .simple-state-action { color: var(--teal); }
+.simple-detail .simple-upgrade-labels { flex-basis: 110px; font-size: 13px; }
+.simple-detail .simple-materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr)); gap: 0 18px; }
+.simple-detail .simple-materials li { padding: 9px 0; gap: 10px; border-bottom: 1px solid var(--line-soft); }
+.simple-detail .simple-materials li > span { flex: 1; }
+.simple-detail .simple-materials small { font-size: 13px; line-height: 1.25; }
+.simple-material-numbers { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; }
+.simple-material-numbers b { color: var(--text-bright); }
+.simple-detail .simple-material-numbers small { font-size: 12px; }
+.simple-progress { display: block; height: 4px; background: var(--line); margin-top: 3px; }
+.simple-progress > span { display: block; height: 100%; background: var(--teal); }
+.simple-empty.panel { --rule-inset: 24px; padding: 24px; }
+.simple-empty [role=group] { grid-template-columns: repeat(6, minmax(0,1fr)); }
+.simple-empty [role=group] > button { padding: 16px 6px; }
+.simple-empty [role=group] img { width: min(96%, 128px); }
+@media (min-width:1050px) {
+  .simple-workspace { display: grid; gap: 16px; grid-template-columns: clamp(244px, 21vw, 294px) minmax(0, 1fr); align-items: start; }
+  .simple-queue { min-width: 0; border-radius: var(--radius-frame); padding: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow-panel); }
+  .simple-queue > h2 { display: block; margin: 0 0 var(--heading-gap); }
+  .simple-queue > button { margin: 12px 0 0; width: 100%; }
+  .simple-queue .simple-operator-tabs { flex-flow: column nowrap; gap: 6px; margin: 0; max-height: max(360px, 55vh); overflow: auto; scrollbar-width: thin; }
+  .simple-queue .simple-operator-tabs .tab { flex: none; justify-content: flex-start; text-align: left; min-width: 0; width: 100%; height: auto; gap: 9px; padding: 8px; border: 1px solid var(--card-border); border-radius: var(--radius); letter-spacing: 0; font: 600 13px/1.3 var(--font-body); text-transform: none; white-space: normal; }
+  .simple-queue .simple-operator-tabs .tab:is([aria-selected=true], :hover, :focus-visible) { border-color: var(--teal); background: var(--teal-dim); }
+  .simple-queue .simple-operator-tabs .tab::after, .simple-queue .tabs-indicator { display: none; }
+  .simple-queue .simple-operator-tabs .tab img { width: 44px; height: 44px; }
+  .simple-queue .simple-operator-tabs .tab-remove { margin-left: auto; }
+  .simple-tab-label { min-width: 0; overflow-wrap: anywhere; }
+  .simple-tab-label small { display: block; margin-top: 4px; font: 12px/1.35 var(--font-body); color: var(--text-dim); }
+  .simple-tab-order { display: block; font: 12px/1 var(--font-mono); color: var(--text-faint); }
+}
+@media (max-width: 700px) {
+  .simple-detail .simple-dossier { padding: 0; }
+  .simple-detail .simple-dossier-content { padding: 12px; }
+  .simple-detail .simple-portrait { grid-template-columns: minmax(0, 1fr) 40%; }
+  .simple-detail .simple-portrait-caption { padding: 14px; }
+  .simple-detail .simple-portrait-art { height: 110px; width: 100%; max-width: 123px; }
+  .simple-detail .simple-build-overview { gap: 10px; }
+  .simple-detail .simple-build-summary { flex-wrap: wrap; max-width: 100%; }
+  .simple-detail .simple-upgrade-labels { flex-basis: 100%; }
+  .simple-empty.panel { --rule-inset: 14px; padding: 14px; }
+  .simple-empty [role=group] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .simple-empty [role=group] > button { padding: 8px 4px; }
+}
+.simple-detail .simple-materials .simple-covered { font-size: 11px; margin-top: 2px; }
+.simple-detail .simple-material-numbers small { text-transform: lowercase; }

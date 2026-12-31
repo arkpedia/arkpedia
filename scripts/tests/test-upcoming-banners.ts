@@ -42,6 +42,13 @@ test('a banner is live from its opening instant until, not including, its closin
   assert.equal(isBannerLive(undated, at('2026-09-25T00:00:00Z')), false);
 });
 
+test('a known CN lineup cannot turn an estimated Global date into a live banner', () => {
+  const forecast = { ...rage, global_date_estimated: true, six_stars: ['Featured'] };
+  const now = at('2026-09-25T00:00:00Z');
+  assert.equal(isBannerLive(forecast, now), false);
+  assert.deepEqual(upcomingBanners([forecast, standard], now), [standard, forecast]);
+});
+
 test('live banners come first by closing time, then upcoming ones by opening time', () => {
   assert.deepEqual(names(at('2026-09-25T12:00:00Z')), ['Rage of The Many', 'Standard Pool', 'Exact Window', 'Next Limited', 'Later', 'CN Only']);
   assert.deepEqual(names(at('2026-10-01T15:00:00Z')), ['Standard Pool', 'Exact Window', 'Next Limited', 'Later', 'CN Only']);

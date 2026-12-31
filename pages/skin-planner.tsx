@@ -4,6 +4,7 @@ import { regionalSkinCollections, withAnnouncedSkinShops } from '@/lib/time/regi
 import { serverCalendarTime } from '@/lib/time/servers.mjs';
 import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
 import { compileShopReview } from '@/lib/skin-shop-review/compile';
+import { alignReleasedSkinCollections } from '@/lib/skins/releasedCollections';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { withPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
@@ -24,7 +25,6 @@ import { useAccount } from '@/lib/account/accountStore';
 import { skinPlanKeys, useSkinPlan } from '@/lib/skins/skinPlan';
 import type { PlannedSkin } from '@/lib/pulls/skins';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
-import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 
 /*
  * The Skin Planner (Planner menu): the outfits the reader means to buy, by the event shops
@@ -73,8 +73,8 @@ export default function SkinPlannerPage({ catalogue, collections: globalCollecti
 /** A release from before the shops' posters has none: they come from the bundled event records,
  *  as the Reward Tracker's finalize reads them. */
 async function releasedShopArt(collections: SkinCollection[]) {
-  const [{ skinShopEventArt }, { loadAllEventYears }] = await Promise.all([import('@/lib/pulls/skinEventArt'), import('@/lib/events/loadEventsData')]);
-  return skinShopEventArt(collections, loadAllEventYears() as ScheduleEvent[]);
+  const [{ skinShopEventArt }, { getCalendarEvents }] = await Promise.all([import('@/lib/pulls/skinEventArt'), import('@/lib/schedule/globalEvidenceServer')]);
+  return skinShopEventArt(collections, getCalendarEvents());
 }
 
 /* bundledWhenUnpublished: no release before this has /skin-planner, and on Vercel there is no
@@ -101,9 +101,10 @@ export const getStaticProps = withPageTransport(withContentPage<Props>('/skin-pl
   bundledWhenUnpublished: true,
   finalize: async ({ cnShopReview, ...props }, context) => {
     const review = await liveShopReview(cnShopReview ?? null, props.catalogue, context.revalidateReason);
+    const active = applyShopReview(props.catalogue, props.collections, review);
     return plannerSkinPageData(await withPlannerDynamicArt({
       ...props, eventArt: props.eventArt ?? await releasedShopArt(props.collections),
-      ...applyShopReview(props.catalogue, props.collections, review),
+      catalogue: active.catalogue, collections: await alignReleasedSkinCollections(props, active.collections),
     }));
   },
 }), props => packSkinPlannerRows(packSkinPage(props, 'catalogue', ['catalogue'])));

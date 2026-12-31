@@ -83,18 +83,23 @@ export default function LootBarWidget({ campaign, className }: { campaign?: Spon
         width={image.width} height={image.height} referrerPolicy="no-referrer" onError={() => setFailed(image.image)} />
     : <span className="entity-title entity-title-sm">{SHOP_NAME} {fits ? <ChevronGlyph /> : <ExternalLinkIcon />}</span>;
   const box = { aspectRatio: image ? image.width / image.height : 4.5, maxWidth: image?.width ?? 900 };
+  // The remote product iframe can be blank on loopback. Use the same tracked
+  // artwork and ad disclosure as a compact screen, only in local development.
+  const localArtwork = process.env.NODE_ENV === 'development' && desktop
+    && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const shop = <a className="sponsored-slot-art" style={box} href={HOME_SHOP} target="_blank" rel="sponsored noopener noreferrer"
+    aria-label={t('sponsor.link', { alt: alt?.text ?? SHOP_NAME, sponsor: 'LootBar' })}>
+    {art}{tag}
+  </a>;
   return <aside className={`sponsored-slot sponsored-slot--home ${className}`.trim()} aria-label={title} data-sponsor-campaign={campaign?.id}>
-    <div className={styles.frame}>
-      {desktop && <ProductFrame title={title} loading="lazy" />}
-      {tag}
-    </div>
-    <div className={styles.mobile}>
-      {fits ? <MobileBanner title={title} tag={tag} art={art} box={box} /> : (
-        <a className="sponsored-slot-art" style={box} href={HOME_SHOP} target="_blank" rel="sponsored noopener noreferrer"
-          aria-label={t('sponsor.link', { alt: alt?.text ?? SHOP_NAME, sponsor: 'LootBar' })}>
-          {art}{tag}
-        </a>
-      )}
-    </div>
+    {localArtwork ? shop : <>
+      <div className={styles.frame}>
+        {desktop && <ProductFrame title={title} loading="lazy" />}
+        {tag}
+      </div>
+      <div className={styles.mobile}>
+        {fits ? <MobileBanner title={title} tag={tag} art={art} box={box} /> : shop}
+      </div>
+    </>}
   </aside>;
 }

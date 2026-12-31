@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { observedPage, pageReadContext } from '@/lib/cloudflare/pageRoutes';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import { loadRelease, readPageProps } from '@/lib/content/release';
-import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
+import { publishedEvents } from '@/lib/events/releasedEventWindows';
 import type { Skin } from '@/lib/skins/skinTypes';
 import type { PlannedSkin } from '@/lib/pulls/skins';
 import { projectedCnShops } from './compile';
@@ -89,7 +89,9 @@ async function withShopDates(candidate: ShopReviewCandidate | null, base: Planne
   try {
     const schedule = await readPageProps(release, '/schedule');
     if (!Array.isArray(schedule?.events) || !Array.isArray(schedule.skins)) return candidate;
-    const collections = projectedCnShops(schedule.events as ScheduleEvent[], schedule.skins as Skin[], [...base, ...candidate.catalogue], new Set(), candidate.entries);
+    const events = await publishedEvents(schedule, release);
+    if (!events) return candidate;
+    const collections = projectedCnShops(events, schedule.skins as Skin[], [...base, ...candidate.catalogue], new Set(), candidate.entries);
     return { ...candidate, collections };
   } catch { return candidate; }
 }

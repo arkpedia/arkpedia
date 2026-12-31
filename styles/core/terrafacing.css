@@ -1,0 +1,51 @@
+/* The illustrated backdrop belongs to Integrated Strategies alone. The shared
+   navigation and every tool use the matte theme from shared.css. */
+.terra-weather {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+:root[data-ambient="off"] .terra-weather { display: none; }
+@media (prefers-reduced-motion: reduce) { .terra-weather { display: none; } }
+
+/* Each expedition inherits the setting around the current season. */
+body:has([data-is-theme="1"][aria-pressed=true]) { --terra-expedition: url("/event-preview/bg_hunter_1/background.webp"); }
+body:has([data-is-theme="2"][aria-pressed=true]) { --terra-expedition: url("/event-preview/bg_rogue_1/background.webp"); }
+body:has([data-is-theme="3"][aria-pressed=true]) { --terra-expedition: url("./atmosphere/bg_rogue_2.webp"); }
+body:has([data-is-theme="4"][aria-pressed=true]) { --terra-expedition: url("./atmosphere/bg_rogue_3.webp"); }
+body:has([data-is-theme="5"][aria-pressed=true]) { --terra-expedition: url("/event-preview/bg_rogue_4/background.webp"); }
+body:has([data-is-theme="6"][aria-pressed=true]) { --terra-expedition: url("/event-preview/bg_rogue_5/background.webp"); }
+body:has([data-is-theme="7"][aria-pressed=true]) { --terra-expedition: url("/event-preview/bg_iberia_1/background.webp"); }
+:root:not([data-edition="endfield"]) body:has(main [data-is-theme]) {
+  /* Keep the title readable when the mobile crop puts bright sky behind it. */
+  --expedition-title: radial-gradient(ellipse 440px 140px at max(160px, calc((100% - var(--frame-max)) / 2 + 180px)) 104px,
+    color-mix(in srgb, var(--expedition-ground) 72%, transparent) 38%, transparent);
+  background:
+    var(--expedition-title),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--expedition-ground) 87%, transparent),
+      color-mix(in srgb, var(--expedition-ground) 40%, transparent) 37%,
+      color-mix(in srgb, var(--expedition-ground) 10%, transparent) 72%,
+      color-mix(in srgb, var(--expedition-ground) 29%, transparent)),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--expedition-ground) 39%, transparent), transparent 90px,
+      color-mix(in srgb, var(--expedition-ground) 71%, transparent) 400px, var(--expedition-ground) 800px),
+    var(--terra-expedition) center 22% / cover no-repeat, var(--bg);
+  background-attachment: fixed;
+}
+:root[data-theme="light"]:not([data-edition="endfield"]) body:has(main [data-is-theme]) {
+  background-image:
+    var(--expedition-title),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--expedition-ground) 93%, transparent),
+      color-mix(in srgb, var(--expedition-ground) 62%, transparent) 37%,
+      color-mix(in srgb, var(--expedition-ground) 8%, transparent) 73%,
+      color-mix(in srgb, var(--expedition-ground) 24%, transparent)),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--expedition-ground) 42%, transparent), transparent 90px,
+      color-mix(in srgb, var(--expedition-ground) 68%, transparent) 360px, var(--expedition-ground) 780px),
+    var(--terra-expedition);
+}

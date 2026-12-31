@@ -39,11 +39,12 @@ function regionalRow(row: CalendarRow, event: ScheduleEvent | undefined, schedul
     return { ...row, releaseTiming, isPredicted: row.bannerName ? row.isPredicted : isReleaseEstimate(releaseTiming) };
   }
   const banner = 'pullBanner' in row ? row.pullBanner : null;
+  const poolClose = banner && schedule?.banners?.[banner.name]?.endAt;
   return {
     ...row, poster: event.poster,
     dateRange: (row.modeId ? event.global.releaseDate : event.global.dateRange) ?? row.dateRange,
     releaseTiming, isPredicted: false, start: Date.parse(startAt), end: Date.parse(endAt),
-    pullBanner: banner ? { ...banner, end: Date.parse(schedule?.banners?.[banner.name]?.endAt ?? endAt) } : null,
+    pullBanner: banner && poolClose ? { ...banner, end: Date.parse(poolClose) } : banner,
   };
 }
 
@@ -55,7 +56,9 @@ function calendarDetails(events: readonly ScheduleEvent[], timelineRows: readonl
 
   return new Map(events.map(event => {
     const row = firstRow.get(event.name);
-    if (!row) return [event.name, event] as const;
+    // A withdrawn pool still has a row for navigation. Its old projected
+    // dates must not leak back into the drawer from that row.
+    if (!row || (event.bannerName && !event.global.dateRange)) return [event.name, event] as const;
     const global = {
       ...event.global, dateRange: row.dateRange, releaseTiming: row.releaseTiming,
       ...('start' in row && row.start < 8.64e15 ? { startAt: new Date(row.start).toISOString(), endAt: new Date(row.end).toISOString() } : {}),
@@ -67,10 +70,13 @@ function calendarDetails(events: readonly ScheduleEvent[], timelineRows: readonl
 /** Upcoming and Past select the list and calendar together. Archive entries
  * come from the full catalogue since older exports pruned finished rows. */
 export function scheduleViewAt({ globalEvents, calendarRows, externalEvents, schedule, server, now }: ScheduleSource) {
-  const events = regionalEvents(globalEvents.map(event => withdrawPassedForecast(event, now)), schedule, server);
+  // The exported and upgraded Global rows already include the EN client.
+  // Reapplying that table could undo a later published correction.
+  const local = server === 'en' ? undefined : schedule;
+  const events = regionalEvents(globalEvents.map(event => withdrawPassedForecast(event, now)), local, server);
   const byName = new Map(events.map(event => [event.name, event]));
   const regionalRows = calendarRows.flatMap((source): CalendarRow[] => {
-    const row = regionalRow(source, byName.get(source.name), schedule);
+    const row = regionalRow(source, byName.get(source.name), local);
     if (server === 'en') return [row];
     const name = source.bannerName ?? ('pullBanner' in source ? source.pullBanner?.name : source.pullBannerName);
     const window = name ? schedule?.banners?.[name] : undefined;

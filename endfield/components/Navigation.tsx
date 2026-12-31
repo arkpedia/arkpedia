@@ -6,7 +6,7 @@ import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import XButton from '@/components/ui/XButton';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteFooter from '@/components/layout/SiteFooter';
-import GameArt from './GameArt';
+import SiteBrandMark from '@/components/layout/SiteBrandMark';
 import { ServerClock, ServerProvider, Settings } from './Server';
 import GameIcon from './GameIcon';
 import styles from './Navigation.module.css';
@@ -60,7 +60,7 @@ const about = { label: 'About', items: aboutItems };
 
 function Brand() {
   return <Link href={siteHref('/')} className="site-brand" aria-label="Arkpedia Endfield home" prefetch={false}>
-    <GameArt src="/essential-icons/Arkpedia.webp" width={26} height={26} alt="" className="site-brand-mark-img" />
+    <SiteBrandMark />
     <span className="site-brand-text">ARKPEDIA</span>
   </Link>;
 }

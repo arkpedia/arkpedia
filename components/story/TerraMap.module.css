@@ -18,6 +18,14 @@ main.workspace[data-terra] {
   padding: 0;
 }
 :global(body):has(.workspace [data-terra-intro]) :global(.statistics-prompt) { display: none; }
+/* The workspace's data-instant also skips the camera transform in
+   motion.css. Suppress the remaining reveal and trace effects on static art. */
+.workspace[data-instant] :is([data-terrain], [data-terra-shade], [data-terra-relief]) {
+  transition: none;
+}
+.workspace[data-instant] :is([data-terra-fade], [data-terra-trace], [data-terra-model], [data-node], [data-local-story], [data-local-from]) {
+  animation: none;
+}
 .workspace::after {
   content: '';
   position: absolute;

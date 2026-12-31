@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useRef, useState } from 'react';
 import { formatShortDate } from '@/lib/i18n/dateFormat';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
@@ -109,7 +110,8 @@ export default function CommunityFader({ videos, now, context, event, showHeader
   }, [hasSlides]);
   // With one slide it still turns while there are other videos for the slot.
   const canTurn = slides.length > 1 || featuredVideos.length > 1;
-  const held = paused || offscreen;
+  const reduced = useReducedMotion();
+  const held = reduced || paused || offscreen;
   // Counts each start of the turn's timer, so the timer bar starts over with it.
   const [cycle, setCycle] = useState(0);
 
@@ -233,7 +235,7 @@ export default function CommunityFader({ videos, now, context, event, showHeader
           </div>
         ))}
         {/* From the first start of the timer, so the line never runs ahead of it before hydration. */}
-        {canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={FADE_INTERVAL_MS} held={held} />}
+        {!reduced && canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={FADE_INTERVAL_MS} held={held} />}
       </div>
 
       {slides.length > 1 && (

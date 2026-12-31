@@ -18,7 +18,7 @@ export function TerraSettings({ controls, toggle }: { controls: TerraControls; t
     : t('terra.highBudget', { count: budget.meshes });
   return <div className={styles.mapSettings}>
     <button type="button" className={`btn-bare ${styles.ultra}`} aria-label={t('terra.ultra')}
-      aria-pressed={ultra} aria-describedby="terra-ultra-description" disabled={device.saver || device.slow}
+      aria-pressed={ultra} aria-describedby="terra-ultra-description" disabled={device.reduced || device.saver || device.slow}
       title={t(ultra ? 'terra.ultraReset' : 'terra.ultraDescription')} onClick={toggleUltra}>
       <strong>{t('terra.ultra')}</strong>
       <small id="terra-ultra-description">{t('terra.ultraDescription')}</small>

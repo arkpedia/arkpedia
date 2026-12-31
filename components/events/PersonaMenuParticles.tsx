@@ -1,3 +1,5 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { subscribeReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useRef, type CSSProperties } from 'react';
 
 export type ParticleTrack = {
@@ -19,7 +21,6 @@ export default function PersonaMenuParticles({ emitter, tracks, mask, style, ani
   useEffect(() => {
     const element = surface.current;
     if (!element) return;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let animations: Animation[] = [];
 
     function stop() {
@@ -28,7 +29,7 @@ export default function PersonaMenuParticles({ emitter, tracks, mask, style, ani
     }
     const refresh = () => {
       stop();
-      if (motion.matches) return;
+      if (reducedMotion()) return;
       const elapsed = Math.max(0, performance.now() - animationStart);
       animations = Array.from(element.children, (particle, index) => {
         const { frames, duration, delay } = tracks[index];
@@ -43,10 +44,10 @@ export default function PersonaMenuParticles({ emitter, tracks, mask, style, ani
     };
 
     refresh();
-    motion.addEventListener('change', refresh);
+    const unsubscribeMotion = subscribeReducedMotion(refresh);
     return () => {
       stop();
-      motion.removeEventListener('change', refresh);
+      unsubscribeMotion();
     };
   }, [tracks, animationStart]);
 

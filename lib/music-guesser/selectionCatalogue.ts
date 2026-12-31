@@ -1,7 +1,7 @@
 // Server-only: project small group labels/dates, not the event calendar or albums.
 import albums from '@/data/albums.json';
 import stageContent from '@/data/stages-content.json';
-import { loadAllEventYears } from '@/lib/events/loadEventsData';
+import { getCalendarEvents } from '@/lib/schedule/globalEvidenceServer';
 import { isInstrumentalVersion, normalizeTitle } from './game';
 import type { SongChoice } from './game';
 import { connectionGroupId } from './selection';
@@ -27,7 +27,7 @@ export function getMusicSelectionCatalogue(songs: SongChoice[]): { songs: SongCh
     const key = eventKey(name), previous = releases.get(key);
     if (date && (!previous || date < previous)) releases.set(key, date);
   };
-  for (const event of loadAllEventYears() as EventRelease[]) remember(event.name, confirmedRelease(event));
+  for (const event of getCalendarEvents() as EventRelease[]) remember(event.name, confirmedRelease(event));
   // The stage index contains Global release dates for launch chapters and
   // older events missing from the calendar (e.g. Ancient Forge).
   for (const stage of Object.values(stageContent)) remember(stage.name, stage.release_date);

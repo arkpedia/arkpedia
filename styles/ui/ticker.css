@@ -17,12 +17,16 @@
   pointer-events: none;
   overflow: hidden;
   height: 0;
+  --ticker-height: 32px;
   /* How far each end of the amber band fades out: the band sweeps in from the right and
      away to the left (styles/core/motion.css) with a soft edge, not a hard line. */
   --ticker-feather: min(24vw, 200px);
 }
 .ticker-bar.visible {
-  height: 32px;
+  /* The scrolling track is absolute. A stationary track stays in flow
+     so either reduced-motion setting can show every wrapped line. */
+  height: auto;
+  min-height: var(--ticker-height);
 }
 /* The amber band: wider than the bar by its two feathered ends, which sit just off screen
    while it covers the bar, so at rest the bar is solid amber edge to edge. */
@@ -40,7 +44,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  height: 100%;
+  min-height: var(--ticker-height);
   display: flex;
   align-items: center;
   white-space: nowrap;
@@ -53,6 +57,7 @@
 
 .ticker-text {
   padding: 0 24px;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -79,7 +84,10 @@
     white-space: normal;
     padding: 4px 0;
   }
-  .ticker-text {
-    padding: 0 24px;
-  }
+}
+:root[data-ambient="off"] .ticker-track {
+  animation: none;
+  position: static;
+  white-space: normal;
+  padding: 4px 0;
 }

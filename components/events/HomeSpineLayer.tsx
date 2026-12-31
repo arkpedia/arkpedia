@@ -1,3 +1,5 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { subscribeReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
@@ -25,7 +27,6 @@ export default function HomeSpineLayer({ source, animation, still, style, shadow
     const shadow = shadowCanvas.current;
     const shadowContext = shadow?.getContext('2d');
     const signal = new AbortController();
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let release: (() => void) | undefined;
     async function prepare() {
@@ -46,9 +47,10 @@ export default function HomeSpineLayer({ source, animation, still, style, shadow
       const loop = state.setAnimation(0, animation, true);
       const [x0, x1, y0, y1] = bounds;
       const width = x1 - x0, height = y1 - y0;
+      let reduced = reducedMotion();
       function draw(time: number) {
         if (!target || signal.signal.aborted) return;
-        loop.trackTime = motion.matches ? 0 : Math.max(0, time - animationStart) / 1000;
+        loop.trackTime = reduced ? 0 : Math.max(0, time - animationStart) / 1000;
         state.apply(pose);
         pose.updateWorldTransform();
         shared.frame(target, width, height, renderer => {
@@ -70,12 +72,16 @@ export default function HomeSpineLayer({ source, animation, still, style, shadow
           shadowContext.clearRect(0, 0, shadow.width, shadow.height);
           shadowContext.drawImage(target, 0, 0);
         }
-        if (!motion.matches) frame = requestAnimationFrame(draw);
+        if (!reduced) frame = requestAnimationFrame(draw);
       }
-      const change = () => { cancelAnimationFrame(frame); draw(performance.now()); };
-      motion.addEventListener('change', change);
-      release = () => { motion.removeEventListener('change', change); atlas.dispose(); shared.release(); };
-      change();
+      const change = () => {
+        reduced = reducedMotion();
+        cancelAnimationFrame(frame);
+        draw(performance.now());
+      };
+      const unsubscribeMotion = subscribeReducedMotion(change);
+      release = () => { unsubscribeMotion(); atlas.dispose(); shared.release(); };
+      draw(performance.now());
       setReady(true);
       onReady?.(true);
     }

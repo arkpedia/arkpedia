@@ -38,7 +38,7 @@
   clip-path: polygon(var(--edge) 0, var(--end) 0, calc(var(--end) - var(--slant)) 100%, calc(-1 * var(--edge)) 100%);
 }
 .theme[data-open] .slice { --end: calc(var(--unit) + var(--slant) / 2 + var(--extra)); }
-.theme:first-child .slice { --edge: 0px; }
+.theme:first-of-type .slice { --edge: 0px; }
 .theme:last-child .slice { --end: calc(var(--unit) + var(--slant)); }
 .theme:last-child[data-open] .slice { --end: calc(var(--unit) + var(--slant) + var(--extra)); }
 .banner {
@@ -60,10 +60,17 @@
 .theme[data-open] .banner { transform: translateX(calc(var(--slant) / -2)); opacity: 1; }
 .slice::before, .slice::after { position: absolute; content: ''; inset: 0; inset-inline-start: calc(-1 * var(--slant)); z-index: 1; }
 .slice::before {
-  background: linear-gradient(0deg, var(--scrim-ground), color-mix(in srgb, var(--scrim-ground) 70%, transparent) 20%, transparent 68%);
+  /* Keep the same dark backing behind captions in both page themes. */
+  background: linear-gradient(0deg,
+    color-mix(in srgb, var(--scrim-ground) 94%, transparent),
+    color-mix(in srgb, var(--scrim-ground) 79%, transparent) 20%,
+    color-mix(in srgb, var(--scrim-ground) 19%, transparent) 53%, transparent 80%);
 }
 .slice::after { border-block-end: 3px solid transparent; }
-.theme[aria-pressed=true] .slice::after { border-color: var(--teal); }
+.theme[aria-pressed=true] .slice::after {
+  border-block-end-color: var(--scrim-teal);
+  box-shadow: inset 0 -16px 35px -22px color-mix(in srgb, var(--scrim-teal) 70%, transparent);
+}
 .theme:focus-visible .slice::after { border-block: 3px solid var(--scrim-teal); }
 .caption {
   position: absolute;
@@ -77,6 +84,7 @@
   white-space: nowrap;
   font: 700 15px/1.1 var(--font-display);
   color: var(--scrim-ink-bright);
+  text-shadow: 0 2px 8px var(--scrim-ground);
   text-transform: uppercase;
   letter-spacing: .05em;
 }
@@ -207,7 +215,7 @@
   /* A phone pins only the floor row: the action buttons took a quarter of the screen.
      They scroll away with the page and stay one scroll up. */
   .sticky { display: contents; }
-  .sticky > .actions { padding-top: 8px; }
+  .sticky > .actions { padding-top: 8px; background: var(--bg); }
   .sticky > .floors { position: sticky; z-index: 5; top: var(--nav-h, 60px); background: var(--bg); margin-bottom: 10px; }
 }
 @media (max-width: 360px) {

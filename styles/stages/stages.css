@@ -267,6 +267,10 @@
 /* The map area reserves the schematic's aspect ratio, so switching to the
    in-game render cannot resize the section and shove the page around. */
 .stage-map-area {
+  /* The map tiles, paths and HUD are drawn for a dark field in both themes. */
+  background: var(--scrim-ground);
+  color: var(--scrim-ink);
+  border-radius: var(--radius);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -337,9 +341,6 @@
   box-sizing: border-box;
 }
 .stage-tile-void:not(.stage-map-on) {
-  stroke: var(--line);
-}
-.stage-embedded .stage-tile-void:not(.stage-map-on) {
   stroke: color-mix(in srgb, var(--scrim-ink) 14%, transparent);
 }
 .op-section:fullscreen,

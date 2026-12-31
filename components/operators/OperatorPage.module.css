@@ -99,7 +99,6 @@
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-top: 2px solid var(--teal);
   border-radius: var(--radius-frame);
   background: var(--panel);
   /* r11 quiet polish: a boxed panel's soft depth (docs/development/ui-primitives.md rule 23). */
@@ -107,7 +106,7 @@
   container: operatorDetails / inline-size;
   --panel-inset: 16px;
 }
-.panelHeader { position: relative; z-index: 8; flex-shrink: 0; border-bottom: 1px solid var(--line-soft); background: var(--panel); }
+.panelHeader { composes: section-rule from global; --rule-inset: var(--panel-inset); position: relative; z-index: 8; flex-shrink: 0; border-bottom: 1px solid var(--line-soft); background: var(--panel); }
 /* The header's content and the reading area's sections start on --panel-inset (set
    on .details), so the section boxes line up with the name and the picker above them;
    the area was 4px (8px on a phone) inside the header's edge. */

@@ -1,3 +1,4 @@
+import { savingsTimeline } from '../../lib/pulls/savingsTimeline';
 import { dailyRecruitAverage, recruitmentTimeline, smartRecruitPool } from '../../lib/pulls/recruitmentCertificates';
 import firstClears from '../../data/pull-first-clears.json';
 import freeRewardCatalogue from '../../data/free-rewards.json';
@@ -481,7 +482,10 @@ test('planner banner windows are the shared banner records, and unconfirmed ones
   const { getPullSchedule } = await import('../../lib/pulls/schedule');
   const { resolvePullBannerWindows } = await import('../../lib/pulls/bannerWindows');
   const { getAllHeadhuntingBanners } = await import('../../lib/gacha/headhuntingBannerData');
-  const banners=getAllHeadhuntingBanners(), planned=getPullSchedule();
+  const { getGlobalEvidence } = await import('../../lib/schedule/globalEvidenceServer');
+  const { resolveBannerEvidence } = await import('../../lib/schedule/canonical');
+  const banners = getAllHeadhuntingBanners().map(b => resolveBannerEvidence(b, getGlobalEvidence()));
+  const planned = getPullSchedule();
   const resolved=new Map(resolvePullBannerWindows(banners).map(banner=>[banner.name,banner.global_date]));
   let confirmed=0;
   for (const plan of planned) {
@@ -1068,4 +1072,56 @@ test('unified cert shop plan settings round-trip and reject invalid values', () 
     assert.throws(() => parsePullPlan(JSON.stringify({ ...saved, incomeSettings: { ...incomeSettings, ...patch } })));
   }
   assert.throws(() => parsePullPlan(JSON.stringify({ ...saved, greenCerts: '-50' })));
+});
+
+test('the chart bills only due budgets at each exact close, including simultaneous goals and shortfalls', () => {
+  const today = new Date('2026-09-15T08:00:00Z');
+  const late = { ...a, name: 'Late', endAt: '2026-09-15T19:00:00Z' };
+  const shared = { ...a, name: 'Same close' };
+  const expired = banner('Past', '2026-09-02', '2026-09-13');
+  const fixtures = [expired, late, a, shared];
+  const rows = planBudgets(fixtures.map(({ name, end }) => ({ banner: name, spendOn: end, pulls: 20 })),
+    fixtures, today, () => 25);
+  const close = new Date(Date.parse(a.endAt!) - 1);
+  const plot = (target: Date) => savingsTimeline({ now: today, target, server: 'en', start: 25, end: 25, rows,
+    totalAt: () => ({ pulls: { pulls: 32 }, free: 7 }) });
+  assert.equal(plot(new Date(+close - 1)).at(-1)?.spent, 0);
+  assert.equal(plot(close).at(-1)?.remaining, -15);
+  assert.deepEqual(plot(new Date(Date.parse(late.endAt) - 1)).map(p => [p.gross, p.before, p.drop, p.remaining]),
+    [[25, 25, 0, 25], [25, 25, 40, -15], [25, -15, 20, -35]]);
+});
+
+test('the chart keeps unused free draws and pack tickets out of ordinary savings', () => {
+  const limited = { ...a, freeTicket: 24, freePulls: 24, packTickets: [{ start: +now, pulls: 10 }] };
+  for (const [amount, free, tickets, spent] of [[120, 24, 10, 86], [30, 24, 6, 0], [4, 4, 0, 0]]) {
+    const rows = planBudgets([{ banner: limited.name, spendOn: limited.end, pulls: amount }], [limited], now, () => 100);
+    const points = savingsTimeline({ now, target: new Date(Date.parse(limited.endAt!) - 1), start: 100, end: 100, server: 'en',
+      rows, totalAt: () => ({ pulls: { pulls: 124 }, free: 24 }) });
+    const final = points.at(-1)!;
+    assert.deepEqual([final.planned, final.free, final.tickets, final.spent], [amount, free, tickets, spent]);
+    assert.equal(final.remaining, rows[0].remaining);
+    assert.ok(points.every(p => p.gross === 100));
+  }
+});
+
+test('savings markers include skips, aliases and free plans without changing unrelated spending', () => {
+  const free = { ...banner('Limited', undefined, undefined, 24), aliases: ['Old name'], sixStars: ['Featured', 'Featured'] };
+  const skipped = { ...a, name: 'Zero budget', globalLineupPending: true, sixStars: ['Unconfirmed'] };
+  const unplanned = { ...a, name: 'No budget' };
+  const expired = banner('Expired', '2026-08-19', '2026-08-22');
+  const rows = planBudgets([
+    { banner: 'Old name', spendOn: free.end, pulls: 10 },
+    { banner: skipped.name, spendOn: skipped.end, pulls: 0 },
+    { banner: a.name, spendOn: a.start, pulls: 5 }, // A regular pool is still charged.
+  ], [free, skipped, a], now, () => 50);
+  const target = new Date(Date.parse(a.endAt!) - 1);
+  const samples = savingsTimeline({ now, target, server: 'en', start: 50, end: 50, rows,
+    pollBanners: [free, skipped, unplanned, expired, b], totalAt: () => ({ pulls: { pulls: 50 }, free: 0 }) });
+  const last = samples.at(-1)!;
+  assert.deepEqual(last.markers.map(m => [m.name, m.pulls]), [['Limited', 10], ['Zero budget', 0], ['No budget', 0]]);
+  assert.equal(samples.flatMap(p => p.markers).length, 3);
+  assert.deepEqual(last.markers[0].featured, ['Featured']);
+  assert.deepEqual(last.markers[1].featured, []);
+  assert.deepEqual([last.planned, last.free, last.spent, last.remaining, last.drop], [15, 10, 5, 45, 0]);
+  assert.equal(samples.find(p => p.drop)?.day, a.start);
 });

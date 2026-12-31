@@ -12,8 +12,7 @@ import { getSkillList } from '../../lib/operators/operatorTypes';
 import { baseSkillDisplayName, getBaseSkillIconPath, getSkillIconPath } from '../../lib/operators/operatorIconPaths';
 import { getOperatorIconPath } from '../../lib/operators/operatorIcon';
 import map from '../../data/game-account-map.json';
-import banners from '../../data/headhunting_banners.json';
-import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
+import { getCanonicalSchedule } from '../../lib/schedule/canonicalServer';
 import type { RegionalSchedules } from '../../lib/time/regional';
 import { ownershipSince } from '../lib/community-debut';
 import { portraitStatus } from '../../lib/operators/operatorPortrait';
@@ -40,6 +39,7 @@ import {
 } from '../../lib/tier-list/catalogue';
 
 const operators = getAllOperators();
+const { banners } = getCanonicalSchedule();
 const aliases = buildOperatorNameAliases(operators);
 const records = getTemporaryOperators();
 const directory: OperatorDirectory = {
@@ -85,7 +85,7 @@ fs.writeFileSync(path.join(process.cwd(), 'data/community-operator-catalogue.jso
   return {
   name:op.name,charIds,...(charIds[0]&&!publicFileExists(portraitPath(`${charIds[0]}#1`))?{noPortrait:true}:{}),
   rarity:op.rarity??0,className:op.class??'',...(op.branch?{branch:op.branch}:{}),icon:getOperatorIconPath(op),skills:getSkillList(op).length,skillIcons:getSkillList(op).map(skill=>skill.icon || getSkillIconPath(op.name,skill.name)),art:artFor(op),
-  roster:rosterMetadata(op),ownershipSince:ownershipSince(op,banners as HeadhuntingBanner[],regional),
+  roster:rosterMetadata(op),ownershipSince:ownershipSince(op,banners,regional),
 };}))+'\n');
 
 // Polls can be Preview-only and absent from the published content release. Bundle

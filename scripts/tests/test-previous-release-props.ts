@@ -302,6 +302,8 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.ongoingEvents[].startAt': "an event's exact opening (GameWindowTimes, optional), present only on events the client or an announcement timed; finalizeHome falls back to the date range without it",
     '.ongoingEvents[].endAt': "an event's exact close, optional the same way, with the same fallback",
     '.ongoingEvents[].timingSource': "optional source for the exact event window; older records can derive provenance from the regional calendar",
+    '.ongoingEvents[].status': 'optional regional notice or client metadata. Older events derive timing from the source URL or forecast note.',
+    '.upcomingEvents[].status': 'the same optional timing evidence for upcoming events',
     '.ongoingEvents[].releaseTiming': 'optional event-time provenance; old records use their source or forecast note until refreshed',
     '.upcomingEvents[].releaseTiming': 'the same optional provenance for the next event',
     '.upcomingEvents[].priorEstimate': "the estimate a datamined Global window replaced, kept so the importer can put it back (sync-regional-schedules.mjs, in arkpedia-data); no page reads it",

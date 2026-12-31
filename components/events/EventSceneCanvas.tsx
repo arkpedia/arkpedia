@@ -1,3 +1,5 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { subscribeReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
@@ -17,7 +19,6 @@ export default function EventSceneCanvas({ source, background, animationStart, o
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const abort = new AbortController();
     let player: GameUiPlayer | undefined;
     let raf = 0;
@@ -27,7 +28,7 @@ export default function EventSceneCanvas({ source, background, animationStart, o
       onReady?.(false);
     }
     function play(scene: GameUiPlayer) {
-      if (!element || motion.matches || abort.signal.aborted) return;
+      if (!element || reducedMotion() || abort.signal.aborted) return;
       const surface = element;
       const render = (time: number) => {
         const width = Math.min(surface.clientWidth, scene.scene.width);
@@ -43,7 +44,7 @@ export default function EventSceneCanvas({ source, background, animationStart, o
     function preferenceChanged() {
       stop();
       if (player) play(player);
-      else if (!motion.matches) void prepare();
+      else if (!reducedMotion()) void prepare();
     }
     let loading = false;
     async function prepare() {
@@ -60,12 +61,12 @@ export default function EventSceneCanvas({ source, background, animationStart, o
         // The scene keeps its still image if the original effects cannot render.
       } finally { loading = false; }
     }
-    if (!motion.matches) void prepare();
-    motion.addEventListener('change', preferenceChanged);
+    if (!reducedMotion()) void prepare();
+    const unsubscribeMotion = subscribeReducedMotion(preferenceChanged);
     element.addEventListener('webglcontextlost', stop);
     return () => {
       abort.abort();
-      motion.removeEventListener('change', preferenceChanged);
+      unsubscribeMotion();
       element.removeEventListener('webglcontextlost', stop);
       cancelAnimationFrame(raf);
       player?.dispose();

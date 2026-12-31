@@ -23,7 +23,7 @@ import { plannerOperators, releaseMarker } from '@/lib/operators/operatorAvailab
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getSkillIconPath } from '@/lib/operators/operatorIconPaths';
 import { highlightStats } from '@/components/ui/HighlightedText';
-import { PlannerOperator, PlannerOperatorSummary, Skill, OperatorModule, PromotionTier, getSkillList, type CostGroup } from '@/lib/operators/operatorTypes';
+import { PlannerOperator, Skill, OperatorModule, PromotionTier, getSkillList, type CostGroup } from '@/lib/operators/operatorTypes';
 import { buildAliasMap } from '@/lib/operators/operatorAliases';
 import { checkItemSortIds } from '@/lib/farming/materialSortOrder';
 import { depotNames, uncataloguedCosts } from '@/lib/farming/materialCatalogue.mjs';
@@ -53,8 +53,9 @@ import { applyGoal, goalBlocker, goalReady, plannerModules, priceGoal, type Buil
 import { BUYING_EVENT, readBuying, writeBuying } from '@/lib/planner/buying';
 import { FARMING_METHOD_EVENT, NO_FARMING_METHOD, incomingFor, readFarmingMethod, writeFarmingMethod, type FarmingMethod } from '@/lib/planner/farmingMethod';
 import { CRAFTING_EVENT, readCrafting, writeCrafting } from '@/lib/planner/crafting';
+import { alignFarmingCalendar, withFarmingCalendar } from '@/lib/planner/farmingCalendar';
 import { plannerPageData } from '@/lib/planner/plannerPageData';
-import { packOperatorPlanner, plannerBaseArt, restoreOperatorPlanner, type OperatorPlannerProps as Props } from '@/lib/planner/operatorPlannerPage';
+import { packOperatorPlanner, plannerBaseArt, plannerEliteArt, restoreOperatorPlanner, type OperatorPlannerProps as Props } from '@/lib/planner/operatorPlannerPage';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import {
@@ -1194,7 +1195,17 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
 
         <div {...tabPanelProps('planner-mode', plannerMode)} ref={modeHold.ref} style={modeHold.style}>
         {plannerMode === 'simple' ? (
-          <SimplePlanner missingShares={simpleShares} materialsPanel={materialsPanel} materialsControls={goalFilter} levelsLocked={levelsLocked} clearControl={clearControl('simple')} operators={operators} selectedNames={selectedNames} states={builderStates} details={detailCache} bills={bills} combinedBill={combinedBill} selected={summaryName} onSelect={setSummaryName}
+          <SimplePlanner onMove={moveOperator} onDepot={() => {
+            modeHold.capture();
+            setPlannerMode('experimental');
+            setDepotOpen(true);
+            requestAnimationFrame(() => {
+              const panel = depotPanelRef.current;
+              if (!panel) return;
+              panel.querySelector<HTMLElement>('button[aria-expanded]')?.focus({ preventScroll: true });
+              window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 90 });
+            });
+          }} missingShares={simpleShares} materialsPanel={materialsPanel} materialsControls={goalFilter} levelsLocked={levelsLocked} clearControl={clearControl('simple')} operators={operators} selectedNames={selectedNames} states={builderStates} details={detailCache} bills={bills} combinedBill={combinedBill} selected={summaryName} onSelect={setSummaryName}
             onEdit={(name, step) => { setSimpleNewOperator(!selectedNames.includes(name)); addOperator(name); setSummaryName(name); setSimpleStep(step ?? (selectedNames.includes(name) || levelsLocked ? 'goal' : 'current')); setWizard({ flow: 'goal', step: 'one', queue: [name], index: 0, fromPick: false }); }}
             onRemove={removeOperator} onRetry={fetchOperatorDetail} failedNames={failedNames} />
         ) : (<>
@@ -1671,12 +1682,13 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/planner
      below: an alter's `alternate` field can point at a record global has not shipped,
      and the map has to resolve it either way or buildAliasMap throws. */
   const aliases = buildAliasMap(getAllOperators().map((op) => ({ name: op.name, alternate: op.alternate, aliases: op.aliases })));
-  const operators: PlannerOperatorSummary[] = allOps.map((op) => ({
+  const operators: Props['operators'] = allOps.map((op) => ({
     name: op.name,
     rarity: op.rarity,
     /* Class, not branch: the grid filters by the eight classes, and Chiave's
        "Pioneer" is a level of detail a planning screen has no use for. */
     className: op.class ?? null,
+    hasEliteArt: publicFileExists(decodeURIComponent(plannerEliteArt(op))),
     art: (() => { const src = plannerBaseArt(op); return publicFileExists(decodeURIComponent(src)) ? src : getOperatorIconPath(op); })(),
     ...(aliases[op.name] ? { aliases: aliases[op.name] } : {}),
     ...releaseMarker(op),
@@ -1869,7 +1881,14 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/planner
 
   return { props: { operators: operators.filter((op) => !unplannable.has(op.name) && !unfaced.has(op.name)) } };
 }, {
-  finalize: async props => plannerPageData(props),
+  // Older published planner rows lack the art flag. Check the bundled asset
+  // index for those rows as well, without shipping the index to the browser.
+  finalize: async props => plannerPageData({
+    ...await withFarmingCalendar(props),
+    operators: props.operators.map(op => op.hasEliteArt !== undefined ? op : {
+      ...op, hasEliteArt: publicFileExists(decodeURIComponent(plannerEliteArt(op))),
+    }),
+  }),
   tables: {
     'base-formulas': async () => (await import('@/data/base-formulas.json')).default,
     'battle-records': async () => (await import('@/data/battle-records.json')).default,
@@ -1884,10 +1903,11 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/planner
     'material-sanity': async () => (await import('@/data/material-sanity.json')).default,
     // What the events up to a date give, for the Farming method (scripts/build/build-farming-events.ts).
     'farming-events': async () => {
+      const { getCanonicalSchedule } = await import('@/lib/schedule/canonicalServer');
+      const { getPullSchedule } = await import('@/lib/pulls/schedule');
       const table = (await import('@/data/farming-events.json')).default;
       const aliases = await loadCanonicalMaterialNames();
-      if (!Object.keys(aliases).length) return table;
-      return {
+      return alignFarmingCalendar({
         ...table,
         events: table.events.map((event) => ({
           ...event,
@@ -1897,7 +1917,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/planner
             unlimited: [...new Set(event.shop.unlimited.map((name) => aliases[name] ?? name))],
           },
         })),
-      };
+      }, getCanonicalSchedule().calendar, getPullSchedule());
     },
     // The permanent modes' unclaimed rewards, for the Farming method (scripts/build/build-permanent-rewards.mjs).
     'permanent-rewards': async () => {

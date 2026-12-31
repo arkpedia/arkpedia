@@ -146,8 +146,10 @@ test('long menus stay reachable in a short window and close before header utilit
     await page.keyboard.press('Tab');
     await expect(servers.nth(index)).toBeFocused();
   }
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /Switch to (light|dark) mode/ })).toBeFocused();
+  for (const name of ['Top bar', 'Left sidebar', /Switch to (light|dark) mode/, 'System', 'Reduced']) {
+    await page.keyboard.press('Tab');
+    await expect(settings.getByRole('button', { name, exact: true })).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(page.getByRole('checkbox', { name: 'Use original visualizer waves' })).toBeFocused();
   // Account and data close the menu's tab order.
@@ -191,4 +193,38 @@ test('Schedule is a menu of Events and Calendar, lit by the view showing', async
   // Elsewhere neither is lit, and the menu is not.
   await page.goto('/farming');
   await expect(trigger).not.toHaveClass(/\bactive\b/);
+});
+
+test('desktop layout and motion persist without replacing the mobile drawer', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'switches viewports itself');
+  await page.goto('/schedule');
+  const bar = page.locator('.site-nav');
+  const settings = bar.getByRole('button', { name: 'Settings', exact: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await settings.click();
+  await button('Reduced').click();
+  await button('Left sidebar').click();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ambient', 'off');
+  await expect(button('Expand navigation')).toBeVisible();
+  await expect(page.locator('.site-nav-spacer')).toBeHidden();
+  await button('Database').click();
+  await expect(bar.getByRole('link', { name: 'Operators', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button('Database')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button('Expand navigation')).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bar).toBeHidden();
+  await expect(page.locator('.mobile-nav-menu-btn')).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await button('Expand navigation').click();
+  await settings.click();
+  await button('Top bar').click();
+  await button('System').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-ambient', 'off');
+  await expect(page.locator('.site-nav-spacer')).toBeVisible();
+  await expect(button('Expand navigation')).toBeHidden();
 });

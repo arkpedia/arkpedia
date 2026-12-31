@@ -56,6 +56,27 @@ test('a saved server can add a LIVE badge after first paint without changing til
   assert.match(html, /href="\/pull-planner\?banner=Test\+banner"/);
 });
 
+test('a known Global event without an EN pool keeps the planner forecast deadline', () => {
+  const close = end - 7 * 24 * hour;
+  const calendarRows = [{ ...row, pullBanner: { name: 'Test banner', end: close } }];
+  const at = (now: number) => scheduleViewAt({ ...source, calendarRows, server: 'en', schedule: undefined, now });
+  assert.equal(at(close - 1).upcoming[0].pullBannerName, 'Test banner');
+  assert.equal(at(close).upcoming[0].pullBannerName, null);
+  assert.equal(at(close).upcoming[0].isOngoing, true);
+});
+
+test('an older EN client table cannot override an exported correction or a separate pool close', () => {
+  const close = end - 7 * 24 * hour;
+  const calendarRows = [{ ...row, pullBanner: { name: 'Test banner', end: close } }];
+  const at = (now: number) => scheduleViewAt({ ...source, calendarRows, server: 'en', schedule, now });
+  const upcoming = at(start - 1);
+  assert.equal(upcoming.upcoming[0].isOngoing, false);
+  assert.equal(upcoming.eventByName.get(event.name)?.global.startAt, iso(start));
+  assert.equal(upcoming.eventByName.get(event.name)?.global.endAt, iso(end));
+  assert.equal(at(close - 1).upcoming[0].pullBannerName, 'Test banner');
+  assert.equal(at(close).upcoming[0].pullBannerName, null);
+});
+
 test('the local planner link expires before the event moves from Upcoming to Past at the regional close', () => {
   assert.equal(jpAt(start).eventByName.get(event.name)?.global.startAt, regional.startAt);
   assert.equal(jpAt(end - 10 * hour - 1).upcoming[0].pullBannerName, 'Test banner');
@@ -81,6 +102,9 @@ test('neither a live Global banner nor a CN forecast creates a KR calendar bar',
     assert.deepEqual(view.events, []);
     assert.deepEqual(scheduleBarSources([], view.timelineRows, 'kr', now), []);
   }
+  const withdrawn = scheduleViewAt({ globalEvents: [forecast], calendarRows: [calendarRows[1]], externalEvents: [], schedule: undefined, server: 'en', now: start });
+  assert.equal(withdrawn.upcoming[0].dateRange, 'Global date unannounced');
+  assert.equal(withdrawn.eventByName.get(forecast.name)?.global.dateRange, null, 'the drawer cannot restore an expired estimate');
   assert.equal(forecast.global.dateRange, row.dateRange, 'the original release remains intact');
 });
 

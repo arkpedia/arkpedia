@@ -6,7 +6,6 @@ import { restoreSchedulePage } from '../../lib/schedule/schedulePageRows';
 import { restoreSimulatorPage } from '../../lib/gacha/simulatorPageData';
 import { test, expect } from '@playwright/test';
 import regional from '../../data/regional-schedules.json';
-import banners from '../../data/headhunting_banners.json';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
 const NAME = '[Celebration] Sealed With Time';
 const EVENT = '[Celebration] Critical Phase Transition';
@@ -37,22 +36,44 @@ async function account(page: import('@playwright/test').Page, server: string) {
   await page.evaluate(server => { localStorage.setItem('arkpediaAccount', JSON.stringify({ version: 1, server, importedAt: '2026-10-16T00:00:00Z', doctor: 'Regional QA', operators: [], skins: [], cleared: [] }));window.dispatchEvent(new Event('arkpediaAccountChanged')); }, server);
 }
 
+async function simulatorProps(page: import('@playwright/test').Page) {
+  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  return restoreSimulatorPage(unpackPageProps(data.props.pageProps));
+}
+
+async function upcomingBanners(page: import('@playwright/test').Page, server: 'en' | 'jp' | 'kr') {
+  const category = page.getByRole('combobox', { name: 'Banner category' });
+  if (await category.isVisible()) await expect(category).toHaveText('Upcoming');
+  else await expect(page.getByRole('button', { name: 'Upcoming', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const list = page.getByRole('region', { name: 'Banners' });
+  const first = list.locator('.gacha-banner-sidebar-item').first();
+  await expect(first.locator('.gacha-banner-sidebar-date')).toContainText((server === 'en' ? 'Global' : server.toUpperCase()) + ' ·');
+  // The virtual list follows the selection from the server clock. Return to
+  // the live rows on the pinned reader clock without leaving Upcoming.
+  await list.evaluate(element => { element.scrollTop = 0; });
+  await expect(first).toContainText('LIVE NOW');
+  return list;
+}
+
 test('regional banner closes before Global and same-page account changes update live status', async ({ page }) => {
   const closing = new Date(regional.servers.jp.banners[NAME].endAt);
   await page.clock.setFixedTime(new Date(closing.getTime() - 60_000));
   await page.goto("/gacha-simulator");await account(page, 'jp');
   // Use the real record's stable name, independently of translated visible lineup text.
-  const sidebar = page.locator('.gacha-banner-sidebar');
-  await expect(sidebar).toContainText('LIVE NOW');
-  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
-  const props = restoreSimulatorPage(unpackPageProps(data.props.pageProps));
+  const sidebar = await upcomingBanners(page, 'jp');
+  const pool = sidebar.getByTitle(NAME, { exact: true });
+  await expect(pool).toContainText('LIVE NOW');
+  const props = await simulatorProps(page);
   expect(props.__contentTables?.['regional-schedules']?.servers.jp?.banners?.[NAME].endAt).toBe(closing.toISOString());
   await page.clock.setFixedTime(closing);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await expect(sidebar.getByTitle(NAME,{exact:true})).toHaveCount(0);
+  await upcomingBanners(page, 'jp');
+  await expect(pool).toHaveCount(0);
   await account(page, 'en');
-  await expect(sidebar.getByTitle(NAME,{exact:true})).toBeVisible();
+  await upcomingBanners(page, 'en');
+  await expect(pool).toContainText('LIVE NOW');
   await account(page, 'kr');
-  await expect(sidebar.getByTitle(NAME,{exact:true})).toHaveCount(0);
+  await upcomingBanners(page, 'kr');
+  await expect(pool).toHaveCount(0);
 });
 
 test('Saileach uses the local rate-up list or stays pending on a dates-only release', async ({ page }) => {
@@ -75,12 +96,18 @@ test('Saileach uses the local rate-up list or stays pending on a dates-only rele
 
 test('an undated regional Limited deep link exposes no off-rate pool or Global date', async ({ page }) => {
   const server = 'kr';
-  const absent = banners.find(row => row.pull_type === 'limited' && !(row.name in regional.servers[server].banners)
+  // A served release can have additional local dates beyond the checked-out fixtures.
+  await page.goto('/gacha-simulator');
+  const props = await simulatorProps(page);
+  const local = props.__contentTables?.['regional-schedules']?.servers[server]?.banners;
+  expect(local).toBeDefined();
+  const absent = props.banners.find(row => row.pull_type === 'limited' && !(row.name in local!)
     && /^\[(?:Carnival|Celebration|Festival)\]/.test(row.name))?.name;
   test.skip(!absent, 'All local Limited pools now have dates');
   await page.goto('/gacha-simulator?banner=' + encodeURIComponent(absent!));
   await account(page, server);
-  await expect(page.locator('.gacha-featured-section h2')).toContainText('date unknown');
+  await expect(page.getByTitle(absent!, { exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.gacha-featured-section .gacha-banner-date')).toHaveText('KR date unknown');
   await expect(page.locator('.gacha-featured-name')).toHaveCount(0);
   await expect(page.locator('.gacha-action-single')).toBeDisabled();
 });
@@ -121,7 +148,7 @@ test('JP and KR retain event forecasts but show only locally timed banners', asy
   const global = await identities();
   expect(global.length).toBeGreaterThan(5);
   // A CN-based prediction is among them, and stays one on JP and KR.
-  const qualifier = 'CN-based estimate';
+  const qualifier = 'Estimated (CN)';
   const predicted = page.locator('.events-row').filter({ hasText: qualifier }).first();
   await expect(predicted).toBeVisible();
   const predictedName = (await predicted.locator('.events-row-name').textContent())!;
@@ -135,6 +162,7 @@ test('JP and KR retain event forecasts but show only locally timed banners', asy
     if (isMobile) await expectCompactPlan(page);
   }
   await page.goto("/gacha-simulator");await account(page, 'en');
+  const schedules = (await simulatorProps(page)).__contentTables?.['regional-schedules']?.servers;
   const sidebar = '.gacha-banner-sidebar-item';
   await expect(page.locator(sidebar).first()).toBeVisible();
   // Compare the measured virtual window, rather than its initial SSR batch.
@@ -144,12 +172,15 @@ test('JP and KR retain event forecasts but show only locally timed banners', asy
   for (const server of ['jp', 'kr'] as const) {
     await account(page, server);
     await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
-    const own = Object.values(regional.servers[server].banners).filter(window => Date.parse(window.endAt) > Date.parse('2026-10-21T12:00:00Z'));
-    await expect(page.locator(sidebar).first()).toBeVisible();
+    const own = Object.values(schedules?.[server]?.banners ?? {}).filter(window => Date.parse(window.endAt) > Date.parse('2026-10-21T12:00:00Z'));
+    const list = await upcomingBanners(page, server);
+    const pool = list.getByTitle(NAME, { exact: true });
+    await expect(pool).toBeVisible();
+    await expect(pool).toContainText('LIVE NOW');
+    await expect(pool.locator('.gacha-banner-sidebar-date')).toContainText(server.toUpperCase() + ' ·');
+    await expect(list).not.toContainText('Global · Estimated');
     const visible = await names(sidebar, 'title');
     expect(visible.length).toBeLessThanOrEqual(own.length);
-    await expect(page.locator('.gacha-banner-sidebar')).not.toContainText('Estimated Global');
-    await expect(page.getByTitle(NAME, { exact: true })).toBeVisible();
   }
 });
 

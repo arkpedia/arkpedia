@@ -4,15 +4,21 @@ import { publicFileExists, servedAssetExists } from '@/lib/assets/publicAssets';
 import { getMaterialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { EventRewardsFile } from '@/lib/events/tableRewards';
 import { parseInstant } from '@/lib/time/servers.mjs';
+import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
+import { projectedPackName } from './projectedPackNames';
+import { eventOffers, type EventOffer } from './projectedPacks';
 import type { UpcomingBanner } from './pulls';
 import { planningWindowEnd } from './planningWindows';
 import { isPackGoodId, MAX_TOPUPS, validPackArt, validRegistration, MAX_PRICE_CENTS, type PaidPack, type PackOffer, type StorePack } from './paidPacks';
 
 /** Global sale windows and the curated standing catalogue. A named ticket needs an exact banner
  * match in this sale window. Selectors and Kernel permits never become cash. */
-export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePack[] }, banners: readonly UpcomingBanner[]): PaidPack[] {
+export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePack[] }, banners: readonly UpcomingBanner[],
+  events: readonly ScheduleEvent[] = []): PaidPack[] {
+  const calendar = new Map(events.map(event => [event.name, event]));
   const offers = new Map<string, PaidPack>();
-  function add(pack: PackOffer | StorePack, source = '') {
+  function add(pack: PackOffer | StorePack, listing?: EventOffer, event?: string) {
+    const source = listing?.source ?? '';
     const shop = 'period' in pack ? pack : null;
     if (!validRegistration(shop?.registration)) return;
     if (/\(Free\)$/i.test(pack.name) || pack.priceUsdCents === 0) return;
@@ -21,8 +27,18 @@ export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePa
     const topup = shop?.period === 'topup';
     const limit = topup ? MAX_TOPUPS : pack.limit ?? 1;
     if (!start || !end || end <= start || !Number.isInteger(limit) || limit < 1 || limit > MAX_TOPUPS) return;
-    const id = shop ? 'store/' + pack.name : start + '/' + pack.name;
+    const id = listing?.forecastId ?? (shop ? 'store/' + pack.name : start + '/' + pack.name);
     const offer: PaidPack = { id, name: pack.name, start, end, expires: end, limit, orundum: 0, originitePrime: 0, permits: 0, tenRolls: 0 };
+    if (event) offer.projectedEvent = event;
+    if (listing?.previousIds) offer.previousIds = listing.previousIds;
+    if (listing?.forecastId) {
+      offer.predictedPricing = true;
+      offer.name = projectedPackName(pack.name);
+      if (offer.name !== pack.name) offer.nameCn = pack.name;
+      if (event === '[Event] 恒远津梁') offer.projectedEvent = '[Event] National Library of China Crossover';
+      const yuan = listing.pack.priceCny;
+      if (yuan && Number.isFinite(yuan) && yuan > 0) offer.priceCny = yuan;
+    }
     const promo = pack.artKey ? (packArt as Record<string, string>)[pack.artKey] : resolvePackArt(packArt, source, pack.name)?.path;
     if (process.env.NODE_ENV === 'development' && validPackArt(pack.art) && publicFileExists('/_tables' + pack.art)) {
       // A local, unpublished asset preview cannot use the production CDN pin.
@@ -31,7 +47,7 @@ export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePa
       const art = [pack.art, promo].find(path => validPackArt(path) && servedAssetExists(path));
       if (art) offer.art = art;
     }
-    if (!topup && isPackGoodId(pack.goodId)) offer.goodId = pack.goodId;
+    if (!listing?.forecastId && !topup && isPackGoodId(pack.goodId)) offer.goodId = pack.goodId;
     if (topup) {
       const first = shop.firstBonus, repeat = shop.repeatBonus;
       const reset = parseInstant(shop.bonusResetAt)?.getTime();
@@ -58,10 +74,14 @@ export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePa
       if (name === 'Orundum') offer.orundum += count;
       else if (name === 'Originite Prime') offer.originitePrime += count;
       else {
-        const ten = name.endsWith('Ten-roll Headhunting Permit');
+        // A CN banner-specific permit keeps its original restriction. Only
+        // an exact archived alias overlapping this sale can unlock the pulls.
+        const named = listing?.forecastId && name.match(/^(.+?)(十连)?寻访凭证(?: \(ten-roll\))?$/);
+        const ten = named ? !!named[2] : name.endsWith('Ten-roll Headhunting Permit');
         const unit = ten ? 'Ten-roll Headhunting Permit' : 'Headhunting Permit';
-        if (name !== unit && !name.endsWith(' ' + unit)) continue;
-        const prefix = name.slice(0, -unit.length).trim();
+        if (!named && name !== unit && !name.endsWith(' ' + unit)) continue;
+        const prefix = named ? '[Headhunting] ' + named[1] : name.slice(0, -unit.length).trim();
+        if (prefix === 'Kernel' || prefix === 'Ten-roll Kernel' || prefix === 'Special') continue;
         if (prefix) {
           const banner = banners.find(row => (row.name === prefix || row.aliases?.includes(prefix))
             && row.startAt && Date.parse(row.startAt) < end && planningWindowEnd(row) > start);
@@ -75,9 +95,8 @@ export function compilePaidPacks(file: EventRewardsFile & { storePacks?: StorePa
     }
     if (!topup || offer.originitePrime > 0) offers.set(id, offer);
   }
-  for (const event of Object.values(file.events)) for (const group of event.groups) {
-    if (group.kind !== 'packs' || group.inherited || group.region !== 'Global') continue;
-    for (const pack of group.packs ?? []) add(pack, group.source);
+  for (const [name, entry] of Object.entries(file.events)) {
+    for (const listing of eventOffers(entry.groups, calendar.get(name))) add(listing.pack, listing, name);
   }
   for (const pack of file.storePacks ?? []) add(pack);
   return [...offers.values()].sort((a, b) => a.end - b.end);

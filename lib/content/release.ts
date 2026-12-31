@@ -60,9 +60,9 @@ export type KeptSource = boolean | ((value: unknown) => unknown);
 /** One of the records the published release was built from, checked against its digest: what an API
  *  serves to a page that is not in the release. Null when the release has no such record. A record
  *  is always asked for with the same `kept`. */
-export async function readReleaseSource(name: string, maxBytes: number, kept: KeptSource = true): Promise<unknown> {
+export async function readReleaseSource(name: string, maxBytes: number, kept: KeptSource = true, release?: Loaded): Promise<unknown> {
   if (!/^(?:[a-z0-9-]+\/)?[a-z0-9_-]+\.json$/.test(name)) throw new Error('Invalid release record');
-  const loaded = await loadRelease();
+  const loaded = release ?? await loadRelease();
   const path = `data/${name}`;
   const hash = loaded?.manifest.sourceHashes?.[path];
   if (!loaded || !hash) return null;

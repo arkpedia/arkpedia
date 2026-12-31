@@ -5,7 +5,8 @@ import path from 'node:path';
 import { eventShopEnd, parseGameWindow, windowCountdown } from '@/lib/schedule/gameWindow';
 import { parseBannerDate, parseBannerEndDate } from '@/lib/gacha/realGachaBanners';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
-import { getHomeGachaBanners, getOngoingGachaBanners, getOngoingEvents, loadGameEvents, resolveHomeBannerWindow } from '@/lib/home/frontPageContent';
+import { getHomeGachaBanners, getOngoingGachaBanners, getOngoingEvents, loadGameEvents } from '@/lib/home/frontPageContent';
+import { linkedBannerWindows } from '@/lib/schedule/canonical';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { isDebutAvailable, isOperatorReleased, plannerOperators, releaseMarker } from '@/lib/operators/operatorAvailability';
 import { getAllOperators } from '@/lib/operators/operators';
@@ -37,13 +38,17 @@ test('an event and its banner share the announced opening, not midnight or reset
 });
 
 test('home page aligns unconfirmed linked banners with the Global event schedule', () => {
-  const calendar = [
-    {
-      name: '[Story Collection] Bolívar Diagnosed',
-      start: new Date('2026-12-24T15:00:00.000Z'),
-      cn: { dateRange: '2026/07/10–2026/07/17' },
-    },
-  ];
+  const name = '[Story Collection] Bolívar Diagnosed';
+  const global = { dateRange: '2026/12/24–2026/12/31', note: null };
+  const events = [{ name, global, poster: null, year: 2026,
+    cn: { dateRange: '2026/07/10–2026/07/17', note: null }, tw: { dateRange: null, note: null } }];
+  const calendar = [{ name, dateRange: global.dateRange, isPredicted: false }];
+  const dec15 = new Date('2026-12-15T12:00:00.000Z');
+  const resolved = (row: typeof banner) => linkedBannerWindows([row], events, calendar);
+  const window = (row: typeof banner) => {
+    const [shown] = getHomeGachaBanners(dec15, resolved(row));
+    return { start: shown.start, end: shown.end };
+  };
   const unconfirmed: ReturnType<typeof getAllHeadhuntingBanners>[number] = {
     name: 'Deterministic Chaos',
     category: 'featured',
@@ -51,25 +56,27 @@ test('home page aligns unconfirmed linked banners with the Global event schedule
     year: 2026,
     cn_date: '2026/07/10–2026/07/24',
     global_date: '2026/12/13–2026/12/27',
-    linked_event: '[Story Collection] Bolívar Diagnosed',
+    global_date_estimated: true,
+    linked_event: name,
     six_stars: [],
     five_stars: [],
   };
 
   // Unconfirmed banner shifts to its linked event's Global start while preserving its 14-day duration.
-  const aligned = resolveHomeBannerWindow(unconfirmed, calendar);
+  const aligned = window(unconfirmed);
   assert.deepEqual(aligned, {
     start: new Date('2026-12-24T15:00:00.000Z'),
     end: new Date('2027-01-07T11:00:00.000Z'),
   });
-  const dec15 = new Date('2026-12-15T12:00:00.000Z');
-  assert.equal(getOngoingGachaBanners(dec15, [unconfirmed], calendar).length, 0, 'not live on the stale Dec 13 date');
-  const [upcoming] = getHomeGachaBanners(dec15, [unconfirmed], calendar);
+  assert.equal(getOngoingGachaBanners(dec15, resolved(unconfirmed)).length, 0, 'not live on the stale Dec 13 date');
+  const [upcoming] = getHomeGachaBanners(dec15, resolved(unconfirmed));
   assert.equal(upcoming.name, 'Deterministic Chaos');
   assert.deepEqual(upcoming.start, new Date('2026-12-24T15:00:00.000Z'));
   assert.deepEqual(upcoming.end, new Date('2027-01-07T11:00:00.000Z'));
   assert.equal(upcoming.global_date, '2026/12/24–2027/01/07');
   assert.equal(isBannerLive(upcoming, dec15.getTime()), false, 'GachaBannersPanel LIVE badge agrees with aligned start');
+
+  assert.deepEqual(getOngoingGachaBanners(upcoming.start, [upcoming]), [], 'an estimate never becomes a live banner');
 
   // Confirmed banners (datamined, announced, globalPoolId, or global_window.timingSource) keep their own exact window.
   const confirmedVariants: ReturnType<typeof getAllHeadhuntingBanners>[number][] = [
@@ -79,7 +86,7 @@ test('home page aligns unconfirmed linked banners with the Global event schedule
     { ...unconfirmed, global_window: { timingSource: 'https://www.arknights.global/news/9999' } },
   ];
   for (const confirmed of confirmedVariants) {
-    assert.deepEqual(resolveHomeBannerWindow(confirmed, calendar), {
+    assert.deepEqual(window({ ...confirmed, global_date_estimated: false }), {
       start: new Date('2026-12-13T15:00:00.000Z'),
       end: new Date('2026-12-27T11:00:00.000Z'),
     });
@@ -92,7 +99,7 @@ test('home page aligns unconfirmed linked banners with the Global event schedule
     cn_date: '2026/07/17–2026/07/31',
     global_date: '2026/12/20–2027/01/03',
   };
-  assert.deepEqual(resolveHomeBannerWindow(offsetBanner, calendar), {
+  assert.deepEqual(window(offsetBanner), {
     start: new Date('2026-12-31T15:00:00.000Z'),
     end: new Date('2027-01-14T11:00:00.000Z'),
   });

@@ -1,3 +1,5 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
+import { subscribeReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ContentArt, ContentImg } from '@/components/content/ContentImage';
 import HomeSpineLayer from './HomeSpineLayer';
@@ -81,7 +83,6 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
   useLayoutEffect(() => {
     const stage = viewport.current?.closest<HTMLElement>('.event-scene-stage');
     if (!stage || !leftCamera.current || !rightCamera.current) return;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const views = [leftCamera.current, rightCamera.current].map((element, index) => {
       const camera = index === 0 ? layout.motion.left : layout.motion.right;
       const inverse = new DOMMatrix(camera.rest).inverse();
@@ -94,7 +95,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       for (const { element } of views) element.style.removeProperty('--persona-camera-transform');
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || event.buttons || motion.matches) return;
+      if (event.pointerType !== 'mouse' || event.buttons || reducedMotion()) return;
       const { left, top, width, height } = stage.getBoundingClientRect();
       if (!width || !height) return;
       const x = clamp(2 * (event.clientX - left) / width - 1);
@@ -115,8 +116,9 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
     stage.addEventListener('pointermove', move, options);
     stage.addEventListener('pointerleave', center, options);
     stage.addEventListener('pointerdown', center, options);
-    motion.addEventListener('change', center, options);
+    const unsubscribeMotion = subscribeReducedMotion(center);
     return () => {
+      unsubscribeMotion();
       listeners.abort();
       center();
       stage.style.removeProperty('--persona-front-ease');
@@ -126,12 +128,11 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let running: Animation[] = [];
     const update = () => {
       running.forEach(animation => animation.cancel());
       running = [];
-      if (reduced.matches) return;
+      if (reducedMotion()) return;
       for (const sprite of element.querySelectorAll<HTMLElement>('[data-motion-layer]')) {
         const track = sprite.dataset.motionLayer
           ?.split('.')
@@ -147,9 +148,9 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       }
     };
     update();
-    reduced.addEventListener('change', update);
+    const unsubscribeMotion = subscribeReducedMotion(update);
     return () => {
-      reduced.removeEventListener('change', update);
+      unsubscribeMotion();
       running.forEach(animation => animation.cancel());
     };
   }, [layers, animationStart]);

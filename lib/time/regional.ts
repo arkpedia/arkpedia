@@ -9,7 +9,16 @@ import type { SkinWindow } from '@/lib/skins/skinAvailability';
 import type { SkinCollection } from '@/lib/pulls/skinCollections';
 import type { PlannedSkin } from '@/lib/pulls/skins';
 import { SERVER_TIME, serverWeekday } from './servers.mjs';
-import { eventReleaseTiming, isReleaseEstimate, preferRegionalWindow, sourcedTiming, type TimingEvidence } from './releaseTiming';
+import { eventReleaseTiming, isReleaseEstimate, preferRegionalWindow as preferImportedWindow, sourcedTiming, type TimingEvidence } from './releaseTiming';
+
+// Preserve a reviewed Global correction when another regional record is
+// merely confirmed. Only a new explicit announcement outranks it.
+export function preferRegionalWindow(global: TimingEvidence, regional: TimingEvidence, server: string): boolean {
+  if (server === 'en' && global.startAt && (global.status || global.timingSource) && sourcedTiming(global) === 'confirmed') {
+    return global.status !== 'announced' && regional.status === 'announced';
+  }
+  return preferImportedWindow(global, regional, server);
+}
 
 export interface RegionalWindow extends GameWindowTimes {
   startAt: string; endAt: string; timingSource: string;
@@ -199,7 +208,9 @@ export function regionalPullEvents(events: readonly PullEventReward[], schedule:
   if (server === 'en') return [...events];
   return events.map(event => {
     const time = (event.event ? schedule?.events?.[event.event] : undefined);
-    return time ? { ...event, ...time, shopEndAt: time.shopEndAt ?? time.endAt, start: regionalDate(time.startAt, server), end: regionalDate(time.endAt, server) } : { ...event };
+    return time ? { ...event, ...time, releaseTiming: sourcedTiming(time), shopEndAt: time.shopEndAt ?? time.endAt,
+      start: regionalDate(time.startAt, server), end: regionalDate(time.endAt, server) }
+      : { ...event, releaseTiming: event.releaseTiming && isReleaseEstimate(event.releaseTiming) ? event.releaseTiming : 'global-fallback' };
   });
 }
 export function regionalCards<T extends Pick<StageModeCard, 'id' | 'start' | 'end'>>(cards: readonly T[], schedule: RegionalSchedule | undefined, server: GameServer): T[] {

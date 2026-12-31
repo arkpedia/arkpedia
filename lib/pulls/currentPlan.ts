@@ -53,6 +53,8 @@ export function currentPullPlan<P extends PullPlanWindows>(props: P, now: number
     bannerOdds: Object.fromEntries(Object.entries(props.bannerOdds).filter(([name]) => names.has(name))),
     skinCollections,
     ...(table ? { __contentTables: { ...props.__contentTables, 'regional-schedules': regionalScheduleSlice(table, {
+      // Keep event history for imported purchases and rerun clears. The reader
+      // filters by its own clock, including shops that outlive their stages.
       events: (props.scheduledEvents ?? []).flatMap(event => event.event ? [event.event] : []),
       banners: [...names],
     }) } } : {}),

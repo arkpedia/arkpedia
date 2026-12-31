@@ -14,4 +14,8 @@ export default function PullOrSkip(props: PullPollProps) {
 export const getStaticProps:GetStaticProps<PullPollProps> = withContentPage<PullPollProps>('/polls/pull-or-skip',async()=>{
   const {pullPollPageCatalogue} = await import('@/lib/polls/pull-poll-catalogue');
   return {props:await pullPollPageCatalogue()};
-},{bundledWhenUnpublished:true,finalize:async props=>props.portraits?props:{...props,portraits:await (await import('@/lib/polls/pull-poll-catalogue')).pullPollPortraits(props.banners)}});
+},{bundledWhenUnpublished:true,finalize:async props=>{
+  const { compatiblePollBanners, pullPollPortraits } = await import('@/lib/polls/pull-poll-catalogue');
+  const banners = await compatiblePollBanners(props.banners, props);
+  return { ...props, banners, portraits: props.portraits ?? await pullPollPortraits(banners) };
+}});

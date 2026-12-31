@@ -1,10 +1,12 @@
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { useLivePacks } from '@/lib/pulls/livePacks';
-import { activeCardDays, packIncome, planPacks, plannedCardDays, withPackTickets, type PaidPack, type PackChoices } from '@/lib/pulls/paidPacks';
+import { activeCardDays, packIncome, planPacks, plannedCardDays, reconcilePackChoices, withPackTickets, type PaidPack, type PackChoices } from '@/lib/pulls/paidPacks';
 import { eventOrundumExtras, loginOrundumByDate, selectEventRewardNotice, type EventRewardNotice, type LoginOrundum, type AnnouncedOrundum } from '@/lib/pulls/eventOrundum';
 import { compileEventOrundum, compatibleEventOrundum } from '@/lib/pulls/eventOrundumServer';
 import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
 import { compileShopReview } from '@/lib/skin-shop-review/compile';
+import { alignReleasedSkinCollections } from '@/lib/skins/releasedCollections';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
@@ -25,6 +27,8 @@ import PullBannerRow from '@/components/pulls/PullBannerRow';
 import Readout, { ReadoutArm } from '@/components/ui/Readout';
 import AvailablePullsDialog from '@/components/pulls/AvailablePullsDialog';
 import PullResourceAmounts from '@/components/pulls/PullResourceAmounts';
+import { savingsTimeline } from '@/lib/pulls/savingsTimeline';
+import SavingsCurve from '@/components/pulls/SavingsCurve';
 import workspace from '@/styles/pulls/pulls-workspace.module.css';
 import { RewardAmount } from "@/components/pulls/RewardAmount";
 import DataLink from '@/components/account/DataLink';
@@ -48,12 +52,12 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, formatDayMonthYear, formatDollars, formatNumber, formatOneDecimal, pullTiming } from '@/lib/pulls/format';
 import { pullSkinCollections, skinReleaseDates, type SkinCollection } from '@/lib/pulls/skinCollections';
 import { skinShopEventArt } from '@/lib/pulls/skinEventArt';
-import { loadAllEventYears } from '@/lib/events/loadEventsData';
-import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
+import { getCalendarEvents } from '@/lib/schedule/globalEvidenceServer';
 import { getBannerOdds } from '@/lib/pulls/bannerOdds';
 import type { BannerOdds } from '@/lib/pulls/probability';
 import type { WishingWallMode } from '@/lib/pulls/wishingWall';
 import Link from 'next/link';
+import { compatiblePlannerRewards } from '@/lib/pulls/releasedPlannerRewards';
 import { fillRerunActivities, getPullEventSchedule, getPullSchedule } from '@/lib/pulls/schedule';
 import { readBundledBacklogSources, fillCollabTicketsFromDeployment } from '@/lib/pulls/sources';
 import { useRouter } from 'next/router';
@@ -71,7 +75,7 @@ import { usePastRewards } from '@/lib/pulls/usePastRewards';
 import { rosterOperatorIds } from '@/lib/pulls/freeRewards';
 import { NO_STAGE_EXCLUSIONS } from '@/lib/pulls/stageKinds';
 import { pullSkinCatalogue, skinReservation, type PlannedSkin } from '@/lib/pulls/skins';
-import { availableBannerFreePulls, MAX_GOALS, PULL_PLAN_KEY, parsePullPlan, planBudgets, planHorizon, planNumber, validPlanDate, type BannerGoal, type SavedPullPlan } from '@/lib/pulls/plan';
+import { availableBannerFreePulls, goalsAtBannerEnd, MAX_GOALS, PULL_PLAN_KEY, parsePullPlan, planBudgets, planHorizon, planNumber, validPlanDate, type BannerGoal, type SavedPullPlan } from '@/lib/pulls/plan';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import LockToggle from '@/components/ui/LockToggle';
 import { useLock } from '@/lib/ui/useLock';
@@ -158,16 +162,41 @@ function RewardNoticeLink({ url, region }: { url: string; region?: string | null
   </a>;
 }
 
-function LoginOrundumRow({ rewards, notices }: {
+function EventRewardDates({ event, includeOP }: { event: PullEventReward; includeOP: boolean }) {
+  const text = useSiteText(PULLS_TEXT);
+  const timingLabel = useTimingLabel();
+  const locale = useSiteLocale();
+  const op = includeOP && event.op > 0;
+  const cnOP = op && event.opSource === 'cn';
+  const cnShop = event.shopSource === 'cn' && eventShopPermits(event) > 0;
+  const range = text('dates.range', {
+    start: event.start.slice(0, 4) === event.end.slice(0, 4) ? formatDayMonth(event.start, locale) : formatDayMonthYear(event.start, locale),
+    end: formatDayMonthYear(event.end, locale),
+  });
+  return <>
+    <span>{[range, timingLabel(event.releaseTiming)].filter(Boolean).join(' · ')}</span>
+    {(cnOP || cnShop) && <small className={workspace.rewardEstimate}>
+      {text(cnOP && cnShop ? 'report.cnBoth' : cnOP ? 'report.cnOP' : 'report.cnPermits')}
+    </small>}
+    {op && event.opSource === 'median' && <small className={workspace.rewardEstimate}>{text('report.medianOP')}</small>}
+  </>;
+}
+
+function LoginRewardRow({ resource, rewards, notices, useOP }: {
+  resource: 'orundum' | 'originitePrime' | 'permits';
+  useOP: boolean;
   rewards: readonly (LoginOrundum & { amount: number })[];
   notices?: Record<string, EventRewardNotice>;
 }) {
   const text = useSiteText(PULLS_TEXT);
   if (!rewards.length) return null;
 
+  const icon = resource === 'originitePrime' ? 'op' : resource;
+  const excluded = icon === 'op' && !useOP;
   const events = new Map<string, { amount: number; estimated: number }>();
   let total = 0;
   for (const reward of rewards) {
+    if ((reward.resource ?? 'orundum') !== resource) continue;
     const event = events.get(reward.event) ?? { amount: 0, estimated: 0 };
     event.amount += reward.amount;
     if (reward.estimated) event.estimated += reward.amount;
@@ -175,10 +204,15 @@ function LoginOrundumRow({ rewards, notices }: {
     total += reward.amount;
   }
 
+  if (!total) return null;
   return <tr className={workspace.loginOrundum}>
     <td colSpan={3}>
       <details>
-        <summary><span>{text('login.title')}</span><RewardAmount resource="orundum" amount={total} iconOnly /></summary>
+        <summary><span>{text(icon === 'op' ? 'login.op' : icon === 'permits' ? 'login.permits' : 'login.title')}</span>
+          <span className={excluded ? 'pulls-report-uncounted' : undefined} title={excluded ? text('resources.opNotCounted') : undefined}>
+            <RewardAmount resource={icon} amount={total} iconOnly />
+          </span>
+        </summary>
         <ul className="reading-copy">
           {Array.from(events, ([name, reward]) => {
             const title = name.replace(/^\[[^\]]+\]\s*/, '');
@@ -188,7 +222,7 @@ function LoginOrundumRow({ rewards, notices }: {
                 <Link href={`/events/${encodeURIComponent(name)}#rewards/login-event`} prefetch={false}>{title}</Link>
                 {reward.estimated > 0 && <small className="hint">{reward.estimated === reward.amount ? text('login.cnEstimate') : text('login.fromCnEstimates', { amount: formatNumber(reward.estimated) })}</small>}
               </span>
-              <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
+              <RewardAmount resource={icon} amount={reward.amount} iconOnly />
               {notice && <InfoPopover label={text('login.notice', { event: title })}>
                 <RewardNoticeLink {...notice} />
               </InfoPopover>}
@@ -204,10 +238,11 @@ function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
-type PullsProps = { regionalPools?: Awaited<ReturnType<typeof certificatePools>>['regionalPools']; paidPacks?: PaidPack[]; recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; /** Each outfit shop's event poster (lib/pulls/skinEventArt.ts). */ skinEventArt?: Record<string, string>; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+type PullsProps = { pollBannerNames?: string[]; regionalPools?: Awaited<ReturnType<typeof certificatePools>>['regionalPools']; paidPacks?: PaidPack[]; recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; /** Each outfit shop's event poster (lib/pulls/skinEventArt.ts). */ skinEventArt?: Record<string, string>; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
-export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, skinEventArt, bannerOdds: globalOdds, certPools: globalPools, regionalPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+export default function PullsPage({ pollBannerNames, paidPacks = [], scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, skinEventArt, bannerOdds: globalOdds, certPools: globalPools, regionalPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const text = useSiteText(PULLS_TEXT);
+  const timingLabel = useTimingLabel();
   const locale = useSiteLocale();
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -249,7 +284,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
   const [includeSkins, setIncludeSkins] = useState(true);
   const skinBudget = useMemo(() => skinReservation(skinsToBuy, skinCatalogue, readNumber(reservedOP)), [skinsToBuy, skinCatalogue, reservedOP]);
   const reserve = includeSkins ? skinBudget.reserved : 0;
-  const [goals, setGoals] = useState<BannerGoal[]>([]);
+  const [savedGoals, setGoals] = useState<BannerGoal[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   /* Where the plan's saving stands, as a kind the page words (`save.*`); `reason` is the saved
@@ -311,6 +346,9 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
   const now = useMemo(() => nowMs === null ? null : new Date(nowMs), [nowMs]);
 
   const offers = useLivePacks(paidPacks, server === 'en', incomeOpen);
+  useEffect(() => {
+    if (hydrated && !saveBlocked && server === 'en') setPackChoices(previous => reconcilePackChoices(offers, previous));
+  }, [hydrated, saveBlocked, server, offers, packChoices]);
   const purchases = account?.server === 'en' ? account.paidPackPurchases : undefined;
   const cardUntil = account ? (account.server === 'en' ? account.wallet?.monthlyCardUntil : null) : cardExpiresAt;
   const registeredAt = account?.server === 'en' ? account.profile?.registeredAt : null;
@@ -339,6 +377,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
     if (choice && choice.quantity > regular.remaining) changePack(regular.id, { quantity: regular.remaining });
   }, [hydrated, regular, saveBlocked, packChoices]);
   const scheduledBanners = useMemo(() => withPackTickets(regionalBanners, packs), [regionalBanners, packs]);
+  const goals = useMemo(() => goalsAtBannerEnd(savedGoals, scheduledBanners, 'saved-closes'), [savedGoals, scheduledBanners]);
   const packTotal = packIncome(packs, Infinity);
 
   /* `skins`: take the plan's outfits into the shared skin plan -- for an imported file, not for
@@ -394,9 +433,9 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
     /* The Past events ticks live in their own store (lib/pulls/pastProgress.ts), once: an
        account import claims thousands of rewards, more with every event the game adds, and
        a copy of them here outgrew what a plan may hold, so the page refused its own save. */
-    monthlyCard, includeActiveCard, ...(cardExpiresAt ? { monthlyCardUntil: cardExpiresAt } : {}), collectedEventPermits, ...(eventPermitOwner ? { eventPermitOwner } : {}), includeBacklog, includeSkins, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [...clearedReruns], future: {}, manualEventDate: '', goals, skinIds, wishingWallMode,
+    monthlyCard, includeActiveCard, ...(cardExpiresAt ? { monthlyCardUntil: cardExpiresAt } : {}), collectedEventPermits, ...(eventPermitOwner ? { eventPermitOwner } : {}), includeBacklog, includeSkins, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [...clearedReruns], future: {}, manualEventDate: '', goals: savedGoals, skinIds, wishingWallMode,
     ...(walletFrom ? { walletFrom } : {}),
-  }), [orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, greenCerts, certSpending, incomeSettings, selectedOrundumExtras, packChoices, monthlyCard, includeActiveCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
+  }), [orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, greenCerts, certSpending, incomeSettings, selectedOrundumExtras, packChoices, monthlyCard, includeActiveCard, includeBacklog, includeSkins, clearedReruns, savedGoals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
 
   /* An account import fills resources and card expiry once per import. Only a new
      plan defaults the card checkbox from ownership; later imports preserve the choice. Run after
@@ -451,7 +490,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
     () => banners.find((b) => b.name === bannerName) ?? null,
     [banners, bannerName],
   );
-  const pickedTiming = pullTiming(picked, true);
+  const pickedTiming = pullTiming(picked);
 
   /* Only what is actually left: a returning player is the normal case, and
      telling somebody with three years of clears that 2,717 OP is waiting would
@@ -488,20 +527,22 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
     const haul = bannerHaul(rewardEvents, when, rerunOptions);
     const login = now ? loginOrundumByDate(loginOrundum, now, when, claims, server) : [];
     const selectedExtras = extraRewards.filter(reward => reward.start <= +when && selectedOrundumExtras.includes(reward.id));
-    const grants = [...login, ...selectedExtras].reduce((sum, reward) => sum + reward.amount, 0);
+    const loginTotals: Holdings = { orundum: 0, originitePrime: 0, permits: 0 };
+    for (const reward of login) loginTotals[reward.resource ?? 'orundum'] += reward.amount;
+    const grants = loginTotals.orundum + selectedExtras.reduce((sum, reward) => sum + reward.amount, 0);
     const bought = packIncome(withPacks ? packs : [], +when);
     const withExtras = {
       ...inc,
       orundum: inc.orundum + greenOrundum + bought.orundum + (includeCard ? mc.orundum : 0) + haul.wishOrundum + grants,
     };
-    const grossOP = inHand.originitePrime + bought.originitePrime + haul.op
+    const grossOP = inHand.originitePrime + bought.originitePrime + haul.op + loginTotals.originitePrime
       + (includeCard ? mc.originitePrime : 0);
     const holdings: Holdings = {
       orundum: inHand.orundum,
       /* A future event's Originite is NOT in hand -- it does not exist until the
          event runs -- so it arrives here rather than in the holdings above. */
       originitePrime: opForPulls(Math.max(0, grossOP - reserve)),
-      permits: inHand.permits + bought.permits + haul.permits + yellowPulls + greenPermits,
+      permits: inHand.permits + bought.permits + haul.permits + loginTotals.permits + yellowPulls + greenPermits,
     };
     /* Banner-locked, so it belongs to the banner being ASKED about and to no
        other date: a limited banner passing in the meantime hands you pulls you
@@ -540,8 +581,8 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
         held: { orundum: readNumber(orundum), originitePrime: readNumber(originite), permits: readNumber(permits) },
         income: { orundum: recurringIncome.orundum, originitePrime: includeCard ? mc.originitePrime : 0, permits: yellowPulls + greenPermits },
         rewards: { orundum: inHand.orundum - readNumber(orundum) + haul.wishOrundum + grants,
-          originitePrime: inHand.originitePrime - readNumber(originite) + haul.op,
-          permits: inHand.permits - readNumber(permits) + haul.permits },
+          originitePrime: inHand.originitePrime - readNumber(originite) + haul.op + loginTotals.originitePrime,
+          permits: inHand.permits - readNumber(permits) + haul.permits + loginTotals.permits },
       },
       arriving: withExtras.orundum,
     };
@@ -645,6 +686,15 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
   const availableRow = budgetRows.find(row => row.goal.banner === availableBanner && !row.issue);
   const availableAt = availableRow?.banner ? totalAt(planningDeadline(availableRow.banner, availableRow.goal.spendOn)) : null;
   const forecastSavings = total.pulls - (at?.free ?? 0);
+  // The equation ends at the chart's exact horizon, which can precede
+  // the last banner in the footer. Its debit excludes banner-only draws.
+  const forecast = useMemo(() => now && target ? savingsTimeline({
+    now, target, totalAt, start: today.pulls, end: forecastSavings, server, rows: budgetRows,
+    pollBanners: banners.filter(banner => pollBannerNames?.includes(banner.name)),
+  }) : [], [now, target, totalAt, today.pulls, forecastSavings, server, budgetRows, banners, pollBannerNames]);
+  const forecastEnd = forecast.at(-1);
+  const pullsSpent = forecastEnd?.spent ?? 0;
+  const remaining = forecastEnd?.remaining ?? forecastSavings;
   const withoutPacks = useMemo(() => packTotal.quantity && target ? totalAt(target, false) : null,
     [packTotal.quantity, target, totalAt]);
   const savingsWithoutPacks = withoutPacks ? withoutPacks.pulls.pulls - withoutPacks.free : forecastSavings;
@@ -694,14 +744,114 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
       {notice && <p role="status">{text('page.bannerNotScheduled')}</p>}
       {(saveBlocked || saveStatus.kind === 'storageUnavailable') && <p role="alert" className="pulls-plan-warning">{saveStatus.kind === 'loadFailed' && saveStatus.reason !== undefined ? text('save.loadFailedReason', { reason: saveStatus.reason }) : text(`save.${saveStatus.kind}`)}</p>}
       <div className={workspace.sections}>
-      <section className={`op-section ${workspace.overview}`} aria-labelledby="pull-resources-heading">
-        <h2 id="pull-resources-heading" className={workspace.resourceHeading}>{text('wallet.title')}</h2>
+      <div className={workspace.timeline}>
+      <section className={`op-section section-rule ${workspace.forecast}`} aria-label={text('calc.title')}>
+        <div className={workspace.calculationHeading}>
+          <div className={workspace.calculationTitle}>
+            <div className={workspace.forecastLead}><h2>{text('calc.title')}</h2>
+              <a href="#pull-resources-heading">{text('wallet.title')} ↓</a>
+            </div>
+            <p id="calculation-period">{picked
+              ? [text(until === picked.end ? 'calc.pickedClose' : 'calc.pickedDay', { banner: picked.name }), timingLabel(pickedTiming)].join(' · ')
+              : text(followBanners ? 'calc.next30' : 'calc.custom')}</p>
+          </div>
+          <div className={workspace.forecastControls}>
+            <label className="check"><input type="checkbox" checked={followBanners}
+              onChange={event => setFollowBanners(event.target.checked)} />{text('calc.follow')}</label>
+            <label className={workspace.forecastDate}>{text('columns.until')}
+              <input id="pull-calculation-date" aria-describedby="calculation-period" type="date" value={until}
+                onChange={event => {
+                  if (event.target.value && !validPlanDate(event.target.value)) return;
+                  setFollowBanners(false);
+                  setUntil(event.target.value);
+                  setBannerName('');
+                }} />
+            </label>
+          </div>
+        </div>
+        {certShopOn && now && shopThrough && (
+          <CertShopPanel
+            through={formatDayMonth(serverCalendarTime(shopThrough, server).toISOString().slice(0, 10), locale)}
+            settings={incomeSettings}
+            onChange={setIncomeSettings}
+            yellowHeld={readNumber(yellowCerts)}
+            greenCerts={greenCerts}
+            onGreenCertsChange={setGreenCerts}
+            certSpending={certSpending}
+            onCertSpendingChange={(month, amount) => setCertSpending(value => ({ ...value, [month]: amount }))}
+            yellowSummary={yellowShopAt(shopThrough)}
+            greenSummary={greenShopAt(shopThrough)}
+            monthlyRecruitYellow={projected?.recruitmentYellowAt(30 * DAY_MS) ?? 0}
+            monthlyRecruitGreen={projected?.recruitmentGreenAt(30 * DAY_MS) ?? 0}
+            imported={!!ownedPotentials}
+            walletLocked={walletLocked}
+          />
+        )}
+
+        <dl className={workspace.equation} data-wide={Math.max(forecastSavings, availableNow, pullsSpent) >= 100_000 || undefined}>
+          <div><dt>{text('calc.availableNow')}</dt><dd><Readout value={formatNumber(availableNow)} /></dd></div>
+          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span><Readout value={formatNumber(recurringGained)} index={1} /></dd></div>
+          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span><Readout value={formatNumber(rewardGained)} index={2} /></dd></div>
+          {/* Always shown, "− 0" too, so the row reads the same whatever the wishlist holds; with
+              "Use OP for pulls" off it is 0, as the wishlist only ever reserved OP. */}
+          <div><dt>{text('calc.skinPlanner')}</dt><dd>
+            <span aria-hidden="true">−</span><span className="visually-hidden">{text('calc.minus')} </span>
+            <Readout value={formatNumber(Math.max(0, skinPlannerHeld))} index={3} />
+          </dd></div>
+          <div className={workspace.subtotal}><dt>{text('calc.beforeSpending')}</dt><dd>
+            <span aria-hidden="true">=</span><Readout value={formatNumber(forecastSavings)} index={4} />
+          </dd></div>
+          <div className={workspace.debit} title={text('calc.spentHint')}><dt>{text('calc.pullsSpent')}</dt><dd>
+            <span aria-hidden="true">−</span><span className="visually-hidden">{text('calc.minus')} </span>
+            <Readout value={formatNumber(pullsSpent)} index={5} />
+          </dd></div>
+          <div className={workspace.forecastTotal} data-short={remaining < 0 || undefined}>
+            <dt>{text('calc.remaining')}</dt>
+            <dd><span aria-hidden="true">=</span><Readout value={formatNumber(remaining)} index={6} />
+              <small> {text(Math.abs(remaining) === 1 ? 'amount.pulls.one' : 'amount.pulls.unit')}</small>
+            </dd>
+          </div>
+        </dl>
+        <SavingsCurve samples={forecast} server={server} />
+        {!!packTotal.quantity && <div className={workspace.forecastFooter}>
+          <p className={workspace.comparison} aria-live="polite">
+            <span>{text('calc.withoutPacks')}</span>
+            <strong><Readout value={formatNumber(savingsWithoutPacks)} index={7} /> {text(savingsWithoutPacks === 1 ? 'amount.pulls.one' : 'amount.pulls.unit')}</strong>
+          </p>
+          <WalletDamage total={packTotal} useOP={useOP} signIns={plannedSignIns}
+            mode={at?.bought.quantity === packTotal.quantity ? 'included' : 'planned'} />
+        </div>}
+      </section>
+      <section className={`op-section section-rule ${workspace.plan}`} aria-label={text('plan.label')}>
+        <div className={workspace.planHeading}><h2>{text('plan.title')} <span>{goals.length}</span></h2><button className={`primary btn-sm ${workspace.add}`} type="button" aria-haspopup="dialog" onClick={() => setChoosingBanner(true)}>{text('plan.add')}</button></div>
+        <div className={workspace.columns}><span>{text('columns.operators')}</span><span>{text('columns.until')}</span><span>{text('columns.pulls')}</span><span>{text('columns.available')}</span><span>{text('columns.allGoals')}</span><span>{text('columns.left')}</span><span /></div>
+        {budgetRows.map((row, index) => <PullBannerRow key={row.goal.banner} index={index} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal => setGoals(prev => prev.map(saved => saved.banner === goal.banner
+          ? { ...goal, spendOn: saved.spendOn, bannerEndAt: saved.bannerEndAt } : saved))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
+        {!goals.length && <div className={workspace.empty}>{text('plan.empty')}</div>}
+        <footer className={workspace.planFooter}><span>{!goals.length ? text('plan.noSpending') : totalShortfall ? text('plan.attention') : text('plan.covered')}<small>{planThrough
+          ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough, locale) })
+          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}><Readout value={savingsAfterPlan} index={budgetRows.length} /><small> {text(Math.abs(savingsAfterPlan) === 1 ? 'amount.pulls.one' : 'amount.pulls.unit')}</small></strong></span></footer>
+        {/* Whether the Skin wishlist eats into these budgets, in so many words: its OP comes off
+            every forecast while its Include is on (the Skin wishlist frame above). */}
+        {skinBudget.reserved > 0 && (
+          <p className={`hint ${workspace.planNote}`}>
+            {includeSkins
+              ? text('plan.skinsHeld', { amount: formatNumber(skinBudget.reserved) })
+              : text('plan.skinsFree', { amount: formatNumber(skinBudget.reserved) })}
+          </p>
+        )}
+      </section>
+      </div>
+      <section className={`op-section section-rule ${workspace.overview}`} aria-labelledby="pull-resources-heading">
+        <div className={workspace.walletHeading}>
+          <h2 id="pull-resources-heading" tabIndex={-1} className={workspace.resourceHeading}>{text('wallet.title')}</h2>
+          <div className={workspace.walletLock}><LockToggle what={text('wallet.lockWhat')} locked={walletLocked} onChange={setWalletLocked} /></div>
+        </div>
         <div className={workspace.wallet}>
           <Field label={text('wallet.orundum')} unit="" icon="/material-icons/Orundum.webp" value={orundum} onChange={setOrundum} readOnly={walletLocked} />
           <Field label={text('wallet.originite')} unit="" icon="/material-icons/Originite%20Prime.webp" value={originite} onChange={setOriginite} readOnly={walletLocked} />
           <Field label={text('wallet.permits')} unit="" icon="/material-icons/Headhunting%20Permit.webp" value={permits} onChange={setPermits} readOnly={walletLocked} />
           <Field label={text('wallet.yellowCerts')} unit="" icon="/material-icons/Distinction%20Certificate.webp" value={yellowCerts} onChange={setYellowCerts} readOnly={walletLocked} />
-          <div className={workspace.walletLock}><LockToggle what={text('wallet.lockWhat')} locked={walletLocked} onChange={setWalletLocked} /></div>
           {account?.wallet && walletFrom === account.importedAt
             ? <p className={`hint ${workspace.walletNote}`}>{text('wallet.imported', { date: formatDayMonthYear(account.importedAt.slice(0, 10), locale) })}</p>
             : account && !account.wallet && <div className={workspace.walletNote}><DataLink /></div>}
@@ -765,85 +915,6 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
           </div>
         </div>
       </section>
-      <section className={`op-section ${workspace.forecast}`} aria-label={text('calc.title')}>
-        <div className={workspace.calculationHeading}>
-          <div className={workspace.calculationTitle}>
-            <h2>{text('calc.title')}</h2>
-            <p id="calculation-period">{picked
-              ? text(until === picked.end ? 'calc.pickedClose' : 'calc.pickedDay', { banner: picked.name })
-              : text(followBanners ? 'calc.next30' : 'calc.custom')}</p>
-          </div>
-          <div className={workspace.forecastControls}>
-            <label className="check"><input type="checkbox" checked={followBanners}
-              onChange={event => setFollowBanners(event.target.checked)} />{text('calc.follow')}</label>
-            <label className={workspace.forecastDate}>{text('columns.until')}
-              <input id="pull-calculation-date" aria-describedby="calculation-period" type="date" value={until}
-                onChange={event => {
-                  if (event.target.value && !validPlanDate(event.target.value)) return;
-                  setFollowBanners(false);
-                  setUntil(event.target.value);
-                  setBannerName('');
-                }} />
-            </label>
-          </div>
-        </div>
-        {certShopOn && now && shopThrough && (
-          <CertShopPanel
-            settings={incomeSettings}
-            onChange={setIncomeSettings}
-            yellowHeld={readNumber(yellowCerts)}
-            greenCerts={greenCerts}
-            onGreenCertsChange={setGreenCerts}
-            certSpending={certSpending}
-            onCertSpendingChange={(month, amount) => setCertSpending(value => ({ ...value, [month]: amount }))}
-            yellowSummary={yellowShopAt(shopThrough)}
-            greenSummary={greenShopAt(shopThrough)}
-            monthlyRecruitYellow={projected?.recruitmentYellowAt(30 * DAY_MS) ?? 0}
-            monthlyRecruitGreen={projected?.recruitmentGreenAt(30 * DAY_MS) ?? 0}
-            imported={!!ownedPotentials}
-            walletLocked={walletLocked}
-          />
-        )}
-
-        <dl className={workspace.equation} data-wide={forecastSavings >= 1_000_000 || availableNow >= 1_000_000 || undefined}>
-          <div><dt>{text('calc.availableNow')}</dt><dd><Readout value={formatNumber(availableNow)} /></dd></div>
-          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span><Readout value={formatNumber(recurringGained)} index={1} /></dd></div>
-          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span><Readout value={formatNumber(rewardGained)} index={2} /></dd></div>
-          {/* Always shown, "− 0" too, so the row reads the same whatever the wishlist holds; with
-              "Use OP for pulls" off it is 0, as the wishlist only ever reserved OP. */}
-          <div><dt>{text('calc.skinPlanner')}</dt><dd>
-            <span aria-hidden="true">−</span><span className="visually-hidden">{text('calc.minus')} </span>
-            <Readout value={formatNumber(Math.max(0, skinPlannerHeld))} index={3} />
-          </dd></div>
-          <div className={workspace.forecastTotal}><dt>{text('calc.beforeSpending')}</dt><dd><span aria-hidden="true">=</span><Readout value={formatNumber(forecastSavings)} index={4} /><small> {text('amount.pulls.unit')}</small></dd></div>
-        </dl>
-        {!!packTotal.quantity && <div className={workspace.forecastFooter}>
-          <p className={workspace.comparison} aria-live="polite">
-            <span>{text('calc.withoutPacks')}</span>
-            <strong><Readout value={formatNumber(savingsWithoutPacks)} index={5} /> {text(savingsWithoutPacks === 1 ? 'amount.pulls.one' : 'amount.pulls.unit')}</strong>
-          </p>
-          <WalletDamage total={packTotal} useOP={useOP} signIns={plannedSignIns}
-            mode={at?.bought.quantity === packTotal.quantity ? 'included' : 'planned'} />
-        </div>}
-      </section>
-      <section className={`op-section ${workspace.plan}`} aria-label={text('plan.label')}>
-        <div className={workspace.planHeading}><h2>{text('plan.title')} <span>{goals.length}</span></h2><button className={`primary btn-sm ${workspace.add}`} type="button" aria-haspopup="dialog" onClick={() => setChoosingBanner(true)}>{text('plan.add')}</button></div>
-        <div className={workspace.columns}><span>{text('columns.operators')}</span><span>{text('columns.until')}</span><span>{text('columns.pulls')}</span><span>{text('columns.available')}</span><span>{text('columns.allGoals')}</span><span>{text('columns.left')}</span><span /></div>
-        {budgetRows.map((row, index) => <PullBannerRow key={row.goal.banner} index={index} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal=>setGoals(prev=>prev.map(g=>g.banner===goal.banner?goal:g))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
-        {!goals.length && <div className={workspace.empty}>{text('plan.empty')}</div>}
-        <footer className={workspace.planFooter}><span>{!goals.length ? text('plan.noSpending') : totalShortfall ? text('plan.attention') : text('plan.covered')}<small>{planThrough
-          ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough, locale) })
-          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}><Readout value={savingsAfterPlan} index={budgetRows.length} /><small> {text('amount.pulls.unit')}</small></strong></span></footer>
-        {/* Whether the Skin wishlist eats into these budgets, in so many words: its OP comes off
-            every forecast while its Include is on (the Skin wishlist frame above). */}
-        {skinBudget.reserved > 0 && (
-          <p className={`hint ${workspace.planNote}`}>
-            {includeSkins
-              ? text('plan.skinsHeld', { amount: formatNumber(skinBudget.reserved) })
-              : text('plan.skinsFree', { amount: formatNumber(skinBudget.reserved) })}
-          </p>
-        )}
-      </section>
       </div>
     </main>
     {availableRow && availableAt && <AvailablePullsDialog row={availableRow} holdings={availableNow}
@@ -871,14 +942,14 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
               const dateLabel = (date: string, year: boolean) => (year ? formatDayMonthYear(date, locale) : formatDayMonth(date, locale));
               return { value: b.name, label: (rateUp.length ? rateUp.map(operator => operator.name) : b.sixStars).join(' · ') || bannerDisplayName(b.name),
                 detail: bannerDisplayName(b.name).replace(/^\[[^\]]*\]\s*/, ''),
-                meta: text('dates.range', { start: dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4)), end: dateLabel(b.end, true) }),
+                meta: [timingLabel(pullTiming(b)), text('dates.range', { start: dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4)), end: dateLabel(b.end, true) })].join(' · '),
                 portraits: rateUp.filter(operator => operator.icon).map(operator => ({ name: operator.name, src: operator.icon! })) };
             })]} />
             <input id="forecast-date" type="date" className="pulls-date" aria-label={text('income.forecastDate')} max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName(''); }} />
             <div className="pulls-day-options" role="group" aria-label={text('income.forecastDay')}>{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => { if (picked) { setFollowBanners(false); setUntil(picked[day]); } }}>{day === 'start' ? text('income.firstDay') : text('income.lastDay')}</button>)}</div>
           </div>
           {picked && <div className="pulls-target-preview">
-            {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || bannerDisplayName(picked.name)}</b><small>{[text('dates.range', { start: picked.start, end: picked.end }), pickedTiming && text(`timing.${pickedTiming}`), until === picked.end && text('income.throughClose')].filter(Boolean).join(' · ')}</small></span></div>}
+            {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || bannerDisplayName(picked.name)}</b><small>{[text('dates.range', { start: picked.start, end: picked.end }), timingLabel(pickedTiming), until === picked.end && text('income.throughClose')].filter(Boolean).join(' · ')}</small></span></div>}
           {packs.length > 0 && <PaidPacks packs={packs} total={packTotal} useOP={useOP}
             needsImport={account?.server === 'en' && packs.some(pack => pack.needsImport)}
             onChange={changePack} />}
@@ -947,7 +1018,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
                 off={!incomeSettings.certificates}
               />
               {at && (at.bought.orundum > 0 || at.bought.permits > 0 || at.bought.originitePrime > 0) && <ReportRow
-                what={text('packs.title')} how={<PullResourceAmounts amounts={at.bought} useOP={useOP} />} pulls={at.packGain} off={false} />}
+                what={text(at.bought.predictedPricing ? 'packs.forecast' : 'packs.title')} how={<PullResourceAmounts amounts={at.bought} useOP={useOP} />} pulls={at.packGain} off={false} />}
               <tr className="pulls-report-sum"><th scope="row">{text('income.title')}</th><td>{text('report.incomeSum')}</td><td>{recurringGained}</td></tr>
             </tbody>
             <tbody>
@@ -959,7 +1030,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
                 return (
                   <tr key={b.name} className={cleared ? 'muted' : undefined}>
                     <th scope="row">{name}</th>
-                    <td>{text(b.opSource === 'median' ? 'report.endsEstimated' : 'report.ends', { date: b.end })}{b.rerun && b.op > 0 && <label className="check pulls-tick" title={fromTicks ? text('report.clearedOnAccount') : undefined}>
+                    <td><EventRewardDates event={b} includeOP={!cleared} />{b.rerun && b.op > 0 && <label className="check pulls-tick" title={fromTicks ? text('report.clearedOnAccount') : undefined}>
                       <input type="checkbox" checked={cleared} disabled={fromTicks} aria-label={text('report.alreadyClearedEvent', { event: name })}
                         onChange={() => setClearedReruns(previous => {
                           const next = new Set(previous);
@@ -977,7 +1048,7 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
                 );
               })}
               {haul.skipped.map((b) => (
-                <tr key={b.name}><th scope="row">{(b.event ?? b.name).replace(/^\[[^\]]*\]\s*/, '')}</th><td /><td><RewardAmount resource="permits" amount={remainingEventPermits(b, collectedEventPermits)} /></td></tr>
+                <tr key={b.name}><th scope="row">{(b.event ?? b.name).replace(/^\[[^\]]*\]\s*/, '')}</th><td><EventRewardDates event={b} includeOP={false} /></td><td><RewardAmount resource="permits" amount={remainingEventPermits(b, collectedEventPermits)} /></td></tr>
               ))}
               {haul.counted.length === 0 && haul.skipped.length === 0 && <tr className="muted"><td colSpan={3}>{text('report.noEvents')}</td></tr>}
               <tr>
@@ -993,7 +1064,8 @@ export default function PullsPage({ paidPacks = [], scheduledEvents: globalEvent
                 </td>
                 <td>{formatOneDecimal(haul.wishOrundum / ORUNDUM_PER_PULL)}</td>
               </tr>
-              {at && <LoginOrundumRow rewards={at.login} notices={eventRewardNotices} />}
+              {at && (['orundum', 'originitePrime', 'permits'] as const).map(resource =>
+                <LoginRewardRow key={resource} resource={resource} rewards={at.login} notices={eventRewardNotices} useOP={useOP} />)}
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
                 how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title={text('optional.certShop')}><IntelligenceCertificateIcon /><span className="visually-hidden">{text('optional.certShop')}</span></span>}
                   <RewardAmount resource="orundum" amount={reward.amount} /></span>} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
@@ -1046,19 +1118,20 @@ export const getStaticProps = withPageTransport(withContentPage<PullsProps>('/pu
   const skinCatalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), pointers);
   const predicted = new Set(getEventCalendar().filter(event => event.isPredicted).map(event => event.name));
   const skinCollections = pullSkinCollections(events, skins, skinCatalogue, predicted);
-  return { props: { ...await compileEventOrundum(scheduledBanners, events), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, skinEventArt: skinShopEventArt(skinCollections, events), cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
+  return { props: { ...await compileEventOrundum(scheduledBanners, events), scheduledEvents: await getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, skinEventArt: skinShopEventArt(skinCollections, events), cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
 }, { finalize: async ({ cnShopReview, ...released }, context) => {
   const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue, context.revalidateReason));
   const grants = released.paidPacks === undefined || released.loginOrundum === undefined || released.eventRewardNotices === undefined
-    ? await compatibleEventOrundum(released.scheduledBanners) : undefined;
+    ? await compatibleEventOrundum(released) : undefined;
   // A release from before the shops' posters has none: from the bundled event records, then.
-  const props = withLightRegionalTable({ ...grants, ...released, skinEventArt: released.skinEventArt ?? skinShopEventArt(released.skinCollections, loadAllEventYears() as ScheduleEvent[]), skinCatalogue: active.catalogue, skinCollections: active.collections });
+  const updates = await compatiblePlannerRewards(released);
+  const props = withLightRegionalTable({ ...grants, ...released, ...updates, skinEventArt: released.skinEventArt ?? skinShopEventArt(released.skinCollections, getCalendarEvents()), skinCatalogue: active.catalogue, skinCollections: await alignReleasedSkinCollections(released, active.collections) });
   const plan = currentPullPlan({
     ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents),
   }, Date.now());
   const current = plannerSkinPageData(await withPullPlannerDynamicArt(plan));
   const table = (props as { __contentTables?: Record<string, RegionalSchedules> }).__contentTables?.['regional-schedules'];
-  const [pools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners, current.bannerOdds, table), recruitmentCertificatePool()]);
+  const [pools, recruitPool] = await Promise.all([certificatePools(current.scheduledBanners, current.bannerOdds, table, released), recruitmentCertificatePool()]);
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the
   // release fingerprint), and scripts/content/validate-release.mjs refuses a

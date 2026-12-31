@@ -1,3 +1,5 @@
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useRef, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
 import Link from 'next/link';
@@ -44,10 +46,12 @@ interface Props {
 
 export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents, showHeaderLink = true, priorityPoster = true }: Props) {
   const t = useSiteText(HOME_TEXT);
+  const timingLabel = useTimingLabel();
   // An event's official name and key art in the reader's language, where the game has them
   // (lib/i18n/officialMaterial.ts). The link and the slide's key stay the English name.
   const official = useOfficialMaterial();
-  const shownName = (event: GameEvent) => official.event(event.name)?.name ?? event.name;
+  const shownName = (event: GameEvent) => official.event(event.name)?.name
+    ?? event.name.replace(/^\[Rerun\]\s+(?=.+\sRerun$)/i, '');
   // Keep the first paint on the request clock. After mount, retire the start-time
   // button at the scheduled second, including for a livestream.
   const clock = useReaderClock(now, { tickMs: 1000, precision: 'second', onFocus: true });
@@ -75,7 +79,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showingStartCard = startCard !== null;
   const canTurn = slides.length > 1;
-  const held = paused || hovered || focused || offscreen || showingStartCard;
+  const reduced = useReducedMotion();
+  const held = reduced || paused || hovered || focused || offscreen || showingStartCard;
   // Counts each start of the turn's timer, so the timer bar starts over with it.
   const [cycle, setCycle] = useState(0);
 
@@ -133,10 +138,10 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           const own = slide.event ? official.event(slide.event.name) : null;
           const poster = own?.art ?? slide.event?.poster;
           const globalCard = slide.broadcast ? broadcastStartCard(slide.broadcast.primary)
-            : gameEventStartCard(slide.event, server, regionalEvents?.[slide.event.name]);
+            : gameEventStartCard(slide.event, server, server === 'en' ? undefined : regionalEvents?.[slide.event.name]);
           // The card takes the official name and keeps Global's art: its picture is drawn on a canvas
           // for "Save image", and the official hosts let no other site read their pictures.
-          const card = own?.name ? { ...globalCard, title: own.name } : globalCard;
+          const card = slide.event ? { ...globalCard, title: shownName(slide.event) } : globalCard;
           const showStartTimes = clock < card.instant && (!slide.broadcast || slide.broadcast.primary.status === 'upcoming');
           return <div key={slide.key} className="front-events-slide" data-current={current ? '' : undefined} inert={!current}>
             {slide.broadcast ? <BroadcastSlide group={slide.broadcast} now={clock} showArtwork={current} /> : <Link prefetch={false} href={`/events/${encodeURIComponent(slide.event.name)}`} className="front-events-main">
@@ -145,9 +150,13 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
               </div>
               <div className="front-events-info">
                 <span className="front-events-name" lang={own?.name ? official.lang : undefined}>{shownName(slide.event)}</span>
-                {shopOnly
-                  ? <CountdownTimer target={shopEnd!} label={t('events.shopOnly')} closed />
-                  : <CountdownTimer start={slide.event.start} target={slide.event.end} />}
+                <span className="front-window">
+                  {!shopOnly && <span className="front-window-label">{timingLabel(server !== 'en' && !regionalEvents?.[slide.event.name]
+                    ? 'global-fallback' : slide.event.releaseTiming ?? globalCard.timing)}</span>}
+                  {shopOnly
+                    ? <CountdownTimer target={shopEnd!} label={t('events.shopOnly')} closed />
+                    : <CountdownTimer start={slide.event.start} target={slide.event.end} />}
+                </span>
               </div>
             </Link>}
             {showStartTimes && <div className="front-event-actions">
@@ -161,7 +170,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           </div>;
         })}
         {/* From the first start of the timer, so the line never runs ahead of it before hydration. */}
-        {canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
+        {!reduced && canTurn && cycle > 0 && <CarouselTimer key={cycle} ms={SLIDE_INTERVAL_MS} held={held} />}
       </div>
 
       {/* The slides' index: a text tile per slide, its name over its status and dates, under

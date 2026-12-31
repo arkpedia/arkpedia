@@ -8,6 +8,7 @@ import { bannerChoice, decodeBallot, encodeBallot, importGoals, parseBallot, pol
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { pullPoll } from '../../lib/polls/pull-poll-api';
+import { alignPollWindows } from '../../lib/polls/pull-poll-catalogue';
 import { ownedSkipIds, parseOwnedSkips, selectedOwnedOperators } from '../../lib/polls/pull-poll-owned';
 import { resultChoices } from '../../lib/polls/pull-poll-share';
 
@@ -318,6 +319,29 @@ test('five-star goals only become Dolphin at P6, and ownership raises the target
 test('exact closing instants remove banners and historical drafts prune safely',()=>{
   const end='2026-12-15T15:59:59Z',b={...banner,endAt:end};assert.equal(activePollBanners([b],Date.parse(end)-1).length,1);assert.equal(activePollBanners([b],Date.parse(end)).length,0);
   assert.deepEqual(currentBallot({expired:{Old:6},[banner.id]:{Texas:2}},banners),{[banner.id]:{Texas:2}});
+});
+
+test('poll exports and older ballots inherit planner timing without replacing roster or vote identity', async () => {
+  const { getPullSchedule } = await import('../../lib/pulls/schedule');
+  const source = getPullSchedule().find(b => b.name.includes('Persona 3 Reload'))!;
+  const [card] = pollBanners([source]);
+  const old = { ...card, end: '2027-03-05', endAt: '2027-03-05T11:00:00Z', releaseTiming: undefined };
+  const [aligned] = alignPollWindows([old], [source]);
+  assert.deepEqual(aligned, card);
+  assert.equal(aligned.operators, old.operators);
+  assert.equal(aligned.id, source.poolId);
+  assert.equal(aligned.releaseTiming, 'cn-estimate');
+  assert.equal(aligned.endAt, source.endAt);
+  assert.equal(activePollBanners([aligned], Date.parse(source.endAt!) - 1).length, 1);
+  assert.equal(activePollBanners([aligned], Date.parse(source.endAt!)).length, 0);
+  assert.equal(old.end, '2027-03-05');
+  for (const releaseTiming of ['confirmed', 'datamined', 'estimated'] as const) {
+    const banner = { ...source, releaseTiming, datesEstimated: true };
+    const [published] = pollBanners([banner]);
+    assert.equal(published.releaseTiming, releaseTiming);
+    assert.equal(published.estimated, releaseTiming === 'estimated');
+    assert.deepEqual(alignPollWindows([old], [banner]), [published]);
+  }
 });
 
 test('owned target potentials round-trip as additional planner copies',async()=>{

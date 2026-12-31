@@ -26,13 +26,19 @@ test('the editor retains unpublished event records while artwork waits for its o
     startAt: '2026-12-17T15:00:00Z', endAt: '2026-12-24T11:00:00Z' };
   const pool = { name: 'Deterministic Chaos', globalPoolId: 'SINGLE_EN_43_0_1',
     global_window: { startAt: legacy.startAt, endAt: '2026-12-31T11:00:00Z' } };
-  const banners = JSON.stringify([pool]);
+  const client = { startAt: legacy.startAt, endAt: '2027-01-07T11:00:00Z', status: 'datamined', timingSource: 'client' };
+  const unrelated = { name: 'Another pool', globalPoolId: 'OTHER_EN_01', global_date_estimated: true };
+  const banners = JSON.stringify([pool, unrelated]);
   const record = JSON.stringify({ version: 1, campaigns: [campaign] });
   const assets = { 'arkpedia-image-assets': revision, 'arkpedia-skin-assets': revision };
   const payloads: Record<string, string> = {};
   const pages = Object.fromEntries(Object.entries({
     support: { __contentTables: { 'sponsor-campaigns': { version: 1, campaigns: [legacy] } } },
-    schedule: { events: [{ activityId: 'act123', name: 'Upcoming event', cn: {}, global: {} }] },
+    schedule: { events: [{ activityId: 'act123', name: 'Upcoming event', cn: {}, global: {} }],
+      __contentTables: { 'regional-schedules': { servers: { en: {
+        events: { 'Upcoming event': { ...client, activityId: 'act123' } },
+        banners: { [pool.name]: { ...client, poolId: pool.globalPoolId }, [unrelated.name]: { ...client, poolId: 'OTHER_EN_02' } },
+      } } } } },
   }).map(([name, props]) => {
     const path = 'pages/' + name + '.json';
     const text = JSON.stringify({ props });
@@ -53,12 +59,16 @@ test('the editor retains unpublished event records while artwork waits for its o
   assert.deepEqual(catalog.base.map(c => c.id), [legacy.id, campaign.id]);
   assert.deepEqual(catalog.base[1], campaign);
   assert.equal(catalog.banners[0].id, pool.globalPoolId);
+  assert.equal(catalog.banners[0].endAt, client.endAt);
+  assert.equal(catalog.banners[0].datamined, true);
+  assert.equal(catalog.banners[1].startAt, null, 'a similar name with a different pool ID cannot activate a campaign');
+  assert.equal(catalog.events[0].startAt, null, 'event campaigns still wait for official dates');
   assert.equal(catalog.groups.incoming, 'Waiting for Global dates');
   const reader = await readerCampaigns();
   assert.deepEqual(reader.campaigns.map(c => c.id), [legacy.id]);
-  assert.equal(reader.campaigns[0].endAt, pool.global_window.endAt);
+  assert.equal(reader.campaigns[0].endAt, client.endAt);
   const props = await withSiteTables({}) as { __contentTables: { 'sponsor-campaigns': typeof reader } };
-  assert.equal(props.__contentTables['sponsor-campaigns'].campaigns[0].endAt, pool.global_window.endAt);
+  assert.equal(props.__contentTables['sponsor-campaigns'].campaigns[0].endAt, client.endAt);
 
   const { eventActivityId: _event, ...original } = campaign;
   const edit = { id: original.id, revision: 1, followsRelease: true, campaign: { ...original,

@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { flushSync } from 'react-dom';
 
 /**
@@ -88,7 +89,7 @@ export function switchTheme(next: Theme, { themeColor, render }: { themeColor: s
     apply();
     return;
   }
-  if (!start || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!start || reducedMotion()) {
     apply();
     return;
   }

@@ -53,7 +53,7 @@ async function bundledRoster(): Promise<TrendsOperator[]> {
 export const getStaticProps = withPageRows<Props>(async () => {
   const loaded = await loadRelease();
   const published = loaded && await readPageProps(loaded, '/operators') as {
-    operators?: RosterOperator[]; releaseScheduleResolved?: boolean;
+    operators?: RosterOperator[]; sharedBannerWindows?: boolean;
   } | null | undefined;
   let operators: TrendsOperator[] = published?.operators ?? await bundledRoster();
   if (!operators.length) throw new Error('Operator roster unavailable');
@@ -66,9 +66,9 @@ export const getStaticProps = withPageRows<Props>(async () => {
     const byName = new Map((await communityOperators()).map(op => [op.name, op.roster]));
     operators = operators.map(op => ({ ...byName.get(op.name), ...op }));
   }
-  if (published && !published.releaseScheduleResolved) {
-    const { resolveOperatorDebut } = await import('@/lib/operators/operatorReleaseSchedule');
-    operators = operators.map(op => resolveOperatorDebut(op as RosterOperator));
+  if (published && loaded && !published.sharedBannerWindows) {
+    const { withReleasedRoster } = await import('@/lib/operators/releasedRoster');
+    operators = (await withReleasedRoster({ operators: operators as RosterOperator[], __contentRelease: loaded.context })).operators;
   }
   // The Enemy handbook's own content list, from the same release as the index the view fetches.
   const handbook = loaded && await readPageProps(loaded, '/enemies') as { contents?: EnemyContent[] } | null | undefined;

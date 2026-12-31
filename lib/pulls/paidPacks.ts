@@ -24,6 +24,13 @@ export interface StorePack extends PackOffer {
 
 export interface PaidPack extends Holdings {
   id: string;
+  /** A future event offer, estimated from the corresponding CN shop tier. */
+  predictedPricing?: true;
+  projectedEvent?: string;
+  nameCn?: string;
+  priceCny?: number;
+  /** Earlier projections that this confirmed offer replaces. */
+  previousIds?: string[];
   art?: string;
   topup?: { first: number; repeat: number; reset: number; nextReset?: number };
   goodId?: string;
@@ -120,11 +127,31 @@ export function cardCapacity(offer: PaidPack, activeDays: number) {
 export type PlannedPack = PaidPack & {
   bonus?: 'available' | 'used' | 'unknown';
   includeBonus?: boolean;
+  upcoming: boolean;
+  priceEdited: boolean;
   quantity: number; closed: boolean; bought: number; remaining: number; needsImport: boolean; activeDays?: number;
 };
 
+// Quantity and manual USD overrides survive confirmation. A deliberate
+// edit on the confirmed offer always wins, including an explicit zero.
+export function reconcilePackChoices(offers: readonly PaidPack[], choices: PackChoices) {
+  let result = choices;
+  for (const offer of offers) {
+    for (const id of offer.previousIds ?? []) {
+      if (id === offer.id || !Object.hasOwn(result, id)) continue;
+      if (result === choices) result = { ...choices };
+      if (!Object.hasOwn(result, offer.id)) result[offer.id] = result[id];
+      delete result[id];
+    }
+  }
+  return result;
+}
+
 export function planPacks(offers: readonly PaidPack[], choices: PackChoices, now: number, purchases: Readonly<Record<string, number>> | undefined, cardUntil?: string | null, registeredAt?: string | null): PlannedPack[] {
+  const currentChoices = reconcilePackChoices(offers, choices);
+  const replaced = new Set(offers.flatMap(offer => offer.previousIds ?? []));
   return offers.flatMap(raw => {
+    if (replaced.has(raw.id)) return [];
     const offer = currentPack(raw, now);
     if (offer.registration) {
       const registered = registeredAt ? Date.parse(registeredAt) : NaN;
@@ -132,8 +159,12 @@ export function planPacks(offers: readonly PaidPack[], choices: PackChoices, now
       if (now < Date.parse(start) || (end && now >= Date.parse(end) + days * DAY_MS)) return [];
       if (registered > now || registered < Date.parse(start) || (end && registered >= Date.parse(end)) || now >= registered + days * DAY_MS) return [];
     }
-    const choice = choices[offer.id];
-    const key = packClaimKey(offer);
+    const upcoming = now < offer.start;
+    // Plan event sales before opening. Rotating offers, subscriptions and
+    // account-specific offers still require their real availability window.
+    if (upcoming && (offer.period || offer.registration)) return [];
+    const choice = currentChoices[offer.id];
+    const key = upcoming || offer.predictedPricing ? undefined : packClaimKey(offer);
     const claimed = key ? purchases?.[key] : undefined;
     const bonus = !offer.topup ? undefined : claimed === undefined ? 'unknown' as const
       : claimed > 0 ? 'used' as const : 'available' as const;
@@ -145,8 +176,8 @@ export function planPacks(offers: readonly PaidPack[], choices: PackChoices, now
       : cardCapacity(offer, activeDays);
     const quantity = Math.min(choice?.quantity ?? 0, remaining);
     const closed = now >= offer.end;
-    if (now < offer.start || now >= offer.expires || (closed && !quantity)) return [];
-    return [{ ...offer, bonus, includeBonus, quantity, bought, remaining, closed, needsImport, activeDays, priceUsdCents: choice?.priceUsdCents ?? offer.priceUsdCents }];
+    if (now >= offer.expires || (closed && !quantity)) return [];
+    return [{ ...offer, upcoming, priceEdited: choice?.priceUsdCents !== undefined, bonus, includeBonus, quantity, bought, remaining, closed, needsImport, activeDays, priceUsdCents: choice?.priceUsdCents ?? offer.priceUsdCents }];
   });
 }
 
@@ -181,10 +212,12 @@ export function packValue(pack: PlannedPack, useOP: boolean) {
 }
 
 export function packIncome(packs: readonly PlannedPack[], when: number) {
-  const result = { orundum: 0, originitePrime: 0, permits: 0, bannerPulls: 0, cents: 0, missingPrice: false, quantity: 0 };
+  const result: Holdings & { bannerPulls: number; cents: number; missingPrice: boolean; quantity: number; predictedPricing?: true } =
+    { orundum: 0, originitePrime: 0, permits: 0, bannerPulls: 0, cents: 0, missingPrice: false, quantity: 0 };
   for (const pack of packs) {
     if (!pack.quantity || pack.start > when) continue;
     result.quantity += pack.quantity;
+    if (pack.predictedPricing && !pack.priceEdited && pack.priceUsdCents) result.predictedPricing = true;
     if (pack.priceUsdCents) result.cents += pack.priceUsdCents * pack.quantity;
     else result.missingPrice = true;
     result.orundum += pack.orundum * pack.quantity;

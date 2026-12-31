@@ -5,11 +5,10 @@ import { friendOperators } from '../../lib/account/friendCatalogue';
 import { restorePageProps, unpackPageProps } from '../../lib/content/pageRows';
 import { packFarmingPage, restoreFarmingPage } from '../../lib/farming/farmingPageData';
 import { getOperatorIconPath, operatorPortraitFile, OPERATOR_PORTRAIT_PLACEHOLDER } from '../../lib/operators/operatorIcon';
-import type { PlannerOperatorSummary } from '../../lib/operators/operatorTypes';
 import { getAllOperators } from '../../lib/operators/operators';
 import { plannerOperators } from '../../lib/operators/operatorAvailability';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
-import { packOperatorPlanner, plannerBaseArt, restoreOperatorPlanner } from '../../lib/planner/operatorPlannerPage';
+import { packOperatorPlanner, plannerBaseArt, restoreOperatorPlanner, type OperatorPlannerProps } from '../../lib/planner/operatorPlannerPage';
 import type { FarmingEvent } from '../../lib/schedule/countdownWindows';
 
 const json = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -55,13 +54,15 @@ test('encoded operator icons and planner portraits preserve the complete publish
 });
 
 test('Operator Planner keeps custom and absent art, release markers, formula choices and aliases', () => {
-  const operators: PlannerOperatorSummary[] = Array.from({ length: 30 }, (_, i) => {
+  const operators: OperatorPlannerProps['operators'] = Array.from({ length: 30 }, (_, i) => {
     const op = { name: `Operator ${i}`, rarity: 5 };
     return { ...op, art: plannerBaseArt(op), aliases: [`Alias ${i}`], releasedAt: i * 10 };
   });
   operators[0].art = '/custom/%2F.webp';
   operators[1].art = OPERATOR_PORTRAIT_PLACEHOLDER;
   delete operators[2].art;
+  operators[5].hasEliteArt = true;
+  operators[6].hasEliteArt = false;
   operators[3].releasedAt = null;
   operators[3].isFuture = true;
   // A legacy override can use the usual folder even when the name cannot be URI-encoded.

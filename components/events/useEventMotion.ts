@@ -1,10 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
+import { useSiteSetting } from '@/lib/settings/useSiteSetting';
 import { createAnimationClock } from '@/lib/events/animationClock';
+
+/** Site or system reduction takes precedence without changing the saved event choice. */
+export function useEventAnimationPreference() {
+  const saved = useSiteSetting('eventAnimations');
+  const reduced = useReducedMotion();
+  return { enabled: saved && !reduced, reduced };
+}
 
 /** Observe the stage, never the hidden pool of canvases the 3D room uses as textures.
  * Load on first sight, then pause in place. A callback ref follows the flat preview
  * if it returns after the browser refuses WebGL. */
 export function useEventMotion() {
+  const { enabled } = useEventAnimationPreference();
   const [clock] = useState(createAnimationClock);
   const [started, setStarted] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -14,8 +24,8 @@ export function useEventMotion() {
     let visible = typeof IntersectionObserver === 'undefined';
     const update = () => {
       const active = visible && !document.hidden;
-      stage.toggleAttribute('data-event-paused', !active);
-      clock.setRunning(active);
+      stage.toggleAttribute('data-event-paused', !active || !enabled);
+      clock.setRunning(active && enabled, active && !enabled);
       if (active) setStarted(true);
     };
     // A normal jump to Furniture leaves the bottom of the banner behind the sticky bars.
@@ -35,7 +45,11 @@ export function useEventMotion() {
       }, { rootMargin: `-${covered}px 0px 0px`, threshold: [0, 0.0001] });
       observer.observe(stage);
     };
-    const resize = new ResizeObserver(measure);
+    const resize = new ResizeObserver(entries => {
+      if (entries.some(entry => entry.target === stage)) clock.invalidate();
+      measure();
+    });
+    resize.observe(stage);
     bars.forEach(bar => resize.observe(bar));
     measure();
     document.addEventListener('visibilitychange', update);
@@ -48,6 +62,6 @@ export function useEventMotion() {
       clock.setRunning(false);
       stageRef.current = null;
     };
-  }, [clock]);
-  return { clock, started, observe, stageRef };
+  }, [clock, enabled]);
+  return { clock, enabled, started, observe, stageRef };
 }

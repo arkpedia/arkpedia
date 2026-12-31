@@ -661,7 +661,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
   const text = useSiteText(EVENT_TEXT);
   const onUnavailableRef = useRef(onUnavailable);
   onUnavailableRef.current = onUnavailable;
-  const { clock, observe, stageRef } = useEventMotion();
+  const { clock, enabled, observe, stageRef } = useEventMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chibiHostRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const reactionDomRefs = useRef<Record<string, HTMLSpanElement | null>>({});
@@ -670,7 +670,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
   const showChibisRef = useRef(showChibis);
   showChibisRef.current = showChibis;
 
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = !enabled;
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [hoverLabel, setHoverLabel] = useState<string | null>(null);
   const [webglError, setWebglError] = useState(false);
@@ -691,14 +691,6 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
     setActors(initial3DActors(visibleChibis, walkGrid));
   }, [visibleChibis, walkGrid]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
 
   const clearTimer = useCallback((name: string) => {
     const id = timersRef.current[name];
@@ -1026,6 +1018,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         }
         textures.set(filename, tex);
+        clock.invalidateComposite();
       } catch {
         // Ignore missing/aborted optional textures.
       }
@@ -1042,6 +1035,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
       if (canvas.width !== pw || canvas.height !== ph) {
         canvas.width = pw;
         canvas.height = ph;
+        clock.invalidateComposite();
       }
       gl.viewport(0, 0, pw, ph);
     };
@@ -1228,7 +1222,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
         let arrivedAny = false;
         const currentActors = actorsRef.current;
         for (const actor of currentActors) {
-          if (actor.moving) {
+          if (clock.running && actor.moving) {
             if (actor.waypoints.length === 0) {
               arrivedAny = true;
             } else {
@@ -1357,7 +1351,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
         }
 
       };
-      unsubscribe = clock.onFrame(render);
+      unsubscribe = clock.onComposite(render);
     })().catch(() => {
       if (!disposed) {
         setWebglError(true);
@@ -1377,7 +1371,11 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
     };
   }, [baseUrl, scene, contentUrl, clock, stageRef]);
 
+  // A deliberate reset or visibility change needs one still, without restarting playback.
+  useEffect(() => { clock.invalidate(); }, [clock, showChibis]);
+
   const handleReset = useCallback(() => {
+    clock.invalidate();
     for (const id of Object.values(timersRef.current)) clock.clearTimeout(id);
     timersRef.current = {};
     setStatusNote(null);
@@ -1387,11 +1385,11 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
   const handleCanvasMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const chibi = hitTestChibi(e.clientX, e.clientY);
     if (chibi) {
-      setHoverLabel(`${chibi.name} (Click to tap)`);
+      setHoverLabel(enabled ? `${chibi.name} (Click to tap)` : chibi.name);
       return;
     }
     const spot = hitTestSpot(e.clientX, e.clientY);
-    setHoverLabel(spot ? text('dorm.spot', { spot: spot.name, action: text(ACTION_KEY[spot.action]) }) : null);
+    setHoverLabel(!spot ? null : enabled ? text('dorm.spot', { spot: spot.name, action: text(ACTION_KEY[spot.action]) }) : spot.name);
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -1421,8 +1419,8 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
       <div className="event-dorm-toolbar">
         {/* The resting words are outside the live region, so leaving a spot is not read out. */}
         <span className="hint event-dorm-status">
-          <span aria-live="polite">{hoverLabel ?? statusNote}</span>
-          {!hoverLabel && !statusNote && text('dorm.preview')}
+          <span aria-live="polite">{hoverLabel ?? (enabled ? statusNote : null)}</span>
+          {!hoverLabel && (!enabled || !statusNote) && text('dorm.preview')}
         </span>
         {visibleChibis.length > 0 && (
           <div className="event-dorm-controls">
@@ -1456,7 +1454,7 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
           className={`event-dorm-3d-canvas${hoverLabel ? ' is-hovering-furniture' : ''}`}
           onPointerMove={handleCanvasMove}
           onPointerLeave={() => setHoverLabel(null)}
-          onClick={handleCanvasClick}
+          onClick={enabled ? handleCanvasClick : undefined}
         />
 
         {/* Offscreen ChibiCanvas render pool: kept mounted with 140x140 layout box (not display:none)
@@ -1479,14 +1477,14 @@ export default function Dorm3DStage({ baseUrl, pieces, scene, title, chibis, onU
                     animation={actor.clip}
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
-                    paused={false}
+                    paused={!enabled}
                     moving={actor.moving}
                     flipped={false}
                     onPointerDown={NOOP}
                     roaming={true}
                     activity={actor.activity}
                     animationSequence={actor.animationSequence}
-                    playWhilePaused={true}
+                    playWhilePaused={enabled}
                   />
                 </div>
               );

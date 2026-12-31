@@ -27,16 +27,10 @@ export const GACHA_TEXT = defineText('gacha', 'Gacha Simulator', {
   'category.trio': 'The Front That Was',
   'category.other': 'Other (unclassified)',
 
-  // A banner's date line (lib/gacha/bannerTimingLabel.ts bannerTimingParts). {date} is the
-  // date as the record writes it, 2026-12-09; {server} a game server's code.
+  // Windows without a local schedule have no confidence label.
   'date.withdrawn': 'Global date unannounced',
-  'date.cn-estimate': 'Estimated Global (CN-based) · {date}',
-  'date.estimated': 'Estimated Global · {date}',
-  'date.datamined': 'Datamined Global · {date}',
-  'date.dataminedServer': 'Datamined {server} · {date}',
-  'date.confirmed': '{date}',
   'date.cn': 'CN · {date}',
-  'date.unknown': 'date unknown',
+  'date.unknown': '{server} date unknown',
 
   // A banner whose lineup is not known yet (lib/gacha/bannerLineup.ts lineupPendingParts).
   // {names} are the rate-ups as the official announcement writes them.
@@ -54,6 +48,14 @@ export const GACHA_TEXT = defineText('gacha', 'Gacha Simulator', {
 
   // The banner list and the selected banner.
   'banners.label': 'Banners',
+  'banners.search': 'Search banners or operators',
+  'banners.noMatches': 'No matching banners.',
+  'banners.switch': 'Switching banners starts a new session.',
+  'banners.previous': 'Previous banner',
+  'banners.next': 'Next banner',
+  'pull.session': 'Session',
+  'pull.singleAction': 'Pull ×1',
+  'pull.tenAction': 'Pull ×10',
   'banners.none': 'No banners in this category yet.',
   'banners.live': 'LIVE NOW',
   // A featured operator on a rerun banner, in the banner list.

@@ -2,10 +2,9 @@ import { withContentPage, withPageRows } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import type { KeyboardEvent } from 'react';
-import Image from '@/components/content/ContentImage';
-import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
+import OperatorCard from '@/components/operators/OperatorCard';
 import { useClassWord } from '@/components/operators/classStrings';
-import { getClassIconPath } from '@/lib/operators/classBranchIcons';
+import { getClassIconPath, getBranchIconPath } from '@/lib/operators/classBranchIcons';
 import { gridArrows } from '@/lib/ui/gridArrows';
 import { useMemo, useState } from 'react';
 import { useSiteServer } from '@/lib/time/siteServer';
@@ -15,15 +14,15 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorRelease } from '@/lib/operators/operatorAvailability';
 import { RosterOperator } from '@/lib/operators/operatorTypes';
 import { LIMITED_SUBTYPES, WELFARE_SUBTYPES, obtainMethodsOf, welfareMatches, welfareSourceOf } from '@/lib/operators/obtainMethods';
-import { getLimitedBannerInfoLookup, getCelebrationBannerDates, LimitedBannerType, LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
-import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
+import { getCelebrationBannerDates, LimitedBannerType, LimitedOperatorInfo } from '@/lib/gacha/limitedBannerType';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import { withReleasedRoster } from '@/lib/operators/releasedRoster';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
 import { regionalLimitedNote, rosterForServer, type RegionalRosters } from '@/lib/operators/regionalRoster';
 import { buildRegionalRosters, withRegionalRosters } from '@/lib/operators/regionalRosterServer';
-import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
+import { limitedScheduleLookup, scheduledLimitedNote } from '@/lib/gacha/limitedSchedule';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
@@ -31,7 +30,9 @@ import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
+  sharedBannerWindows?: boolean;
   operators: RosterOperator[];
+  portraits?: Record<string, string>;
   regionalRosters?: RegionalRosters;
   limitedBannerInfo: Record<string, LimitedOperatorInfo>;
   celebrationBannerDates: string[];
@@ -52,55 +53,42 @@ const WELFARE_KEYS: Record<string, keyof typeof OPERATOR_TEXT.messages> = {
   'April Fools / Anniversary': 'welfare.april-fools-anniversary', 'Limited': 'welfare.limited',
 };
 
-function OperatorCard({ op, note, onKeyDown }: { op: RosterOperator; note?: string | null; onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void }) {
-  const officialNames = useOfficialRecordNames();
+function ObtainCard({ op, portrait, note, onKeyDown }: {
+  op: RosterOperator;
+  portrait?: string;
+  note?: string | null;
+  onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
+}) {
+  const official = useOfficialRecordNames();
   const classWord = useClassWord();
-  const tier = op.rarity ? rarityLevel(op.rarity) : null;
-  const classIcon = op.class ? getClassIconPath(op.class) : null;
+  const name = official.operator(op.name);
+  const branch = official.branch(op.branch);
   return (
-    <Link prefetch={false}
-      href={operatorHref(op.name, null)}
-      className="card roster-card rise-in"
-      onKeyDown={onKeyDown}
-    >
-      {/* The roster's tile (pages/operators/index.tsx): the rarity edge under the portrait,
-          and the class mark in its corner that opens to the class word. */}
-      <div className={tier ? `avatar tier-${tier}` : 'avatar'}>
-        <Image src={getOperatorIconPath(op)} alt="" fill sizes="160px" />
-        {op.class && classIcon && (
-          <span className="roster-class-mark" aria-hidden="true">
-            <OperatorGameIcon src={classIcon} label={classWord(op.class)} size={22} />
-            <span className="roster-class-mark-label">{classWord(op.class)}</span>
-          </span>
-        )}
-      </div>
-      <p className="op-name">{officialNames.operatorName(op.name)}</p>
-      {/* One flex item, not two: .roster-class-branch is a wrapping flex row, and with
-          the rarity and the note as siblings the note wrapped onto a line of its own
-          that began with the dash. Each dash is glued to the word before it with a
-          no-break space, so however the note wraps no line starts with one
-          (tests/browser/planning-pages.spec.ts). */}
-      <p className="hint roster-class-branch">
-        <span>
-          {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
-          {note ? `${op.rarity ? '\u00a0— ' : ''}${note.replace(/ — /g, '\u00a0— ')}` : ''}
-        </span>
-      </p>
+    <Link prefetch={false} href={operatorHref(op.name, null)} className="card roster-card rise-in" onKeyDown={onKeyDown}>
+      <OperatorCard
+        name={name ?? op.name} lang={name ? official.lang : undefined}
+        rarity={op.rarity} portrait={portrait} icon={getOperatorIconPath(op)}
+        classIcon={op.class && getClassIconPath(op.class)} className={op.class ? classWord(op.class) : undefined}
+        branchIcon={op.branch && getBranchIconPath(op.branch)}
+        branch={branch ?? op.branch} branchLang={branch ? official.lang : undefined}
+      >
+        {note && <p className="hint roster-obtain-note roster-class-branch"><span>{note.replace(/ — /g, '\u00a0— ')}</span></p>}
+      </OperatorCard>
     </Link>
   );
 }
 
 /** Shows every matching operator at once -- no pagination. */
-function OperatorGrid({ operators, getNote }: { operators: RosterOperator[]; getNote?: (op: RosterOperator) => string | null }) {
+function OperatorGrid({ operators, portraits, getNote }: { portraits: Props['portraits']; operators: RosterOperator[]; getNote?: (op: RosterOperator) => string | null }) {
   const text = useSiteText(OPERATOR_TEXT);
   if (operators.length === 0) {
     return <p className="hint">{text('obtainPage.none')}</p>;
   }
 
   return (
-    <div className="grid roster-grid">
+    <div className="grid roster-grid op-card-grid">
       {operators.map((op, index) => (
-        <OperatorCard key={op.name} op={op} note={getNote ? getNote(op) : null} onKeyDown={event => gridArrows(event, index)} />
+        <ObtainCard key={op.name} portrait={portraits?.[op.name]} op={op} note={getNote ? getNote(op) : null} onKeyDown={event => gridArrows(event, index)} />
       ))}
     </div>
   );
@@ -201,10 +189,11 @@ export default function ObtainMethodPage(props: Props) {
                 options={[{ value: 'all', label: text('obtainPage.all') }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: text(`limited.${t}`) }))]}
               />
               <OperatorGrid
+                portraits={props.portraits}
                 operators={limitedList}
                 getNote={(op) => {
                   const note = siteServer === 'en'
-                    ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
+                    ? scheduledLimitedNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
                     : regionalLimitedNote(limitedBannerInfo[op.name], now, siteServer);
                   return note && limitedNoteText(note);
                 }}
@@ -212,11 +201,11 @@ export default function ObtainMethodPage(props: Props) {
             </>
           )}
 
-          {activeSection === 'standard' && <OperatorGrid operators={byCategory.standard} />}
+          {activeSection === 'standard' && <OperatorGrid portraits={props.portraits} operators={byCategory.standard} />}
 
-          {activeSection === 'kernel' && <OperatorGrid operators={byCategory.kernel} />}
+          {activeSection === 'kernel' && <OperatorGrid portraits={props.portraits} operators={byCategory.kernel} />}
 
-          {activeSection === 'recruitment' && <OperatorGrid operators={byCategory.pureRecruitment} />}
+          {activeSection === 'recruitment' && <OperatorGrid portraits={props.portraits} operators={byCategory.pureRecruitment} />}
 
           {activeSection === 'welfare' && (
             <>
@@ -228,6 +217,7 @@ export default function ObtainMethodPage(props: Props) {
                 options={[{ value: 'all', label: text('obtainPage.all') }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: WELFARE_KEYS[w.label] ? text(WELFARE_KEYS[w.label]) : w.label }))]}
               />
               <OperatorGrid
+                portraits={props.portraits}
                 operators={welfareList}
                 getNote={(op) => welfareSourceOf(op.howToObtain)?.note ?? null}
               />
@@ -250,13 +240,18 @@ export const getStaticProps = withPageRows(withContentPage<Props>("/obtain-metho
     isFuture: op.isFuture ?? false,
     ...portraitStatus(op),
     ...(op.releaseAt ? { releaseAt: op.releaseAt } : {}),
+    ...(op.releaseEstimate && { releaseEstimate: op.releaseEstimate }),
+    ...(op.releaseTiming && { releaseTiming: op.releaseTiming }),
     // Only 'Release Date' is actually read anywhere on this page --
     // the full characterInfo object (description, position, tags,
     // etc.) is a large chunk of unused payload otherwise.
     characterInfo: op.characterInfo?.['Release Date'] ? { 'Release Date': op.characterInfo['Release Date'] } : null,
   }));
-  const banners = getAllHeadhuntingBanners();
-  const limitedBannerInfo = getLimitedBannerInfoLookup(banners);
+  const { banners } = getCanonicalSchedule();
+  const limitedBannerInfo = limitedScheduleLookup(banners);
   const celebrationBannerDates = getCelebrationBannerDates(banners);
-  return { props: { operators, limitedBannerInfo, celebrationBannerDates, regionalRosters: await buildRegionalRosters(banners) } };
-}, { finalize: withRegionalRosters }), ['operators']);
+  return { props: { operators, limitedBannerInfo, celebrationBannerDates, sharedBannerWindows: true, regionalRosters: await buildRegionalRosters(banners) } };
+}, { finalize: async props => {
+  const { rosterPortraits } = await import('@/lib/operators/rosterPortraits');
+  return withReleasedRoster(await withRegionalRosters({ ...props, portraits: await rosterPortraits() }));
+} }), ['operators']);

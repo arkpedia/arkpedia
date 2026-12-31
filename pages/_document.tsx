@@ -5,6 +5,7 @@ import { pageEdition } from '@/lib/edition/routes';
 import { assetRetryScript } from '@/lib/assets/assetRetry';
 import { pageAssetRecoveryScript } from '@/lib/assets/pageAssetRecovery';
 import { ACCOUNT_STORAGE_KEY } from '@/lib/account/accountStore';
+import { SETTINGS_KEY } from '@/lib/settings/siteSettings';
 import { SITE_SERVER_KEY } from '@/lib/time/siteServer';
 import { arrivalScript } from '@/lib/edition/editions';
 
@@ -31,6 +32,8 @@ export default function Document({ __NEXT_DATA__ }: DocumentProps) {
             another encoding of its address (lib/assets/assetRetry.ts). Here, before <body>,
             because operator icons fail while the HTML is still being read, before React runs. */}
         <script dangerouslySetInnerHTML={{ __html: assetRetryScript() }} />
+        {/* Restore layout before the first paint. SiteNav keeps these in sync after hydration. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var v=JSON.parse(localStorage.getItem(${JSON.stringify(SETTINGS_KEY)})||'{}').values||{},d=document.documentElement.dataset;if(v.desktopNav==='left')d.desktopNav='left';if(v.ambientMotion==='off')d.ambient='off';}catch(e){}})();` }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var s=localStorage.getItem(${JSON.stringify(SITE_SERVER_KEY)});if(!s){var a=JSON.parse(localStorage.getItem(${JSON.stringify(ACCOUNT_STORAGE_KEY)})||'null');s=a&&a.server;}if(s==='jp'||s==='kr'){document.documentElement.setAttribute('data-site-server',s);}}catch(e){}try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',${JSON.stringify(color.light)});}}}catch(e){}})();`,

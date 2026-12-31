@@ -7,7 +7,8 @@ import type { ScheduleEvent } from './scheduleTypes';
 import { getOperatorBirthdays } from './scheduleDates';
 import type { RegionalSchedules } from '@/lib/time/regional';
 import { serverCalendarTime } from '@/lib/time/servers.mjs';
-import { eventReleaseTiming, isReleaseEstimate, preferRegionalWindow, sourcedTiming } from '@/lib/time/releaseTiming';
+import { eventReleaseTiming, isReleaseEstimate, sourcedTiming } from '@/lib/time/releaseTiming';
+import { resolveEventEvidence } from './canonical';
 
 export const CALENDAR_SERVERS = { en: 'Global', jp: 'Japan', kr: 'Korea' } as const;
 export type CalendarServer = keyof typeof CALENDAR_SERVERS;
@@ -48,15 +49,15 @@ export function calendarFeed(data: CalendarData, options: CalendarOptions, updat
   const revision = Math.max(0, Math.floor((+updated - Date.UTC(2000, 0, 1)) / 1000));
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Arkpedia//Schedule//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `X-WR-CALNAME:Arkpedia ${serverName}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
-  const events = new Map(data.events.map(event => [event.name, event]));
   const regional = data.__contentTables?.['regional-schedules']?.servers[options.server];
+  const records = options.server === 'en' ? resolveEventEvidence(data.events, regional) : data.events;
+  const events = new Map(records.map(event => [event.name, event]));
   const seen = new Set<string>();
   for (const row of data.eventRows) {
     if (seen.has(row.name)) continue;
     seen.add(row.name);
     const event = events.get(row.name);
-    const regionalWindow = row.bannerName ? regional?.banners?.[row.bannerName] : regional?.events?.[row.name];
-    const local = regionalWindow && preferRegionalWindow(event?.global ?? {}, regionalWindow, options.server) ? regionalWindow : undefined;
+    const local = options.server === 'en' ? undefined : row.bannerName ? regional?.banners?.[row.bannerName] : regional?.events?.[row.name];
     if (row.bannerName && options.server !== 'en' && !local) continue;
     const cnDate = !!(event?.cn.dateRange || event?.cn.releaseDate);
     const globalTiming = eventReleaseTiming({ ...event?.global, releaseTiming: event?.global.releaseTiming ?? row.releaseTiming }, cnDate, row.isPredicted);

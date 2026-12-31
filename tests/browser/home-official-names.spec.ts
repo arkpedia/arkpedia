@@ -15,6 +15,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const day = (ms: number) => iso(ms).slice(0, 10).replace(/-/g, '/');
 
 const EVENT = '[Rerun] Test Flame Rerun';
+const EVENT_TITLE = 'Test Flame Rerun';
 const BANNER = 'Test Flame Banner';
 const POOL = 'Standard Pool #999 (Global)';
 const JP_HOST = 'https://ark-jp-static-online.yo-star.com';
@@ -97,7 +98,8 @@ for (const server of [undefined, 'jp', 'kr'] as const) {
   test(`English uses the ${server?.toUpperCase() ?? 'Global'} server's live banner art and lineup`, async ({ page }) => {
     const seen = await openHome(page, { server });
     if (server) await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
-    await expect(eventName(page)).toHaveText(EVENT);
+    await expect(eventName(page)).toHaveText(EVENT_TITLE);
+    await expect(eventLink(page)).toHaveAttribute('href', `/events/${encodeURIComponent(EVENT)}`);
     await expect(eventName(page)).not.toHaveAttribute('lang', /./);
     await expect(bannerName(page)).toHaveText(BANNER);
     const panel = page.locator('.front-gacha-panel');
@@ -159,7 +161,7 @@ test('Korean reads KR\'s, with Global\'s art where KR has none; a language with 
   await expect(thumbs(page).first().locator('img')).toHaveAttribute('alt', '시험의 헤드헌팅');
 
   await openHome(page, { lang: 'fr' });
-  await expect(eventName(page)).toHaveText(EVENT);
+  await expect(eventName(page)).toHaveText(EVENT_TITLE);
   await expect(bannerName(page)).toHaveText(BANNER);
 });
 
@@ -178,7 +180,7 @@ test('Japanese and English readers on the JP server share the same event countdo
   // A previewed language lasts for the tab (sessionStorage), so English is asked for by name.
   await openHome(page, { lang: 'en', server: 'jp' });
   await expect(page.locator('html')).toHaveAttribute('data-site-server', 'jp');
-  await expect(eventName(page)).toHaveText(EVENT);
+  await expect(eventName(page)).toHaveText(EVENT_TITLE);
   // Both count to the same instant: the language changed no time.
   expect(await countdown(page)).toEqual(japanese);
 });

@@ -44,7 +44,7 @@ const fixture = (art: string | null): Banner[] => [
 /** Opens the home page with these banners and this request clock, the browser's clock fixed at
  *  `clock`. Returns whether the page's props were found and given them (checked by the test,
  *  not in the handler, where a failure would leave the page unanswered and read as a timeout). */
-async function openHome(page: Page, make: (real: Banner[]) => Banner[], clock = NOW): Promise<boolean> {
+async function openHome(page: Page, make: (real: Banner[]) => Banner[], clock = NOW, portraits?: Record<string, { src: string; className: string }>): Promise<boolean> {
   let given = false;
   // The banners given below are not what the server rendered, so a development server lays its
   // error overlay over the page, which takes the clicks; a production build has none.
@@ -58,6 +58,7 @@ async function openHome(page: Page, make: (real: Banner[]) => Banner[], clock = 
       const data = JSON.parse(json);
       const props = data.props.pageProps;
       props.ongoingBanners = make(props.ongoingBanners ?? []);
+      if (portraits) props.portraits = portraits;
       props.now = NOW;
       given = true;
       return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
@@ -137,6 +138,21 @@ test.describe('home page banners', () => {
     // And it reads: the placeholder's words are not the panel's own colour on the same ground.
     const colours = await poster(page).locator('.art-placeholder').evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
     expect(colours[0]).not.toBe(colours[1]);
+  });
+
+  test('a confirmed pair fills a missing poster without leaking into pending pools', async ({ page }) => {
+    const pair = { ...banner(NEXT, NOW + DAY, NOW + 2 * DAY, null), six_stars: ['One', 'Two'] };
+    const pending = { ...pair, name: 'Pending', globalLineupPending: true };
+    const portraits = {
+      One: { src: '/portraits/one.webp', className: 'Guard' },
+      Two: { src: '/portraits/two.webp', className: 'Guard' },
+    };
+    expect(await openHome(page, () => [pending, pair], NOW, portraits)).toBe(true);
+    await expect(poster(page).locator('img')).toHaveCount(0);
+    await expect(choice(page, NEXT).locator('img')).toHaveCount(2);
+    await choice(page, NEXT).click();
+    await expect(poster(page).locator('img')).toHaveCount(2);
+    await expect(poster(page)).toHaveAttribute('href', `/gacha-simulator?banner=${encodeURIComponent(NEXT)}`);
   });
 
   test('five banner previews share one row above the uncropped poster', async ({ page }) => {

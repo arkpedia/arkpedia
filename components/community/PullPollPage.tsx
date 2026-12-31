@@ -16,7 +16,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs,{tabPanelProps} from '@/components/ui/Tabs';
 import PullPollResults from '@/components/community/PullPollResults';
 import PullPollShareImage from '@/components/community/PullPollShareImage';
-import {BannerArt,OperatorTile,useBannerTitle} from '@/components/community/PullPollVisuals';
+import {BannerArt,OperatorTile,PollBannerDates,useBannerTitle} from '@/components/community/PullPollVisuals';
 import {emptyPullPlan,plannerIntoPoll,pollIntoPlanner,PULL_POLL_SYNC,PULL_PLAN_EVENT} from '@/lib/polls/pull-poll-sync';
 import ImportDialog from '@/components/account/ImportDialog';
 import ProviderIcon from '@/components/account/ProviderIcon';
@@ -27,13 +27,12 @@ import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
 import { accountClient } from '@/lib/cloud-account/client';
 import { nativeAccountAuth, nativeSignIn } from '@/lib/cloud-account/native-client';
-import { formatDayMonthYear } from '@/lib/pulls/format';
 import { parsePullPlan, PULL_PLAN_KEY, MAX_PLAN_FILE_SIZE } from '@/lib/pulls/plan';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { bannerChoice, decodeBallot, importGoals, currentBallot, constrainOwned, activePollBanners, PULL_POLL_DRAFT, pullIntent, pullWant, setBannerChoice, walletMood, type PollPortrait, type Ballot, type PollBanner, type Want } from '@/lib/polls/pull-poll';
 import {ownedBannerIds,selectedOwnedOperators,skippedFeaturedOperators,skippedOperators,type OwnedOperatorChoices} from '@/lib/polls/pull-poll-owned';
 import styles from '@/components/community/PullPoll.module.css';
-import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { withNodes } from '@/lib/i18n/messageNodes';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { POLLS_TEXT } from '@/components/community/strings';
@@ -77,7 +76,6 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const submissionKey = endfield ? 'arkpedia.endfield-pull-poll.submit.v1' : PULL_POLL_SUBMISSION;
   const router = useRouter(), sync = useCloudSync(), accountActions=useAccountActions();
   const text = useSiteText(POLLS_TEXT), say = useNoticeText(POLLS_TEXT), bannerTitle = useBannerTitle(), officialNames = useOfficialRecordNames();
-  const locale = useSiteLocale();
   const operatorName = (name:string) => officialNames.operatorName(name);
   const [filters,setFilters] = useQueryRecord(QUERY_DEFAULTS);
   const [ballot,setBallot] = useState<Ballot>({}), [hydrated,setHydrated] = useState(false);
@@ -273,7 +271,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
         <div ref={hold.ref} style={hold.style} className={styles.banners}>
           {visible.map((banner,index)=>{const choices=ballot[banner.id],verdict=bannerChoice(choices,banner,owned),pullSelected=pullIntent(choices)==='pull',open=!!expanded[banner.id];return <article key={banner.id} className={`${styles.banner} poll-banner-surface`} data-artwork-only={banner.artwork ? true : undefined} data-verdict={verdict} aria-label={officialNames.bannerName(banner.name)}>
             <BannerArt banner={banner} choices={choices} portraits={portraits} owned={owned}/>
-            {!banner.artwork && <div className={styles.identity}><div><h2 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h2><div className="hint"><time dateTime={banner.start}>{formatDayMonthYear(banner.start, locale)}</time> – <time dateTime={banner.end}>{formatDayMonthYear(banner.end, locale)}</time>{banner.estimated?text('banner.estimated'):''}</div></div>
+            {!banner.artwork && <div className={styles.identity}><div><h2 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h2><PollBannerDates banner={banner}/></div>
               <div className={styles.portraits}>{banner.operators.map(name=><OperatorTile key={name} name={name} want={ballot[banner.id]?.[name]} portraits={portraits} owned={owned[name]} reportedOwned={currentOwnership[banner.id]?.includes(name)}/>)}{!banner.operators.length&&<span className="hint">{text('banner.classified')}</span>}</div>
             </div>}
             <div className={styles.bannerActions}>

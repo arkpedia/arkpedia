@@ -125,9 +125,12 @@ export const getStaticProps = withPageTransport(withContentPage<Props>('/polls',
   const {pullPollPageCatalogue}=await import('@/lib/polls/pull-poll-catalogue');const pull=await pullPollPageCatalogue();
   return {props:{...catalogue,pullBanners:pull.banners,pullPortraits:pull.portraits,makerSamples:await loadMakerSamples()}};
 },{bundledWhenUnpublished:true,finalize:async props=>{
-  const pull=props.pullBanners&&props.pullPortraits?null:await (await import('@/lib/polls/pull-poll-catalogue')).pullPollPageCatalogue();
+  const { compatiblePollBanners, pullPollPageCatalogue } = await import('@/lib/polls/pull-poll-catalogue');
+  const pull=props.pullBanners&&props.pullPortraits
+    ? { banners: await compatiblePollBanners(props.pullBanners, props), portraits: props.pullPortraits }
+    : await pullPollPageCatalogue();
   const makerSamples=props.makerSamples??await loadMakerSamples();
-  if(props.skins&&props.previousLeaders)return {...props,makerSamples,...(pull?{pullBanners:pull.banners,pullPortraits:pull.portraits}:{})};
+  if(props.skins&&props.previousLeaders)return {...props,makerSamples,pullBanners:pull.banners,pullPortraits:pull.portraits};
   const {communityPoll}=await import('@/lib/community/catalogues');const catalogue=await communityPoll();
-  return {...props,makerSamples,skins:props.skins??catalogue.skins,previousLeaders:props.previousLeaders??catalogue.previousLeaders,...(pull?{pullBanners:pull.banners,pullPortraits:pull.portraits}:{})};
+  return {...props,makerSamples,skins:props.skins??catalogue.skins,previousLeaders:props.previousLeaders??catalogue.previousLeaders,pullBanners:pull.banners,pullPortraits:pull.portraits};
 }}), encodePollProps);

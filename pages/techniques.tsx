@@ -167,7 +167,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                 </button>
               ))}
             </div>
-            <div className="roster-rarity-class-row">
+            <div className="roster-rarity-class-row technique-operators">
               <div className="roster-button-group" role="group" aria-label={t('page.rarity')}>
                 {rarities.map((r) => (
                   <button type="button" key={r} className="filter-chip" aria-label={t('page.rarityStar', { rarity: r })} aria-pressed={rarityFilter === String(r)}
@@ -190,10 +190,9 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                 </div>
               )}
             </div>
-            <div className="roster-filter-row">
+            <div className="roster-filter-row technique-options">
               <StyledSelect className="technique-source-select" label={t('page.where')} value={source}
                 options={SOURCES.map((value) => ({ value, label: t(SOURCE_LABEL[value]) }))} onChange={(v) => setSource(v)} />
-              <span className="toolbar-spacer" aria-hidden="true" />
               <SegmentedControl label={t('page.sortBy')} value={sort}
                 options={[{ value: 'kind', label: t('page.sortKind') }, { value: 'count', label: t('page.sortCount') }, { value: 'name', label: t('page.sortName') }]}
                 onChange={setSort} />

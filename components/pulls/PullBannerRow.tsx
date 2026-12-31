@@ -1,3 +1,4 @@
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import NumberInput from '@/components/ui/NumberInput';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,6 +15,7 @@ import { PULLS_TEXT } from './strings';
 
 export default function PullBannerRow({row,index=0,rules,expanded,onExpand,onAvailable,onChange,onRemove}: {row:BudgetRow;/** Its place in the plan, so a change ticks down the rows in order (components/ui/Readout). */index?:number;rules?:BannerOdds;expanded:boolean;onExpand:()=>void;onAvailable:()=>void;onChange:(goal:BannerGoal)=>void;onRemove:()=>void}) {
   const text = useSiteText(PULLS_TEXT);
+  const timingLabel = useTimingLabel();
   const locale = useSiteLocale();
   /* `error`: the worker's kind (OddsErrorKind), or 'crashed' when the worker itself failed. */
   const [response,setResponse] = useState<{key:string; result?:OddsResult; error?:OddsErrorKind|'crashed'}|null>(null);
@@ -42,7 +44,7 @@ export default function PullBannerRow({row,index=0,rules,expanded,onExpand,onAva
         {row.banner?.image ? <ContentImg src={row.banner.image} alt="" width="96" height="60" /> : <span className={styles.bannerArtPending} aria-hidden="true" />}
         <span><strong>{names}</strong><small>{label.replace(/^\[[^\]]*\]\s*/,'')}</small><em>{expanded?text('row.hideGoals'):text('row.editGoals')} <span aria-hidden="true">{expanded?'−':'+'}</span></em></span>
       </button>
-      <div className={styles.date}><span className={styles.mobileLabel}>{text('columns.until')}</span><b>{date}</b><small>{row.expired ? text('row.closed') : row.issue ? text('row.checkSchedule') : timing && text(`timing.${timing}`)}</small></div>
+      <div className={styles.date}><span className={styles.mobileLabel}>{text('columns.until')}</span><b>{date}</b><small>{row.expired ? text('row.closed') : row.issue ? text('row.checkSchedule') : timingLabel(timing)}</small></div>
       <label className={styles.budget}><span className={styles.mobileLabel}>{text('columns.pulls')}</span><NumberInput aria-label={text('row.budget',{banner:label})} data-pull-budget={row.goal.banner} min="0" max="100000" inputMode="numeric" value={row.goal.pulls} onFocus={e=>e.currentTarget.select()} onChange={e=>onChange({...row.goal,pulls:Math.max(0,Math.min(100000,Math.floor(Number(e.target.value)||0)))})} /></label>
       <div className={styles.figure}><span className={styles.mobileLabel}>{text('columns.available')}</span><button type="button" className={`ghost ${styles.available}`} disabled={!!row.issue} aria-haspopup="dialog" aria-label={row.issue ? text('row.availableUnknown',{banner:label}) : text('row.availableCount',{count:row.available,banner:label})} onClick={onAvailable}><b><Readout value={row.issue?'—':row.available} index={index} /></b></button><small>{[row.free > 0 && text('row.bannerFree', { count: row.free }), row.packTickets > 0 && text('packs.row', { count: row.packTickets })].filter(Boolean).join(' · ')}</small></div>
       <div className={`${styles.figure} ${styles.chance}`} title={error==='crashed'?text('row.unavailable'):error&&text(`odds.error.${error}`)}><span className={styles.mobileLabel}>{text('columns.allGoals')}</span><b><Readout value={result?formatChance(result.all):error?'—':request?'…':'—'} index={index} quiet={!result&&!error&&!!request} /></b><small>{error?text('row.unavailable'):request?text(result?.method==='simulation'?'row.estimated':'row.calculated'):''}</small></div>

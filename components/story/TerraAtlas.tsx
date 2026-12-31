@@ -3,6 +3,7 @@ import { memo, useCallback, useMemo, useRef, useState, type CSSProperties, type 
 import { flushSync } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useContentUrl } from '@/lib/content/context';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { tileTransform, closeEffect, TERRA_LANDMARKS, TERRA_WIDTH } from '@/lib/story/terraAtlas';
 import preview from '@/lib/story/terraPreviews.json';
@@ -381,7 +382,7 @@ export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panni
         try {
           await image.decode();
           if (!image.isConnected) return;
-          if (promotes && slots.current > 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (promotes && slots.current > 2 && !reducedMotion()) {
             await image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, fill: 'forwards' }).finished;
           }
           if (image.isConnected) finish(tile, 'ready');

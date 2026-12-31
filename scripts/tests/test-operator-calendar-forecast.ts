@@ -35,3 +35,59 @@ test('operator countdowns distinguish imported client evidence from a CN forecas
   assert.equal(operatorReleaseLabel(resolveOperatorDebut({ ...exact, releaseEvidence: { status: 'announced' } }), now), 'In 1h');
   assert.equal(operatorReleaseLabel({ releaseEstimate: '2026-11-19', releaseTiming: 'cn-estimate' }, now), 'CN estimate · in 17h');
 });
+
+test('a datamined opening replaces stale forecasts, keeping different banner and welfare deadlines', async () => {
+  const { limitedScheduleLookup, scheduledLimitedNote } = await import('../../lib/gacha/limitedSchedule');
+  const name = '[Side Story] Test Launch';
+  const global = { startAt: '2027-01-11T15:00:00Z', endAt: '2027-02-01T11:00:00Z', status: 'datamined' };
+  const banner = { name: '[Carnival] January', linked_event: name, global_date: '2027/01/11–2027/01/25',
+    global_date_estimated: true, cn_date: '2026/08/01–2026/08/15', six_stars: ['Debut'], five_stars: [], year: 2027, category: 'limited', pull_type: 'limited' as const };
+  const events = [{ name, global }, { name: '[Rerun] Test Launch Rerun', global: { ...global, startAt: '2027-01-17T15:00:00Z' } }];
+  const schedule = { events, banners: [banner] };
+  const old = { ...op('Debut'), releaseEstimate: '2027-01-17', isFuture: true };
+  const debut = resolveOperatorDebut(old, schedule);
+  const welfare = resolveOperatorDebut({ ...old, name: 'Welfare', obtain: { welfare: { note: 'Test Launch' } } }, schedule);
+  assert.equal('releaseAt' in debut && debut.releaseAt, global.startAt);
+  assert.equal(debut.releaseEstimate, undefined);
+  assert.equal('availableUntil' in debut && debut.availableUntil, '2027-01-25T11:00:00.000Z');
+  assert.equal('availableUntil' in welfare && welfare.availableUntil, global.endAt);
+  const lookup = limitedScheduleLookup([banner, { ...banner, name: '[Carnival] Prior', global_date: '2026/01/17–2026/01/31', six_stars: ['Prior'] }]);
+  const now = Date.parse('2026-12-30T16:00:00Z');
+  assert.equal(scheduledLimitedNote(debut, lookup.Debut, [], now)?.releaseTiming, 'datamined');
+  const released = { releaseAt: '2026-01-17T15:00:00Z' };
+  assert.equal(scheduledLimitedNote(released, lookup.Prior, [], now)?.until?.days, 12);
+  assert.equal(scheduledLimitedNote(released, lookup.Debut, [], now)?.releaseTiming, 'cn-estimate');
+  const after = Date.parse('2027-01-12T16:00:00Z');
+  assert.deepEqual(scheduledLimitedNote({ releaseEstimate: '2027-01-11' }, lookup.Debut, [], after), { type: 'Carnival' });
+  assert.equal(scheduledLimitedNote(released, lookup.Prior, [], after)?.until?.days, 364);
+  assert.deepEqual(limitedScheduleLookup([{ ...banner, globalForecastWithdrawn: true }]), {});
+  const firstAnnounced = limitedScheduleLookup([{ ...banner, globalScheduleStatus: 'announced' }, banner]);
+  assert.equal(scheduledLimitedNote(released, firstAnnounced.Debut, [], now)?.releaseTiming, undefined);
+});
+
+test('trimmed roster, obtain method and full detail agree on shop operators without exposing the full unlock record', async () => {
+  const { resolveRosterDebuts } = await import('../../lib/operators/releasedRoster');
+  const { getCanonicalSchedule } = await import('../../lib/schedule/canonicalServer');
+  const { getAllOperators } = await import('../../lib/operators/operators');
+  const { welfareSourceOf } = await import('../../lib/operators/obtainMethods');
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const catalogue = getAllOperators();
+  const raw = [1, 2, 3, 4, 5, 6].flatMap(stars => {
+    const dir = 'data/operators-' + stars + 'star';
+    return readdirSync(dir).filter(path => path.endsWith('.json')).map(path =>
+      JSON.parse(readFileSync(dir + '/' + path, 'utf8')) as typeof catalogue[number]);
+  }).filter(op => op.name && op.howToObtain && welfareSourceOf(op.howToObtain));
+  const compact = raw.map(op => ({ ...op, howToObtain: null, obtain: { methods: [], welfare: welfareSourceOf(op.howToObtain)! } }));
+  const schedule = getCanonicalSchedule();
+  const roster = resolveRosterDebuts(compact, schedule, raw);
+  const obtain = resolveRosterDebuts(raw, schedule);
+  assert.ok(roster.length);
+  for (const [index, row] of roster.entries()) {
+    const detail = catalogue.find(op => op.name === row.name)!;
+    assert.equal(row.howToObtain, null, row.name);
+    for (const field of ['releaseAt', 'releaseTiming', 'releaseEstimate', 'availableUntil'] as const) {
+      assert.equal(row[field], detail[field], row.name + ' ' + field);
+      assert.equal(obtain[index][field], detail[field], row.name + ' ' + field);
+    }
+  }
+});

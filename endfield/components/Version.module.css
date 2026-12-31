@@ -6,9 +6,9 @@
 .page, .world, .roster { display: grid; gap: 26px; align-content: start; }
 .spread { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 32px; }
 .spread + .spread:not(:empty) { border-top: 1px solid var(--line); padding-top: 22px; }
-.nav, .byline, .dates, .heading, .heading h2, .name, .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.byline, .heading { justify-content: space-between; }
-.heading { margin-bottom: var(--heading-gap); }
+.nav, .byline, .dates, .heading h2, .name, .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.byline { justify-content: space-between; }
+.heading { composes: front-panel-head section-rule-heading from global; flex-wrap: wrap; }
 .heading h2 { margin: 0; }
 .heading h2:has([data-glyph])::before { display: none; }
 .heading [data-glyph] { color: var(--teal); width: 22px; height: 22px; }

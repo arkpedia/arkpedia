@@ -231,6 +231,7 @@
      shared rise-in holds `transform` with its fill). The shadow is on hover only,
      never at rest: /operators draws hundreds of these. A card whose own class is a CSS
      module's takes the global hook .lift (the /games cards). */
+  :root[data-ambient="off"] { --card-lift: none; }
   :is(
     .lift,
     .roster-card,
@@ -299,7 +300,7 @@
     .supply-card,
     a.sponsored-slot-art
   ):focus-visible {
-    translate: 0 -3px;
+    translate: var(--card-lift, 0 -3px);
     box-shadow: var(--shadow-lift);
   }
   @media (hover: hover) {
@@ -337,7 +338,7 @@
       .supply-card,
       a.sponsored-slot-art
     ):hover {
-      translate: 0 -3px;
+      translate: var(--card-lift, 0 -3px);
       box-shadow: var(--shadow-lift);
     }
     /* In a scroller that leaves a card no room around it, the contact shadow that fits
@@ -356,7 +357,7 @@
     transition: translate var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), border-color var(--dur-1) ease;
   }
   @media (hover: hover) {
-    .front-skins-panel .skin-shelf-copy:hover { translate: 0 -3px; box-shadow: var(--shadow-lift-tight); }
+    .front-skins-panel .skin-shelf-copy:hover { translate: var(--card-lift, 0 -3px); box-shadow: var(--shadow-lift-tight); }
   }
 
   /* --- the event page's PVs (components/events/EventVideos.tsx) ----------------------
@@ -371,12 +372,12 @@
   .event-detail-skin-art { transition: border-color var(--dur-1) ease; }
   .event-video-play-icon { transition: background-color var(--dur-1) ease; }
   .event-video-frame:has(> .event-video-play:focus-visible) {
-    translate: 0 -3px;
+    translate: var(--card-lift, 0 -3px);
     box-shadow: var(--shadow-lift);
   }
   @media (hover: hover) {
     .event-video-frame:has(> .event-video-play:hover) {
-      translate: 0 -3px;
+      translate: var(--card-lift, 0 -3px);
       box-shadow: var(--shadow-lift);
     }
   }
@@ -1139,6 +1140,7 @@
   .gacha-pull-grid .gacha-pull-tile[data-rarity] { animation: gacha-frame-in 200ms linear calc(var(--i, 0) * 35ms) backwards; }
   @keyframes gacha-frame-in { from { border-color: var(--line); box-shadow: none; } }
   .gacha-pull-grid .gacha-pull-face,
+  .gacha-pull-grid .gacha-result-caption,
   .gacha-tutorial-pull-grid > .gacha-tutorial-pull-card { animation: gacha-face-in 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 35ms) backwards; }
   .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five) .gacha-pull-face::after { animation: gacha-face-glint 340ms cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i, 0) * 35ms + 200ms) backwards; }
   .gacha-pull-grid .gacha-pull-tile:is(.pull-six, .pull-five)::before { animation: gacha-halo-in 300ms var(--ease) calc(var(--i, 0) * 35ms + 200ms) backwards; }
@@ -1779,8 +1781,8 @@
     transform-origin: 50% 40%;
     transition: scale var(--dur-1) linear;
   }
-  .roster-card:focus-visible .avatar > img,
-  :is(.roster-card, .front-featured-op):focus-visible .op-card-art > img,
+  :where(:root:not([data-ambient="off"])) .roster-card:focus-visible .avatar > img,
+  :where(:root:not([data-ambient="off"])) :is(.roster-card, .front-featured-op):focus-visible .op-card-art > img,
   .enemy-tile:focus-visible .enemy-tile-art { scale: 1.055; }
 
   /* Wide art comes forward the same way, a little less: the Terminal's lead, the Exploration
@@ -1808,7 +1810,7 @@
      since the words under it stand on the page with no box to cast one. */
   .events-row.is-live .events-row-poster-wrap { transition: translate var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
   .events-row.is-live .events-row-main:focus-visible .events-row-poster-wrap {
-    translate: 0 -3px;
+    translate: var(--card-lift, 0 -3px);
     box-shadow: var(--shadow-lift);
   }
   :root[data-edition="endfield"] [data-ef-rule] { transition: border-color var(--dur-1) linear, box-shadow var(--dur-1) linear; }
@@ -1834,7 +1836,7 @@
   .op-card-class-word { transition: clip-path var(--dur-2) var(--ease); }
   .op-card-foot { transition: translate var(--dur-2) var(--ease); }
   .op-card-branch { transition: opacity var(--dur-2) ease; }
-  :is(.roster-card, .front-featured-op):focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+  :where(:root:not([data-ambient="off"])) :is(.roster-card, .front-featured-op):focus-visible .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
   @keyframes op-card-glint {
     from { translate: -100% -38%; opacity: 1; }
     to { translate: 100% 38%; opacity: 1; }
@@ -1842,14 +1844,14 @@
   :root:not([data-edition="endfield"]) :is(.roster-card, .front-featured-op) .op-name { transition: color var(--dur-1) ease; }
   :root[data-edition="endfield"] .roster-card .op-name { transition: color var(--dur-1) linear; }
   @media (hover: hover) {
-    :is(.roster-card, .front-featured-op):hover .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
+    :where(:root:not([data-ambient="off"])) :is(.roster-card, .front-featured-op):hover .op-card-foot::after { animation: op-card-glint 0.7s var(--ease); }
     .events-row.is-live .events-row-main:hover .events-row-poster-wrap {
-      translate: 0 -3px;
+      translate: var(--card-lift, 0 -3px);
       box-shadow: var(--shadow-lift);
     }
     a:hover > [data-ef-card] [data-ef-card-art] > img { scale: 1.04; }
-    .roster-card:hover .avatar > img,
-    :is(.roster-card, .front-featured-op):hover .op-card-art > img,
+    :where(:root:not([data-ambient="off"])) .roster-card:hover .avatar > img,
+    :where(:root:not([data-ambient="off"])) :is(.roster-card, .front-featured-op):hover .op-card-art > img,
     .enemy-tile:hover .enemy-tile-art { scale: 1.055; }
     :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):not(.mapless):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img,
     :root[data-edition="endfield"] a:hover [data-ef-zoom] { scale: 1.045; }
@@ -2124,4 +2126,79 @@
     60% { translate: calc(-.5 * var(--shake-x)) calc(.4 * var(--shake-y)); }
     80% { translate: calc(.26 * var(--shake-x)) calc(-.3 * var(--shake-y)); }
   }
+}
+
+/* Keep decorative effects on the Expedition artwork. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-edition="endfield"], [data-ambient="off"]) [data-is-theme][data-open] [data-is-art]::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(108deg, transparent 26%,
+      color-mix(in srgb, var(--scrim-teal) 3%, transparent) 42%,
+      color-mix(in srgb, var(--scrim-ink-bright) 26%, transparent) 49%,
+      color-mix(in srgb, var(--scrim-ink-bright) 7%, transparent) 49.2%, transparent 65%);
+    animation: horizon-beacon 1.15s var(--ease) both;
+  }
+  :root:not([data-edition="endfield"], [data-ambient="off"]) [data-is-theme][data-open] [data-is-art]::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -60px 0 0;
+    z-index: 1;
+    background:
+      radial-gradient(circle at 22px 57px, color-mix(in srgb, var(--scrim-ink-bright) 78%, transparent) .7px, transparent 2px) 0 0 / 82px 73px,
+      radial-gradient(circle at 68px 18px, color-mix(in srgb, var(--scrim-teal) 52%, transparent) .9px, transparent 3px) 0 0 / 163px 98px;
+    animation: horizon-drift 4.2s ease-out both;
+  }
+  @keyframes horizon-drift {
+    from { opacity: 0; transform: translate(-12px,-12px); }
+    22% { opacity: .94; }
+    68% { opacity: .68; }
+    to { opacity: 0; transform: translate(0,60px); }
+  }
+  @keyframes horizon-beacon {
+    from { transform: translateX(-82%); opacity: 0; }
+    22% { opacity: .78; }
+    to { transform: translateX(90%); opacity: 0; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-desktop-nav="left"]:not([data-ambient="off"]) .site-nav-adaptive[data-expanded="true"] .site-nav-menu-label {
+    animation: horizon-rail .15s ease-out;
+  }
+  @keyframes horizon-rail { from { opacity: .4; transform: translateX(-6px); } }
+}
+
+/* The on-site Reduced choice mirrors the system preference for shared
+   decorative effects. Media playback, game actions and progress indicators
+   retain their own controls. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-ambient="off"] :is(
+    .site-nav-pop, [data-popover], .site-search-overlay, .site-search-dialog,
+    .mobile-nav-group-links, .filter-sheet[open], .account-dialog[open],
+    .account-dialog[open] > *, dialog.modal-overlay[open] > .modal-box,
+    .record-dialog, .record-dialog-back, .rise-in, .poll-stamp, [data-stamp-arrive],
+    .front-community-slide[data-current], .front-gacha-name[data-picked],
+    .front-gacha-poster-wrap[data-front-reveal] img,
+    .front-events-slides[data-turned] .front-events-slide[data-current] :is(.front-events-info, .front-events-poster-wrap),
+    .sponsored-slot[data-turned] .sponsored-slot-art img,
+    [data-is-operation], .skin-slide-next, .skin-slide-prev
+  ),
+  :root[data-ambient="off"] :is(dialog.account-dialog, dialog.modal-overlay)[open]::backdrop,
+  :root[data-ambient="off"] .badge-live::before,
+  :root[data-ambient="off"] .ticker-bar.visible::before {
+    animation: none;
+  }
+  :root[data-ambient="off"][data-route] :is(.site-nav,.mobile-nav-bar)::after {
+    animation: none;
+    scale: none;
+  }
+  :root[data-ambient="off"] :is(
+    [data-is-slice], [data-is-art], .tabs[data-slide] > .tabs-indicator,
+    .mobile-nav-drawer, .mobile-nav-overlay, .op-card-foot, .op-card-branch,
+    .op-card-class-word, .op-card-stars, .op-card-art > img, .schedule-event-art-frame
+  ) { transition: none; }
 }

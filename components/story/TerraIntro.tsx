@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useStoryWords } from './useStoryWords';
 import type { TerraFrame } from './terraIntroRender';
@@ -51,7 +52,7 @@ export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActive
     last.current = replay;
     // A light-effects budget skips the WebGL download on entry. The
     // reader can still explicitly replay it from the map controls.
-    if (enabled && (repeat || (autoPlay && start.current)) && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (enabled && (repeat || (autoPlay && start.current)) && !document.hidden && !reducedMotion()) {
       start.current = false;
       setActive(true);
       onActiveChange(true);

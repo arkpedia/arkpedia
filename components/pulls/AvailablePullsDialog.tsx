@@ -1,3 +1,4 @@
+import { useTimingLabel } from '@/components/ui/useTimingQualifier';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import ImportDialog from '@/components/account/ImportDialog';
 import type { BudgetRow } from '@/lib/pulls/plan';
@@ -9,18 +10,19 @@ import PullResourceAmounts from './PullResourceAmounts';
 import { PULLS_TEXT } from './strings';
 
 export default function AvailablePullsDialog({ row, holdings, income, rewards, reserved, packGain, bought, includePast, resources, reservedOP, useOP, stageClearOP, hasPastClears, onClose }: {
-  packGain: number; bought: Holdings;
+  packGain: number; bought: Holdings & { predictedPricing?: true };
   row: BudgetRow; holdings: number; income: number; rewards: number; reserved: number;
   resources: { held: Holdings; income: Holdings; rewards: Holdings }; reservedOP: number; useOP: boolean; stageClearOP: number; hasPastClears: boolean;
   includePast: boolean; onClose: () => void;
 }) {
   const text = useSiteText(PULLS_TEXT);
+  const timingLabel = useTimingLabel();
   const locale = useSiteLocale();
-  const timing = pullTiming(row.banner, true);
+  const timing = pullTiming(row.banner);
   const sources = [
     { id: 'held', name: text('available.held'), amounts: <PullResourceAmounts amounts={resources.held} useOP={useOP} />, detail: text('available.heldDetail'), value: holdings },
     { id: 'income', name: text('available.income'), amounts: <PullResourceAmounts amounts={resources.income} useOP={useOP} />, detail: text('available.incomeDetail'), value: income },
-    ...(bought.orundum || bought.originitePrime || bought.permits ? [{ id: 'packs', name: text('packs.title'), amounts: <PullResourceAmounts amounts={bought} useOP={useOP} />, detail: text('packs.available'), value: packGain }] : []),
+    ...(bought.orundum || bought.originitePrime || bought.permits ? [{ id: 'packs', name: text(bought.predictedPricing ? 'packs.forecast' : 'packs.title'), amounts: <PullResourceAmounts amounts={bought} useOP={useOP} />, detail: text('packs.available'), value: packGain }] : []),
     { id: 'rewards', name: includePast ? text('rewards.eventAndPast') : text('rewards.event'), amounts: <PullResourceAmounts amounts={resources.rewards} useOP={useOP} />,
       detail: text(includePast ? 'available.rewardsDetailPast' : 'available.rewardsDetail', { op: formatNumber(stageClearOP) }), value: rewards },
     { id: 'skins', name: text('available.skins'), amounts: <RewardAmount resource="op" amount={reservedOP} />, detail: useOP ? text('available.skinsDetail') : text('available.skinsDetailOff'), value: -reserved, deduction: true },
@@ -30,7 +32,7 @@ export default function AvailablePullsDialog({ row, holdings, income, rewards, r
   ];
   return <ImportDialog title={text('available.title')} className="pulls-available-dialog" onClose={onClose}>
     <div className="pulls-income-body">
-      <p className="pulls-breakdown-context"><strong>{bannerDisplayName(row.goal.banner)}</strong><span>{[text('available.through', { date: formatDayMonthYear(row.goal.spendOn, locale) }), timing && text(`timing.${timing}`), text('available.atClose')].filter(Boolean).join(' · ')}</span></p>
+      <p className="pulls-breakdown-context"><strong>{bannerDisplayName(row.goal.banner)}</strong><span>{[text('available.through', { date: formatDayMonthYear(row.goal.spendOn, locale) }), timingLabel(timing), text('available.atClose')].filter(Boolean).join(' · ')}</span></p>
       {!useOP && <p className="hint">{text('available.opOff')}</p>}
       <table className="pulls-report pulls-available-report">
         <thead><tr><th scope="col">{text('report.source')}</th><th scope="col">{text('available.details')}</th><th scope="col">{text('report.pulls')}</th></tr></thead>

@@ -1,6 +1,6 @@
 import type { RegionalSchedules } from '@/lib/time/regional';
 import { regionalTable } from '@/lib/time/regionalServer';
-import { readPublishedContentPageProps } from '@/lib/content/release';
+import { loadRelease, readPageProps } from '@/lib/content/release';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { pullSkinCatalogue, type PlannedSkin } from '@/lib/pulls/skins';
 import { pullSkinCollections, type SkinCollection } from '@/lib/pulls/skinCollections';
@@ -8,6 +8,7 @@ import { skinKey } from '@/lib/skins/skinAvailability';
 import type { Skin } from '@/lib/skins/skinTypes';
 import { compileShopReview } from '@/lib/skin-shop-review/compile';
 import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
+import { alignReleasedSkinCollections } from '@/lib/skins/releasedCollections';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 
 interface PlannerInventory {
@@ -38,7 +39,8 @@ export function eventShopInventory(event: string, skins: Skin[], extras: Skin[],
 // The same compiled inventory and approved snapshot as the planners. An older
 // release can still supply the existing public /skin-planner payload.
 export async function publishedEventShopInventory(event: string, skins: Skin[], extras: Skin[]) {
-  let inventory = await readPublishedContentPageProps<PlannerInventory>('/skin-planner');
+  const release = await loadRelease();
+  let inventory = release && await readPageProps(release, '/skin-planner') as PlannerInventory | null;
   // Confirmed sales live on /skin-planner. Reuse its release data so we never
   // embed the full sale history in every event or mix releases with local data.
   const sales = inventory ? inventory.__contentTables?.['regional-schedules'] : await regionalTable('/skin-planner');
@@ -52,5 +54,8 @@ export async function publishedEventShopInventory(event: string, skins: Skin[], 
     inventory = bundledInventory;
   }
   const active = await liveShopReview(inventory.cnShopReview ?? null, inventory.catalogue);
-  return { ...eventShopInventory(event, skins, extras, applyShopReview(inventory.catalogue, inventory.collections, active)), sales };
+  const shops = applyShopReview(inventory.catalogue, inventory.collections, active);
+  const collections = release && inventory !== bundledInventory
+    ? await alignReleasedSkinCollections(inventory, shops.collections, release) : shops.collections;
+  return { ...eventShopInventory(event, skins, extras, { ...shops, collections }), sales };
 }

@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useLiveCampaigns } from '@/lib/sponsors/useLiveCampaigns';
 import { PageDiscoveryProvider } from '@/lib/page-visibility/PageDiscoveryProvider';
 import { ContentContext, ContentTablesContext } from '@/lib/content/context';
@@ -60,6 +61,7 @@ import '@/styles/story/story.css';
 import '@/styles/changelog/changelog.css';
 import '@/styles/credits/credits.css';
 import '@/styles/account/account.css';
+import '@/styles/core/terrafacing.css';
 /* Last: every transition and animation the site adds (r11 quiet polish), all under
    prefers-reduced-motion: no-preference. At equal specificity it beats the transitions
    the primitives and cards above already declare, which it restates with its own. */
@@ -140,6 +142,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
   useEffect(() => watchBrowserDataReset(() => flushSync(() => setResetting(true))), []);
   // Dedicated compact tools declare their layout before the server's first paint.
   const layout = Component as typeof Component & { hideSiteChrome?: boolean; siteHeaderOnly?: boolean };
+  const reduceAnimations = useReducedMotion();
   const hideSiteChrome = layout.hideSiteChrome || layout.siteHeaderOnly;
   /* The logo is art like any other: pinned to the page's content release rather than
      left as /essential-icons/..., which 307s to the asset commit of the last deploy.
@@ -156,8 +159,8 @@ function SiteApp({ Component, pageProps }: AppProps) {
     // Keep viewport deferral active after the short first-paint guard expires,
     // including visits from another page and readers with reduced motion.
     document.body.dataset.deferMedia = 'ready';
-    return watchImageArrivals(document);
-  }, []);
+    if (!reduceAnimations) return watchImageArrivals(document);
+  }, [reduceAnimations]);
   // The pages this tab has shown, for a detail page's Back (lib/nav/pageTrail.ts).
   const isDashboardRoute = router.pathname.startsWith('/dashboard/');
   // Keep the watcher across page transitions; it tracks its current URL internally.

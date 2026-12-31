@@ -25,20 +25,24 @@ test("the wallet's fields keep their boxes on one line when a label wraps", asyn
   }
 });
 
-/*
- * On a wide screen the resources lock sits at the end of the wallet's row, after Yellow
- * certs, level with the boxes; it was a second row under Orundum (2026-10-06).
- */
-test('the resources lock sits after Yellow certs, level with the boxes', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the one-row desktop layout');
+test('desktop resources align in one column beneath the heading lock', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the desktop side panel');
   await page.goto("/pull-planner");
-  const certs = page.locator('[class*="wallet"] .pulls-field').filter({ hasText: 'Yellow certs' }).locator('.pulls-field-box');
+  const heading = page.locator('#pull-resources-heading');
   const lock = page.locator('[class*="wallet"] .lock-toggle');
   await expect(lock).toBeVisible();
-  const [box, button] = await Promise.all([certs.boundingBox(), lock.boundingBox()]);
-  expect(box && button, 'both on screen').toBeTruthy();
-  expect(button!.x, 'the lock is right of Yellow certs').toBeGreaterThan(box!.x + box!.width);
-  expect(Math.abs((button!.y + button!.height) - (box!.y + box!.height)), 'the lock is level with the boxes').toBeLessThanOrEqual(2);
+  const boxes = await page.locator('[class*="wallet"] .pulls-field-box').evaluateAll(fields =>
+    fields.map(field => field.getBoundingClientRect().toJSON()));
+  expect(boxes).toHaveLength(4);
+  const title = await heading.boundingBox();
+  const button = await lock.boundingBox();
+  expect(button!.x).toBeGreaterThan(title!.x + title!.width);
+  expect(Math.abs(button!.y + button!.height / 2 - title!.y - title!.height / 2)).toBeLessThanOrEqual(2);
+  for (const [index, box] of boxes.entries()) {
+    expect(box.top).toBeGreaterThan(index ? boxes[index - 1].bottom : button!.y + button!.height);
+    expect(Math.abs(box.right - button!.x - button!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.width - boxes[0].width)).toBeLessThanOrEqual(1);
+  }
 });
 
 /*
@@ -46,20 +50,29 @@ test('the resources lock sits after Yellow certs, level with the boxes', async (
  * so the wallet's last column, and with it all four boxes, moved on every press
  * (components/ui/LockToggle: both words share one cell).
  */
-test('pressing the resources lock does not move or resize anything in the wallet', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the one-row desktop layout');
+test('pressing the resources lock does not move or resize anything in the wallet', async ({ page }) => {
   await page.goto("/pull-planner");
   const lock = page.locator('[class*="wallet"] .lock-toggle');
   await expect(lock).toBeVisible();
-  const measure = () => page.locator('[class*="wallet"]').first().evaluate((wallet) => [...wallet.querySelectorAll('.pulls-field-box, .lock-toggle')].map((el) => {
+  const panel = page.locator('section[aria-labelledby="pull-resources-heading"]');
+  const inputs = panel.locator('.pulls-field-box input');
+  await expect(inputs).toHaveCount(4);
+  const measure = () => panel.locator('.pulls-field-box, .lock-toggle').evaluateAll(els => els.map(el => {
     const r = el.getBoundingClientRect();
     return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10);
   }));
+  await page.evaluate(() => document.fonts.ready);
+  await lock.scrollIntoViewIfNeeded();
   const before = await measure();
+  expect(before).toHaveLength(5);
   await lock.click();
+  await expect(lock).toHaveAttribute('aria-pressed', 'true');
+  for (const field of await inputs.all()) await expect(field).not.toBeEditable();
   await page.waitForTimeout(150);
   expect(await measure(), 'every box and the button keep their place and size').toEqual(before);
   await lock.click();
+  await expect(lock).toHaveAttribute('aria-pressed', 'false');
+  for (const field of await inputs.all()) await expect(field).toBeEditable();
   await page.waitForTimeout(150);
   expect(await measure()).toEqual(before);
 });

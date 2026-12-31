@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Skin } from '@/lib/skins/skinTypes';
 import { parsePrices } from '@/lib/skins/skinPrice';
@@ -50,16 +51,8 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
   const seek = useRef<(percentage: number) => void>(() => {});
   const [overflow, setOverflow] = useState(false);
   const [copies, setCopies] = useState(0);
-  const [reduced, setReduced] = useState(false);
+  const reduced = useReducedMotion();
   const playing = active && !reduced;
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
 
   useEffect(() => {
     if (viewport.current) viewport.current.scrollLeft = 0;
@@ -69,7 +62,6 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
     const row = viewport.current;
     const cards = track.current;
     if (!row || !cards || skins.length === 0) return;
-    const match = window.matchMedia('(prefers-reduced-motion: reduce)');
     const hover = window.matchMedia('(hover: hover)');
     let frame = 0;
     let visible = false;
@@ -94,7 +86,7 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
       const step = card ? card.offsetWidth + gutter : 0;
       const width = step * skins.length;
       const overflows = step > 0 && width - gutter > row.clientWidth + 1;
-      period = overflows && !match.matches ? width : 0;
+      period = overflows && !reduced ? width : 0;
       setOverflow(overflows);
       setCopies(period ? Math.min(skins.length, Math.ceil(row.clientWidth / step) + 1) : 0);
       rail.current?.style.setProperty('--scroll-thumb-width', width ? `${Math.min(100, 100 * row.clientWidth / width)}%` : '100%');
@@ -122,7 +114,7 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
       const elapsed = lastFrame ? Math.min(40, now - lastFrame) : 0;
       lastFrame = now;
       const interacting = contacts.size || shelf.current?.matches(':focus-within') || (hover.matches && shelf.current?.matches(':hover'));
-      if (period && copies && !match.matches && !document.hidden && !interacting && now > manualUntil) {
+      if (period && copies && !reduced && !document.hidden && !interacting && now > manualUntil) {
         position = (position + PIXELS_PER_SECOND * elapsed / 1000) % period;
         const whole = Math.floor(position);
         row.scrollLeft = whole;

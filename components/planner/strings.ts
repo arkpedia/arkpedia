@@ -343,6 +343,7 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
 
   // The Simple planner (SimplePlanner.tsx).
   'simple.materialCount': '{name}: {count}',
+  'simple.moveFirst': 'Move to first',
   'simple.noMissing': 'No missing materials for these upgrades.',
   'simple.noUpgrades': 'No upgrades selected',
   'simple.display': 'Material display',

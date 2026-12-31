@@ -16,6 +16,7 @@ export interface ServerDateInfo {
 
 export interface ScheduleEvent {
   aliases?: string[];
+  activityId?: string;
   name: string;
   /** Confirmed collaboration hosted in another game; separate from server schedules. */
   externalGame?: { id: string; game: string; region: string; source: string; description: string; launchOnly: boolean };

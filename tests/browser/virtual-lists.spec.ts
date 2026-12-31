@@ -36,9 +36,11 @@ test('CN-only banners use estimated Global windows without a Joint Operation CN 
   }
   const forecast = page.locator('.gacha-banner-sidebar-item', { hasText: 'Joint Operation 23' });
   await expect(forecast).toBeVisible();
-  await expect(forecast).toContainText('Estimated Global');
+  const dates = forecast.locator('.gacha-banner-sidebar-date');
+  await expect(dates).toContainText('Global · Estimated (CN) ·');
   await expect(forecast.locator('img')).toHaveCount(0);
   await forecast.click();
+  await expect(page.locator('.gacha-main-col .gacha-banner-date')).toHaveText((await dates.textContent())!);
   await expect(page.getByText('Awaiting Global lineup confirmation.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pull one operator', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Pull ten operators', exact: true })).toBeDisabled();

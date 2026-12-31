@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useEffect, useState } from 'react';
 import Image from '@/components/content/ContentImage';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -10,19 +11,11 @@ export default function CalendarEventArt({ poster, scenes, active }: { poster: s
   const [failed, setFailed] = useState<Set<number>>(() => new Set());
   const [paused, setPaused] = useState(false);
   const text = useSiteText(SCHEDULE_TEXT);
-  const [motion, setMotion] = useState(false);
+  const motion = !useReducedMotion();
   const index = failed.has(slide) ? images.findIndex((_, i) => !failed.has(i)) : slide;
   const next = images.findIndex((_, i) => i > index && !failed.has(i));
   const following = next === -1 ? images.findIndex((_, i) => !failed.has(i)) : next;
   const rotates = motion && index !== following && following >= 0;
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: no-preference)');
-    const update = () => setMotion(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
 
   useEffect(() => {
     if (!active || !rotates || paused || !loaded.has(following)) return;

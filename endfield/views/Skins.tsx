@@ -75,7 +75,7 @@ function SkinCard({ skin, q, open }: { skin: SkinsProps['skins'][number]; q: str
         <h2 className="entity-title entity-title-name">{skin.name}</h2>
         <div className={styles.facts}>
           <Link className="front-panel-link" prefetch={false} href={siteHref(operatorPath(skin.operator))}>
-            <GameArt src={skin.icon} width={30} height={30} alt="" />{skin.operator}
+            <GameArt src={skin.icon} width={24} height={24} alt="" />{skin.operator}
           </Link>
           {skin.guide && <a className="front-panel-link" href={skin.guide} target="_blank" rel="noopener noreferrer"
             aria-label={`Official guide for ${skin.name}`}>Official guide <ExternalLinkIcon /></a>}

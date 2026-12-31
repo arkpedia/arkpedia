@@ -1,7 +1,7 @@
 import { announcedFeaturedBanner } from '@/lib/gacha/announcedBanner';
 import { getGachaIconPools } from './gachaIconPools';
-import { getBannersSortedByDate } from './headhuntingBannerData';
-import { resolveGachaSimulatorBanners } from './gachaBannerWindows';
+import { getCanonicalSchedule } from '@/lib/schedule/canonicalServer';
+import { readReleasedSchedule } from '@/lib/schedule/releasedServer';
 import { buildOperatorSeriesMap } from '@/lib/operators/operatorSeries';
 import { poolDateFields, regionalPoolMethods } from './gachaOperatorEligibility';
 import type { HeadhuntingBanner } from './headhuntingBanners';
@@ -9,6 +9,19 @@ import { parseBannerWindow, type HowToObtainLookup } from './realGachaBanners';
 import type { KernelAdditionLookup } from '@/lib/operators/kernelAdditionDates';
 import { deriveReleaseDatesFromBanners, type ReleaseDateLookup } from '@/lib/operators/operatorReleaseDates';
 import { getAllOperators } from '@/lib/operators/operators';
+
+export async function compatibleSimulatorBanners(banners: HeadhuntingBanner[], page: object, loaded?: Parameters<typeof readReleasedSchedule>[1]) {
+  const released = await readReleasedSchedule(page, loaded);
+  if (!released) return banners;
+  const byName = new Map(released.banners.map(b => [b.name, b]));
+  return banners.map(banner => {
+    const current = byName.get(banner.name);
+    if (!current || (banner.timingServer && banner.timingServer !== 'en')) return banner;
+    const { global_date, global_window, globalScheduleStatus, global_date_estimated } = current;
+    return { ...banner, global_date, global_date_estimated: !!global_date_estimated,
+      ...(global_window && { global_window }), ...(globalScheduleStatus && { globalScheduleStatus }) };
+  });
+}
 
 /** Keep regional No values. Missing flags identify legacy records that
  * still use EN's transfer day where no regional date is known. */
@@ -43,7 +56,7 @@ export function projectedObtainFlags(banners: HeadhuntingBanner[], releases: Rel
 
 export function bundledSimulatorCatalogue() {
   const pools = getGachaIconPools();
-  const banners = resolveGachaSimulatorBanners(getBannersSortedByDate().map(announcedFeaturedBanner));
+  const banners = getCanonicalSchedule().banners.map(announcedFeaturedBanner);
   const derivedReleaseDates = deriveReleaseDatesFromBanners(banners);
   const operators = getAllOperators();
 

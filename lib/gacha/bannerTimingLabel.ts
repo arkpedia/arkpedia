@@ -1,11 +1,20 @@
 import type { HeadhuntingBanner } from './headhuntingBanners';
 import { sourcedTiming, type ReleaseTiming, type TimingEvidence } from '@/lib/time/releaseTiming';
 
-export function bannerReleaseTiming(banner: Partial<Pick<HeadhuntingBanner, 'cn_date' | 'global_date_estimated' | 'globalScheduleStatus'>> & { global_window?: TimingEvidence | null }): ReleaseTiming {
+type BannerEvidence = Partial<Pick<HeadhuntingBanner, 'cn_date' | 'global_date_estimated' | 'globalScheduleStatus'>> & { global_window?: TimingEvidence | null };
+
+export function bannerReleaseTiming(banner: BannerEvidence): ReleaseTiming {
   if (banner.globalScheduleStatus === 'announced') return 'confirmed';
   if (sourcedTiming({ ...banner.global_window, status: banner.globalScheduleStatus }) === 'datamined') return 'datamined';
   if (banner.global_date_estimated) return banner.cn_date ? 'cn-estimate' : 'estimated';
   return 'confirmed';
+}
+
+/** A historical day range alone is insufficient evidence for a confirmed
+ * pull deadline. Keep the recorded dates and qualify their precision. */
+export function plannerBannerTiming(banner: BannerEvidence): ReleaseTiming {
+  const timing = bannerReleaseTiming(banner);
+  return timing === 'confirmed' && !banner.globalScheduleStatus && !banner.global_window?.timingSource ? 'estimated' : timing;
 }
 
 /** A banner's date line as parts a page words in the reader's language
@@ -21,7 +30,7 @@ export type BannerTimingParts = { kind: 'withdrawn' } | {
 export function bannerTimingParts(banner: HeadhuntingBanner): BannerTimingParts {
   if (banner.globalForecastWithdrawn) return { kind: 'withdrawn' };
   if (!banner.global_date && (banner.timingServer === 'jp' || banner.timingServer === 'kr')) return { kind: 'confirmed', date: null };
-  const timing = bannerReleaseTiming(banner);
+  const timing = banner.global_date ? plannerBannerTiming(banner) : bannerReleaseTiming(banner);
   const date = banner.global_date || banner.cn_date || null;
   if (timing === 'cn-estimate' || timing === 'estimated') return { kind: timing, date };
   if (timing === 'datamined') return { kind: 'datamined', date, ...(banner.timingServer ? { server: banner.timingServer.toUpperCase() } : {}) };

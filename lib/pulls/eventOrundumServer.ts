@@ -3,7 +3,8 @@ import type { UpcomingBanner } from './pulls';
 import launchGrants from '@/config/announced-orundum.json';
 import announcements from '@/data/event-announcements.json';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import { loadRelease, readPageProps } from '@/lib/content/release';
+import { readReleasedSchedule } from '@/lib/schedule/releasedServer';
+import { publishedEventWindows } from '@/lib/events/releasedEventWindows';
 import { announcedRewards } from '@/lib/events/announcements';
 import type { EventRewardsFile, TableRewardItem } from '@/lib/events/tableRewards';
 import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
@@ -13,8 +14,15 @@ import { getAllEvents } from '@/lib/schedule/schedule';
 import { DAY_MS, parseInstant, serverCalendarTime, serverDayBoundary } from '@/lib/time/servers.mjs';
 import { validAnnouncedOrundum, type AnnouncedOrundum, type EventRewardNotice, type LoginOrundum } from './eventOrundum';
 
-const amount = (items: readonly TableRewardItem[]) => items.reduce((sum, item) =>
-  item.id === '4003' && Number.isSafeInteger(item.count) && item.count > 0 ? sum + item.count : sum, 0);
+// Only ordinary, bankable login grants. Kernel and banner-specific tickets
+// are deliberately absent. All resources share the same sign-in claim id.
+const loginResources = [
+  { id: '4003', resource: undefined }, { id: '4002', resource: 'originitePrime' }, { id: '7003', resource: 'permits' },
+] as const;
+const amount = (id: string, items: readonly TableRewardItem[]) => items.reduce((sum, item) =>
+  Number.isSafeInteger(item.count) && item.count > 0
+    ? sum + item.count * (item.id === id ? 1 : id === '7003' && item.id === '7004' ? 10 : 0)
+    : sum, 0);
 
 export function compileLoginOrundum(events: readonly ScheduleEvent[], file: EventRewardsFile): LoginOrundum[] {
   return events.flatMap(event => {
@@ -27,8 +35,8 @@ export function compileLoginOrundum(events: readonly ScheduleEvent[], file: Even
       const activity = group.source.match(/(?:^|\s)activity_table ([\w-]+)$/)?.[1];
       const start = parseInstant(group.start), end = parseInstant(group.end);
       const singleClaim = !group.daily?.length && group.days === 1;
-      const daily = group.daily?.map(amount) ?? (singleClaim ? [amount(group.items)] : []);
-      if (!activity || !start || !end || end <= start || !daily.some(Boolean)) return [];
+      const days = group.daily?.length ? group.daily : singleClaim ? [group.items] : [];
+      if (!activity || !start || !end || end <= start || !days.length) return [];
       const estimated = !exact.length;
       let startAt = +start, endAt = +end;
       if (estimated) {
@@ -42,10 +50,14 @@ export function compileLoginOrundum(events: readonly ScheduleEvent[], file: Even
         endAt = serverDayBoundary(finalDay + offset, 'en', 'reset');
         if (+end - +start >= DAY_MS && endAt <= startAt) return [];
       }
-      return [{ activity, label: group.title, event: event.name, startAt: new Date(startAt).toISOString(), endAt: new Date(endAt).toISOString(), estimated,
-        daily, ...(singleClaim ? { singleClaim } : {}) }];
+      return loginResources.flatMap(({ id, resource }): LoginOrundum[] => {
+        const daily = days.map(items => amount(id, items));
+        if (!daily.some(Boolean)) return [];
+        return [{ activity, label: group.title, event: event.name, startAt: new Date(startAt).toISOString(), endAt: new Date(endAt).toISOString(), estimated,
+          daily, ...(resource ? { resource } : {}), ...(singleClaim ? { singleClaim } : {}) }];
+      });
     });
-  }).filter((reward, index, all) => all.findIndex(other => other.activity === reward.activity && other.startAt === reward.startAt) === index);
+  }).filter((reward, index, all) => all.findIndex(other => other.activity === reward.activity && other.startAt === reward.startAt && other.resource === reward.resource) === index);
 }
 
 // Archived official posts for reruns whose CN schedule entries predate timingSource.
@@ -78,13 +90,12 @@ export async function compileEventOrundum(banners: readonly UpcomingBanner[], ev
   const grants = [...launchGrants as AnnouncedOrundum[], ...((announcements as { orundumGrants?: AnnouncedOrundum[] }).orundumGrants ?? [])].filter(validAnnouncedOrundum);
   const byId = new Map(grants.map(grant => [grant.id, grant]));
   const loginOrundum = compileLoginOrundum(events, file);
-  return { paidPacks: compilePaidPacks(file, banners), loginOrundum, announcedOrundum: [...byId.values()], eventRewardNotices: compileEventRewardNotices(events, file, loginOrundum) };
+  return { paidPacks: compilePaidPacks(file, banners, events), loginOrundum, announcedOrundum: [...byId.values()], eventRewardNotices: compileEventRewardNotices(events, file, loginOrundum) };
 }
 
 /** New deployments can render a previous content release while the next nightly export runs. */
-export async function compatibleEventOrundum(banners: readonly UpcomingBanner[]) {
-  const release = await loadRelease();
-  if (!release) return compileEventOrundum(banners);
-  const schedule = await readPageProps(release, '/schedule');
-  return compileEventOrundum(banners, Array.isArray(schedule?.events) ? schedule.events as ScheduleEvent[] : undefined);
+export async function compatibleEventOrundum(page: { scheduledBanners: UpcomingBanner[] }) {
+  const schedule = await readReleasedSchedule(page);
+  return schedule ? compileEventOrundum(schedule.scheduledBanners, publishedEventWindows(schedule.events, schedule.eventRows))
+    : compileEventOrundum(page.scheduledBanners);
 }

@@ -4,11 +4,11 @@ import InfoIcon from '@/components/ui/InfoIcon';
 import InfoPopover from '@/components/ui/InfoPopover';
 import NumberInput from '@/components/ui/NumberInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import { ChevronGlyph } from '@/components/ui/StyledSelect';
+import StyledSelect, { ChevronGlyph } from '@/components/ui/StyledSelect';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { getMaterialIconPath } from '@/lib/operators/operatorIconPaths';
-import { formatDayMonth, formatDollars, formatNumber, formatOneDecimal } from '@/lib/pulls/format';
+import { formatDayMonth, formatDayMonthYear, formatDollars, formatNumber, formatOneDecimal } from '@/lib/pulls/format';
 import { MAX_PRICE_CENTS, packOriginite, packValue, type packIncome, type PackChoices, type PlannedPack } from '@/lib/pulls/paidPacks';
 import { ORUNDUM_PER_ORIGINITE, ORUNDUM_PER_PULL } from '@/lib/pulls/pulls';
 import { serverCalendarTime } from '@/lib/time/servers.mjs';
@@ -41,14 +41,16 @@ export function WalletDamage({ total, useOP, mode = 'summary', signIns = 0 }: Su
     {calculation && <strong>{text('packs.title')}</strong>}
     {payouts.length > 0 && <span className={styles.gains}>{payouts.map(value => <span key={String(value)}>{value}</span>)}</span>}
     <span className={styles.spend}>{text('packs.damage')} <strong>{formatDollars(total.cents)}</strong>
+      {total.predictedPricing && <small className={styles.predicted}>{text('packs.predicted')}</small>}
       {calculation && total.missingPrice && <small>{text('calc.unpriced')}</small>}
     </span>
   </span>;
 }
 
-const sections = ['sale', 'topup', 'month', 'once', 'conditional'] as const;
+const sections = ['sale', 'upcoming', 'topup', 'month', 'once', 'conditional'] as const;
 type Section = typeof sections[number];
 function category(pack: PlannedPack): Section {
+  if (pack.upcoming || pack.predictedPricing) return 'upcoming';
   if (pack.topup) return 'topup';
   if (!pack.period) return 'sale';
   if (pack.period !== 'once') return 'month';
@@ -100,14 +102,16 @@ function PackRewards({ pack, useOP, value }: { pack: PlannedPack; useOP: boolean
 }
 
 function groupOffers(packs: PlannedPack[]) {
-  const byEnd = new Map<number, PlannedPack[]>();
+  const groups = new Map<string, PlannedPack[]>();
   for (const pack of packs) {
-    const key = !pack.period || pack.period === 'month' || pack.period === 'week' ? pack.end : 0;
-    const group = byEnd.get(key) ?? [];
+    const key = category(pack) === 'upcoming'
+      ? JSON.stringify([pack.start, pack.end, pack.projectedEvent, !!pack.predictedPricing])
+      : String(!pack.period || pack.period === 'month' || pack.period === 'week' ? pack.end : 0);
+    const group = groups.get(key) ?? [];
     group.push(pack);
-    byEnd.set(key, group);
+    groups.set(key, group);
   }
-  return [...byEnd];
+  return [...groups].sort((a, b) => a[1][0].start - b[1][0].start);
 }
 
 export default function PaidPacks({ packs, total, needsImport, useOP, onChange }: Summary & {
@@ -123,6 +127,17 @@ export default function PaidPacks({ packs, total, needsImport, useOP, onChange }
   const available = sections.filter(key => packs.some(pack => category(pack) === key));
   const section = available.includes(selected) ? selected : available[0];
   const visible = packs.filter(pack => category(pack) === section);
+  const [event, setEvent] = useState('');
+  const future = section === 'upcoming';
+  const groups = groupOffers(visible);
+  const eventKey = groups.find(([key]) => key === event)?.[0] ?? groups[0]?.[0];
+  const calendarDay = (ms: number) => serverCalendarTime(new Date(ms), 'en').toISOString().slice(0, 10);
+  // Some events open several offers on the same day with different deadlines.
+  const windowLabel = (pack: PlannedPack) => {
+    const start = calendarDay(pack.start), end = calendarDay(pack.end);
+    const first = start.slice(0, 4) === end.slice(0, 4) ? formatDayMonth(start, locale) : formatDayMonthYear(start, locale);
+    return first + ' – ' + formatDayMonthYear(end, locale);
+  };
   const date = (ms: number) => {
     const time = serverCalendarTime(new Date(ms), 'en').toISOString();
     return formatDayMonth(time.slice(0, 10), locale).replaceAll(' ', '\u00a0') + '\u00a0' + time.slice(11, 16);
@@ -139,7 +154,7 @@ export default function PaidPacks({ packs, total, needsImport, useOP, onChange }
       {tabs && <Tabs id="pack-category" label={text('packs.category')} value={section} onChange={setSelected}
         options={available.map(key => {
           const label = text(`packs.${key}`);
-          return { value: key, title: label, label: key === 'sale' ? label : <>
+          return { value: key, title: label, ariaLabel: key === 'upcoming' ? label : undefined, label: key === 'sale' ? label : <>
             <span className={styles.full}>{label}</span>
             <span className={styles.short}>{text(`packs.${key}Short`)}</span>
           </> };
@@ -156,6 +171,17 @@ export default function PaidPacks({ packs, total, needsImport, useOP, onChange }
     </div>
     <div {...(tabs ? tabPanelProps('pack-category', section) : {})}>
       {needsImport && visible.some(pack => pack.needsImport) && <p className="hint">{text('packs.refresh')}</p>}
+      {future && <div className={styles.future}>
+        {groups.length > 1 && <StyledSelect label={text('packs.selectEvent')} className={styles.event}
+          renderValue={option => <span className={styles.eventLabel}>{option.label}</span>}
+          value={eventKey} onChange={setEvent} options={groups.map(([key, group]) => {
+            const pack = group[0];
+            const label = [windowLabel(pack), pack.projectedEvent?.replace(/^\[[^\]]+\]\s*/, '') || text('packs.event'),
+              pack.predictedPricing && text('packs.predicted')].filter(Boolean).join(' · ');
+            return { value: key, label };
+          })} />}
+        {visible.some(pack => pack.predictedPricing) && <small>{text('packs.predictHint')}</small>}
+      </div>}
       {section === 'topup' && <p className="hint">{text('packs.topupHelp')}</p>}
       {section === 'conditional' && <p className="hint">{text('packs.eligibility')}</p>}
       {visible.some(pack => pack.cardDays) && <p className="hint">{text(section === 'month' ? 'packs.cardHelp' : 'packs.starterHelp')}</p>}
@@ -163,12 +189,19 @@ export default function PaidPacks({ packs, total, needsImport, useOP, onChange }
         <span>{text('packs.columnName')}</span><span>{text('packs.columnRewards')}</span>
         <span>{text('packs.perPull')}</span><span>{text('packs.columnPrice')}</span><span>{text('packs.columnQty')}</span>
       </div>
-      {groupOffers(visible).map(([end, group]) => {
+      {groups.map(([key, group]) => {
+        if (future && key !== eventKey) return null;
         const first = group[0];
-        const stamp = !end ? null : first.closed ? text('packs.closed') : text(first.period ? 'packs.resets' : 'packs.ends', { date: date(end) });
+        const stamp = future ? text(first.predictedPricing ? 'packs.predictedWindow' : 'packs.window', { dates: windowLabel(first) })
+          : key === '0' ? null : first.closed ? text('packs.closed') : text(first.period ? 'packs.resets' : 'packs.ends', { date: date(first.end) });
         const common = first.banner && group.every(pack => restriction(pack) === restriction(first)) ? restriction(first) : null;
-        return <div key={end}>
-          {stamp && <div className={styles.deadline}><strong>{stamp}</strong>{common && <span>{common}</span>}</div>}
+        return <div key={key}>
+          {stamp && <div className={styles.deadline}>
+            {future && first.projectedEvent && <strong>{first.projectedEvent}</strong>}
+            <strong>{stamp}</strong>
+            {first.predictedPricing && <span className={styles.predicted}>{text('packs.predicted')}</span>}
+            {common && <span>{common}</span>}
+          </div>}
           <ul aria-label={stamp ?? undefined}>{group.map(pack => {
             const quantityLabel = text('packs.quantity', { name: pack.name });
             const limit = pack.closed ? pack.quantity : pack.remaining;
@@ -180,7 +213,8 @@ export default function PaidPacks({ packs, total, needsImport, useOP, onChange }
               pack.activeDays && text('packs.active', { days: pack.activeDays, left: pack.remaining }),
               !common && restriction(pack), pack.condition,
               pack.bonus && text(pack.bonus === 'available' ? 'packs.bonusAvailable' : pack.bonus === 'used' ? 'packs.bonusUsed' : 'packs.bonusUnknown'),
-              !pack.topup && !pack.goodId && !pack.goodIds?.length && text('packs.noId'),
+              pack.priceCny && text('packs.cnPrice', { price: formatNumber(pack.priceCny) }),
+              !future && !pack.topup && !pack.goodId && !pack.goodIds?.length && text('packs.noId'),
             ].filter(Boolean).join(' · ');
             return <li key={pack.id} className={pack.quantity ? styles.chosen : soldOut ? styles.sold : undefined}>
               <div className={styles.identity}>
@@ -197,6 +231,10 @@ export default function PaidPacks({ packs, total, needsImport, useOP, onChange }
                       {text('packs.useBonus')} <small>{text('packs.bonusUnknown')}</small>
                     </label>
                   : note && <small>{note}</small>}
+                {pack.predictedPricing && pack.priceEdited && <small>
+                  {text('packs.custom')} · <button className="btn-bare" type="button"
+                    onClick={() => onChange(pack.id, { priceUsdCents: undefined })}>{text('packs.useEstimate')}</button>
+                </small>}
               </div>
               <div className={styles.comparison}>
                 <PackRewards pack={pack} useOP={useOP} value={value} />

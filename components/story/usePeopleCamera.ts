@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { peopleCenterY, peopleHome, PEOPLE_MAX_ZOOM, type PeopleNetwork } from '@/lib/story/peopleNetwork';
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useTerraFrame } from './useTerraCamera';
 
@@ -13,6 +14,7 @@ const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(
 /** Use world coordinates for the centre, so a resize cannot shift the subject
  * of a zoom. Multiple pointer events in one frame share one React update. */
 export function usePeopleCamera(network: PeopleNetwork, id: string, strongest: string | undefined) {
+  const reduced = useReducedMotion();
   const { surface, frame } = useTerraFrame(false);
   const { width, height } = frame;
   const min = Math.min((width - 12) / network.width, (height - 48) / network.height, 1.5);
@@ -35,7 +37,7 @@ export function usePeopleCamera(network: PeopleNetwork, id: string, strongest: s
       pending.current = 0;
       // Fit and Home must replace the previous focus targets immediately
       // when the reader has disabled the flight between views.
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reduced) {
         live.current = target;
         paint(target);
         return;
@@ -57,7 +59,7 @@ export function usePeopleCamera(network: PeopleNetwork, id: string, strongest: s
         paint(live.current);
       });
     }
-  }, [min, network]);
+  }, [min, network, reduced]);
   useClientLayoutEffect(() => {
     const changed = id !== current.current;
     current.current = id;

@@ -15,6 +15,10 @@ html:has(.story-site-header) { scrollbar-gutter: auto; }
   }
   .story-site-header + #page-content { --site-bar: var(--nav-h, calc(52px + env(safe-area-inset-top, 0px))); }
 }
+/* A hidden header reclaims both dimensions when desktop navigation is on the left. */
+:root[data-desktop-nav="left"] #__next:has(.story-site-header + #page-content :is([data-mode][data-focus], [data-fullscreen-mode], [data-clean], .story-map-frame.is-full, [data-terra-intro])) {
+  --rail-size: 0px;
+}
 .story-site-header:has(+ #page-content :is([data-mode][data-focus], [data-fullscreen-mode], [data-clean], .story-map-frame.is-full, [data-terra-intro])) {
   display: none;
 }

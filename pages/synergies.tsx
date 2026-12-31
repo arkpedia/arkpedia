@@ -97,7 +97,7 @@ export default function SynergiesPage({ groups, emblems }: Props) {
           <SearchInput className="roster-search" label={t('synergies.search')} name="synergy-search"
             placeholder={t('synergies.searchPlaceholder')} value={search} onChange={setSearch} />
           <FilterSheet controlsClassName="roster-controls technique-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
-            <div className="roster-filter-row">
+            <div className="roster-filter-row technique-options">
               <SegmentedControl label={t('synergies.show')} value={type}
                 options={[{ value: 'all', label: t('synergies.all') }, { value: 'faction', label: t('synergies.factions') }, { value: 'class', label: t('synergies.classes') }]}
                 onChange={setType} />

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createHash } from 'node:crypto';
 import { loadRelease, readPageProps } from '@/lib/content/release';
+import { readReleasedSchedule } from '@/lib/schedule/releasedServer';
 import { calendarFeed, type CalendarData, type CalendarServer } from '@/lib/schedule/calendarFeed';
 
 const localUpdatedAt = new Date().toISOString();
@@ -22,7 +23,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const release = await loadRelease();
     const published = release ? await readPageProps(release, '/schedule') : null;
-    const data = (published as unknown as CalendarData | null)
+    const resolved = published && release && !published.sharedBannerWindows ? await readReleasedSchedule(published, release) : null;
+    const data = ((resolved ? { ...published, events: resolved.events, eventRows: resolved.eventRows } : published) as unknown as CalendarData | null)
       ?? (process.env.ARKPEDIA_WORKER === '1' ? null : await (await import('@/lib/schedule/calendarLocal')).localCalendarData());
     if (!data?.eventRows || !data.events || !data.operators) throw new Error('Schedule unavailable');
     const body = calendarFeed(data, { server: server as CalendarServer, predicted: predicted === '1', birthdays: birthdays === '1', collabs: collabs === '1' }, release?.manifest.generatedAt ?? localUpdatedAt);

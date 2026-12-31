@@ -39,8 +39,6 @@
     "styles/core/arkpedia-theme.css: .tier-fill-4 { color: #1a0f1e }",
     "styles/core/arkpedia-theme.css: .tier-fill-5 { color: #1a1405 }",
     "styles/core/arkpedia-theme.css: .tier-fill-6 { color: #1a0d05 }",
-    "styles/core/nav.css: .site-brand-mark { background: #1c4e45 }",
-    "styles/core/nav.css: .site-brand-mark { color: #06211c }",
     "styles/enemies/enemies.css: .enemy-lifepoints.is-free { --lifepoint-free: #4da3e8 }",
     "styles/gacha/gacha-tutorial.css: .gacha-tutorial-trolley-icon { color: #4a90d9 }",
     "styles/operators/operator-detail.css: .op-stat-highlight { color: #5b9dff }",

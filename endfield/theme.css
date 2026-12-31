@@ -52,8 +52,6 @@
   --panel-grad: var(--panel);
   --row-grad: var(--panel-2);
   --row-grad-hi: #35363a;
-  --radius-frame: var(--radius);
-  --radius-control: var(--radius);
 }
 
 :root[data-edition="endfield"][data-theme="light"] {

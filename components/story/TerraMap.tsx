@@ -139,7 +139,7 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
     setSearch('');
     searchButton.current?.focus({ preventScroll: true });
   };
-  return <main className={styles.workspace} id="story-content" data-terra="" data-focused={!!selected || !!extra}
+  return <main className={styles.workspace} id="story-content" data-terra="" data-instant={control.device.reduced ? '' : undefined} data-focused={!!selected || !!extra}
     onPointerDownCapture={event => {
       if (recentExtra && !extra && !(event.target as Element).closest('[data-show-extra]')) setRecent('');
     }}

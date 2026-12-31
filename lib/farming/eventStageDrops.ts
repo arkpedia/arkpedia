@@ -1,9 +1,10 @@
+import { publishedEvents } from '@/lib/events/releasedEventWindows';
 import { loadRelease, readPageProps } from '@/lib/content/release';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import type { FarmingEvent } from '@/lib/schedule/countdownWindows';
 import { getEventMaterials } from '@/lib/schedule/eventMaterials';
 import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
-import { loadAllEventYears } from '@/lib/events/loadEventsData';
+import { getCalendarEvents } from '@/lib/schedule/globalEvidenceServer';
 import { PREDICTED_GAP_DAYS } from '@/lib/schedule/predictedGap';
 import { isReleaseEstimate } from '@/lib/time/releaseTiming';
 
@@ -34,11 +35,14 @@ type Loaded = Awaited<ReturnType<typeof loadRelease>>;
  * dates with a different release's drops, even if the content pointer moved. */
 export async function farmingSchedule(release: string | undefined, loaded: Loaded): Promise<FarmingSchedule | null> {
   if (!release) return {
-    events: loadAllEventYears() as ScheduleEvent[],
+    events: getCalendarEvents(),
     __contentTables: { event_materials: (await import('@/data/event_materials.json')).default },
   };
   if (!loaded || loaded.context.release !== release) return null;
-  return await readPageProps(loaded, '/schedule') as FarmingSchedule | null;
+  const page = await readPageProps(loaded, '/schedule') as FarmingSchedule | null;
+  if (!page) return null;
+  const events = await publishedEvents(page, loaded);
+  return events ? { ...page, events } : page;
 }
 
 /** Only the current event's stages are sent to its detail page. */

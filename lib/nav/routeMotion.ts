@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import type { NextRouter } from 'next/router';
 
 /**
@@ -33,7 +34,7 @@ export function watchRouteMotion(router: NextRouter): () => void {
   };
   const complete = () => {
     clearTimeout(wait);
-    if (root.getAttribute(ROUTE) !== 'pending' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (root.getAttribute(ROUTE) !== 'pending' || reducedMotion()) {
       clear();
       return;
     }
