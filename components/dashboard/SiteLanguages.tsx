@@ -351,16 +351,19 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
     return () => { observer.disconnect(); editor.removeEventListener('focusin', followFocus); };
   }, [active, hasChanges, formId]);
 
-  function edit(row: LanguageRow, next: Partial<Draft>) {
+  // Bulk review can tick a whole language pack. Copy the draft map only once per action.
+  function edit(targets: readonly LanguageRow[], next: Partial<Draft>) {
     setSaved(false);
     setDrafts(current => {
-      const draft = { ...(current[row.key] ?? baseline(row)), ...next };
-      if (!draft.value.trim()) draft.reviewed = false;
-      const before = baseline(row);
-      const rest = { ...current };
-      if (draft.value === before.value && draft.reviewed === before.reviewed) delete rest[row.key];
-      else rest[row.key] = draft;
-      return rest;
+      const updated = { ...current };
+      for (const row of targets) {
+        const before = baseline(row);
+        const draft = { ...(current[row.key] ?? before), ...next };
+        if (!draft.value.trim()) draft.reviewed = false;
+        if (draft.value === before.value && draft.reviewed === before.reviewed) delete updated[row.key];
+        else updated[row.key] = draft;
+      }
+      return updated;
     });
   }
 
@@ -601,7 +604,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
           <SearchInput label={TEXT.search} placeholder={TEXT.searchPlaceholder} value={query} onChange={value => pick(() => setQuery(value))} className={styles.search} />
         </div>
         <div className={styles.tools}>
-          <button type="button" className="btn btn-sm" disabled={!tickable.length || !!busy} onClick={() => tickable.forEach(row => edit(row, { reviewed: true }))}>{TEXT.checkShown(tickable.length)}</button>
+          <button type="button" className="btn btn-sm" disabled={!tickable.length || !!busy} onClick={() => edit(tickable, { reviewed: true })}>{TEXT.checkShown(tickable.length)}</button>
           <span className={styles.spacer} />
           <button type="button" className="ghost btn-sm" title={TEXT.exportMissingTip} disabled={!untranslated} onClick={() => exportFile('missing')}>{TEXT.exportMissing(untranslated)}</button>
           <button type="button" className="ghost btn-sm" title={TEXT.exportAllTip} disabled={untranslated === rows.length} onClick={() => exportFile('all')}>{TEXT.exportAll}</button>
@@ -634,7 +637,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
                   <div className={styles.target}>
                     <textarea rows={lines} lang={language.code} dir="auto" spellCheck value={draft.value} aria-label={TEXT.translationFor(row.key)}
                       aria-invalid={problem ? true : undefined} aria-describedby={noteId} maxLength={2000}
-                      onChange={event => edit(row, { value: event.target.value })} />
+                      onChange={event => edit([row], { value: event.target.value })} />
                     <div className={styles.meta}>
                       <span id={noteId} className={styles.note}>
                         {dirty ? <StatusPill tone="edited">{TEXT.unsaved}</StatusPill> : <StatusPill tone={STATE_TONE[row.state]}>{TEXT.state[row.state]}</StatusPill>}
@@ -646,7 +649,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
                       </span>
                       <label className={`check ${styles.tick}`}>
                         <input type="checkbox" checked={draft.reviewed} disabled={!draft.value.trim() || !!problem} aria-label={TEXT.checkedFor(row.key)}
-                          onChange={event => edit(row, { reviewed: event.target.checked })} />{TEXT.checkedBox}
+                          onChange={event => edit([row], { reviewed: event.target.checked })} />{TEXT.checkedBox}
                       </label>
                     </div>
                   </div>
