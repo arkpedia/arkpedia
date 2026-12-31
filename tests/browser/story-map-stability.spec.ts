@@ -1,3 +1,5 @@
+import { switchFromTerra } from './story-views';
+import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 import fs from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
@@ -7,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test('story map fit stays stable without scrollbar and resize feedback', async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   await expect(page.locator('.story-map-board')).toBeVisible();
   const widths = info.project.name === 'mobile' ? [320, 412] : [1440, 1920, 1024];
   const results = [];
@@ -30,7 +32,7 @@ test('story map fit stays stable without scrollbar and resize feedback', async (
 
 for (const theme of ['dark', 'light']) test(`map zoom, drag, chapter and fullscreen journey (${theme})`, async ({ page }, info) => {
   await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   const map = page.locator('.story-map-viewport');
   const board = page.locator('.story-map-board');
   await expect(map).toBeVisible();
@@ -76,6 +78,7 @@ for (const theme of ['dark', 'light']) test(`map zoom, drag, chapter and fullscr
   await page.getByRole('button', { name: /^Full List/ }).click();
   await expect(page.locator('.story-library')).toBeVisible();
   await page.getByRole('button', { name: 'Story Map', exact: true }).click();
+  await switchFromTerra(page, 'Diagram');
   await expect(map).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await fs.mkdir('.cache/story-review-qa', { recursive: true });
@@ -85,7 +88,7 @@ for (const theme of ['dark', 'light']) test(`map zoom, drag, chapter and fullscr
 test('zoomed map never becomes smaller than Fit after the viewport grows', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   const view = page.locator('.story-map-viewport');
   await expect(view).toBeVisible();
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
@@ -97,7 +100,7 @@ test('zoomed map never becomes smaller than Fit after the viewport grows', async
 });
 
 test('readable SVG labels scale with the artwork', async ({ page }) => {
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   await page.evaluate(() => document.fonts.ready);
   const board = page.locator('.story-map-board');
   const label = page.locator('.story-map-text text').first();
@@ -120,7 +123,7 @@ test('readable SVG labels scale with the artwork', async ({ page }) => {
 
 test('mobile text enlargement keeps diagram labels aligned with the artwork', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'mobile text inflation');
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   test.skip(!await page.evaluate(() => CSS.supports('text-size-adjust', '500%')), 'this engine does not implement mobile text inflation');
   const text = page.locator('.story-map-text').first();
   await expect(text).toBeVisible();
@@ -139,10 +142,13 @@ test('mobile text enlargement keeps diagram labels aligned with the artwork', as
 
 test('mobile pinch zoom belongs to the map and preserves native page zoom outside it', async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'real multi-touch input uses Chromium CDP; iPhone is checked directly');
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   const map = page.locator('.story-map-viewport');
   await expect(map).toBeVisible();
-  await expect.poll(() => map.evaluate(el => el.querySelector('.story-map-board')!.getBoundingClientRect().width <= el.clientWidth)).toBe(true);
+  // The initial view fills the available height and can exceed it to keep
+  // every tap target large enough. Fit below still restores the full board.
+  await expect.poll(() => map.evaluate(el => el.querySelector('.story-map-board')!.getBoundingClientRect().height - el.clientHeight)).toBeGreaterThanOrEqual(-1.1);
+  const fitWidth = await map.evaluate(el => el.clientWidth - 1);
   await map.scrollIntoViewIfNeeded();
   const box = (await map.boundingBox())!;
   const cx = box.x + box.width / 2, cy = box.y + box.height / 4;
@@ -238,12 +244,12 @@ test('mobile pinch zoom belongs to the map and preserves native page zoom outsid
       throw new Error('Native map pan did not settle before Fit');
     });
     await page.getByRole('button', { name: 'Fit', exact: true }).tap();
-    await expect.poll(async () => (await state()).width).toBeCloseTo(before.width, 0);
+    await expect.poll(async () => (await state()).width).toBeCloseTo(fitWidth, 0);
     // Pinching smaller cannot go below Fit or hand the gesture to page zoom.
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(80) });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(25) });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-    expect((await state()).width).toBeCloseTo(before.width, 0);
+    expect((await state()).width).toBeCloseTo(fitWidth, 0);
     expect((await state()).pageScale).toBeCloseTo(before.pageScale, 4);
 
     const chapter = map.locator('a[href="/story?chapter=main_0"]').first();
@@ -253,7 +259,7 @@ test('mobile pinch zoom belongs to the map and preserves native page zoom outsid
 
     // Page zoom remains enabled when a pinch starts outside the map.
     await page.evaluate(() => scrollTo(0, 0));
-    const outside = { x: box.x + box.width / 2, y: 230 };
+    const outside = { x: box.x + box.width / 2, y: box.y / 2 };
     const pageScale = (await state()).pageScale;
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(30, outside.x, outside.y) });
     for (let half = 40; half <= 110; half += 10) {
@@ -262,4 +268,86 @@ test('mobile pinch zoom belongs to the map and preserves native page zoom outsid
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(pageScale * 1.2);
   } finally { await touch.detach(); }
+});
+
+test('the diagram opens on reachable covers through portrait and short landscape rotation', async ({ page }) => {
+  await page.goto('/story?view=diagram');
+  const viewport = page.locator('.story-map-viewport');
+  await expect(viewport).toBeVisible();
+  for (const [width, height] of [[650, 844], [651, 720], [390, 844], [375, 812], [1366, 768], [1440, 1000], [320, 568], [568, 320], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => viewport.evaluate(el => {
+      const view = el.getBoundingClientRect();
+      const first = el.querySelector('a[href="/story?chapter=main_0"]')!.getBoundingClientRect();
+      return first.width >= 32 && first.top >= view.top && first.left >= view.left &&
+        first.right <= view.right && first.bottom <= view.bottom &&
+        [...el.querySelectorAll('a')].every(link => {
+          const box = link.getBoundingClientRect();
+          return Math.min(box.width, box.height) >= 24;
+        });
+    })).toBe(true);
+  }
+  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  await expect.poll(() => viewport.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+});
+
+test('the diagram switches the Diagram action to Map and keeps it available in fullscreen', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/story?view=diagram');
+  const bar = page.locator('.story-map-toolbar');
+  const nav = page.locator('[data-story-nav]');
+  const map = nav.getByRole('button', { name: 'Map', exact: true });
+  await expect(bar.getByRole('button', { name: /Map|Back to Terra/ })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name:'Diagram', exact:true })).toHaveCount(0);
+  if (!await map.isVisible()) await nav.getByRole('button', { name:'More reading options' }).click();
+  await expect(map.locator('svg')).toBeVisible();
+  await expect(map).toBeInViewport({ ratio: 1 });
+  const back = bar.getByRole('button', { name: 'Map', exact: true });
+  const checkBar = async () => {
+    await expect(page.getByRole('button', { name:'Map', exact:true })).toHaveCount(1);
+    await expect(back).toHaveText('Map');
+    await expect(back.locator('svg')).toBeVisible();
+    await expect(back).toBeInViewport({ ratio: 1 });
+    expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth && [...el.querySelectorAll('button')].every(button =>
+      button.scrollWidth <= button.clientWidth && button.getBoundingClientRect().right <= innerWidth))).toBe(true);
+  };
+  await map.press('Enter');
+  await expect(page).toHaveURL(/\/story$/);
+  await expect(page.locator('[data-terra] [role="region"]')).toBeFocused();
+
+  await page.locator('[data-pin="chernobog"]').click();
+  const active = page.locator('[data-node][aria-current]');
+  await expect(active).toHaveText('Evil Time Part 1');
+  await expect(page).toHaveURL(/story=main_0/);
+  const progress = JSON.stringify({ main_1: [0, 3] });
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORY_PROGRESS_KEY, progress]);
+  await switchFromTerra(page, 'Diagram');
+  await expect(page).toHaveURL(/view=diagram/);
+  const overflow = await page.evaluate(() => document.body.style.overflow);
+  await bar.getByRole('button', { name: 'Full screen', exact: true }).click();
+  await expect(page.locator('.story-map-frame')).toHaveClass(/is-full/);
+  await checkBar();
+  await back.click();
+  await expect(active).toBeFocused();
+  await expect(active).toHaveText('Evil Time Part 1');
+  await expect(page).toHaveURL(/\/story\?story=main_0$/);
+  expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe(overflow);
+  expect(await page.evaluate(key => localStorage.getItem(key), STORY_PROGRESS_KEY)).toBe(progress);
+});
+
+test('diagram returns to the same Terra place from window fullscreen without trapping browser back', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+  await page.goto('/story/people');
+  await page.goto('/story?place=lungmen&view=diagram');
+  const bar = page.locator('.story-map-toolbar');
+  await bar.getByRole('button', { name: 'Full screen', exact: true }).click();
+  await expect(page.locator('.story-map-frame')).toHaveClass(/is-window/);
+  await expect(page.getByRole('button', { name:'Map', exact:true })).toHaveCount(1);
+  await bar.getByRole('button', { name: 'Map', exact: true }).press('Enter');
+  await expect(page).toHaveURL(/\/story\?place=lungmen$/);
+  await expect(page.locator('[data-terra] [role="region"]')).toBeFocused();
+  await expect(page.locator('[data-landmark="district-five"]')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/story\/people$/);
 });

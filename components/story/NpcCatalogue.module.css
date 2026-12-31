@@ -1,0 +1,54 @@
+/* Same cut silhouette and sloped nameplate as the Operator roster.
+   NPCs supply square portrait files, so the portrait area is shorter. */
+.toolbar { align-items: center; width: 100%; margin-top: 0; }
+.fields { display: grid; gap: 10px; }
+.fields > div { width: 100%; }
+.summary, .count, .sort { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.summary { flex: 1 0 100%; justify-content: space-between; }
+.count { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sort > div { width: 150px; }
+.tile { min-width: 0; scroll-margin-top: calc(var(--nav-h) + var(--sticky-controls-h, 0px) + 10px); }
+.tile .card {
+  --name: 17px;
+  --name-min: 12px;
+  --name-line: 25px;
+  --glow: var(--scrim-ink-dim);
+  aspect-ratio: 1 / 1.4;
+}
+.tile:is(:hover, :focus-visible) .card { --glow: var(--scrim-teal); }
+.card .portrait { inset: 0 0 auto; aspect-ratio: 1; background: var(--row-grad); }
+.card .portrait img { display: block; width: 100%; height: 100%; }
+.card .portrait > span { display: grid; align-items: center; height: 100%; text-align: center; }
+.metric { font: 500 11px/15px var(--font-body); color: var(--scrim-ink); }
+.stack {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  color: var(--scrim-ink-bright);
+  background: color-mix(in srgb, var(--scrim-ground) 84%, transparent);
+  font: 600 12px var(--font-mono);
+}
+@media (min-width: 721px) {
+  .toolbar { display: grid; grid-template-columns: minmax(160px, 1fr) 166px minmax(155px, 1.2fr) 163px; }
+  .toolbar .category, .toolbar .story, .toolbar .art { width: 100%; }
+  .summary { grid-column: 3 / -1; }
+}
+@media (min-width: 1170px) {
+  .toolbar { grid-template-columns: minmax(185px, 1fr) 153px minmax(155px, 1.15fr) 157px auto auto auto; }
+  .summary { grid-column: auto; margin-left: 6px; gap: 12px; }
+  .count { min-width: 132px; }
+}
+@media (max-width: 640px) {
+  .tile .card { --name: 15px; --name-min: 11px; --name-line: 24px; aspect-ratio: 1 / 1.52; }
+  .stack { padding: 3px; font-size: 11px; }
+  .sort > div { width: 141px; }
+  .count { font-size: 12px; gap: 3px; }
+}
+@media (max-width: 375px) {
+  .sort > div { width: 122px; }
+  .count { font-size: 11px; }
+  .tile .card { aspect-ratio: 1 / 1.64; }
+}

@@ -94,6 +94,10 @@ export function useSiteSearchControl(): SiteSearchControl {
       const shortcut = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
       const slash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !typing(event.target);
       if (!shortcut && !slash) return;
+      // Immersive Story views hide the bar and its dialog together. Don't
+      // queue an invisible search that would appear when focus mode ends.
+      const header = document.querySelector('.story-site-header');
+      if (header && (!header.getClientRects().length || document.querySelector('dialog[open], .mobile-nav-drawer.open'))) return;
       event.preventDefault();
       if (open) inputRef.current?.focus();
       else openFrom(document.activeElement as HTMLElement | null);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import './css-modules';
 import { Line } from '../../components/story/StoryMapView';
 import { assertStoryMap, lineDrawing, storyListSections, storySections, UNPLACED, UNPLACED_NOTE, withManga, type StoryElement } from '../../lib/story/storyMap';
 import { bundledStoryMap } from '../../lib/story/storyMapData';

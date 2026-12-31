@@ -58,6 +58,10 @@ test('lists watch the reader through the one loader', () => {
     path.join('components', 'home', 'CommunityFader.tsx'),
     path.join('components', 'schedule', 'EventsPanel.tsx'),
     path.join('components', 'schedule', 'WorldMapEvents.tsx'),
+    // These observers pause or discard offscreen map canvases, never paginate.
+    path.join('components', 'story', 'TerraConstruction.tsx'),
+    path.join('components', 'story', 'TerraEnvironment.tsx'),
+    path.join('components', 'story', 'TerraMotion.tsx'),
   ]);
   const own = sources.filter(({ file, text }) => /new IntersectionObserver\b/.test(text) && !visibilityObservers.has(file));
   assert.deepEqual(own.map(({ file }) => file), []);

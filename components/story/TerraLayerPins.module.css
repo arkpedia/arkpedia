@@ -1,0 +1,49 @@
+.glyph, .base, [data-pin]:has(> .badge[data-character]) {
+  --speaker: color-mix(in srgb, var(--series-7) 65%, var(--scrim-ink-bright));
+}
+
+.glyph {
+  display: block;
+  flex: none;
+  color: var(--scrim-teal);
+  background: var(--scrim-ground);
+  border-radius: var(--radius);
+}
+.glyph[data-layer-glyph="bookmark"] { color: var(--scrim-amber); }
+.glyph[data-layer-glyph="character"] { color: var(--speaker); }
+.glyph[data-layer-glyph="type"] { color: var(--context-ink, var(--cat-blue)); }
+.glyph[data-layer-type="side"] { color: color-mix(in srgb, var(--cat-green) 68%, var(--scrim-ink-bright)); }
+.glyph[data-layer-type="intermezzi"] { color: color-mix(in srgb, var(--cat-orange) 68%, var(--scrim-ink-bright)); }
+.glyph[data-layer-type="vignette"] { color: color-mix(in srgb, var(--series-5) 62%, var(--scrim-ink-bright)); }
+.glyph[data-layer-type="manga"] { color: var(--scrim-ink-bright); }
+.glyph[data-layer-type="other"] { color: var(--scrim-ink); }
+.glyph[data-layer-type="mixed"] { color: var(--scrim-ink-bright); }
+
+.badge {
+  display: flex;
+  width: max-content;
+  gap: 1px;
+  position: absolute;
+  pointer-events: none;
+  padding: 2px;
+  background: var(--scrim-ground);
+  border-radius: var(--radius-frame);
+  box-shadow: 0 0 0 1px var(--scrim-control-border), 0 2px 4px var(--plate);
+}
+.badge .glyph { width: 14px; height: 14px; }
+/* The summary extends above the country button. A tap there still
+   belongs to the country, never to an unrelated model underneath. */
+[data-pin] > .badge { pointer-events: auto; left: 50%; bottom: calc(50% + 13px); transform: translateX(-50%); }
+[data-pin]:has(> .badge[data-character])::before {
+  inset: calc(50% - 13px) -3px;
+  background: var(--plate);
+  border-radius: var(--radius-frame);
+  box-shadow: 0 0 0 1px var(--speaker), 0 0 8px var(--series-7);
+}
+[data-node] > .badge { top: 3px; right: 3px; }
+[data-node][data-exit="true"] > .badge { top: 22px; }
+
+.sites { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.site { position: absolute; inset: 0 auto auto 0; }
+.site .badge { transform: translate(-50%, -50%); }
+.base { position: absolute; left: 0; top: 0; overflow: hidden; stroke: var(--speaker); }

@@ -4,7 +4,15 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { canonicalPublicHref } from '../../lib/nav/publicRoutes';
-import { LINKS, NAV_ORDER, isActiveLink } from '../../lib/nav/navLinks';
+import { GROUPS, LINKS, NAV_ORDER, isActiveLink } from '../../lib/nav/navLinks';
+
+test('the NPC Archive comes directly after Story in Database', () => {
+  const database = GROUPS.find(group => group.id === 'database')!.items;
+  const story = database.findIndex(item => item.href === '/story');
+  assert.ok(story >= 0);
+  assert.deepEqual(database[story + 1], { label: 'NPC Archive', href: '/npcs', icon: 'npcs' });
+  assert.equal(database[story + 2].href, '/manga');
+});
 
 /*
  * Every destination the site nav renders is a page the client router can open in place.

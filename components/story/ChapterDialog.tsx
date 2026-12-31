@@ -1,117 +1,189 @@
+import { useRef, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
 import ImportDialog from '@/components/account/ImportDialog';
+import ListThumbnail from '@/components/content/ListThumbnail';
 import { ContentImg } from '@/components/content/ContentImage';
-import { chapterRows, readerLink, type Section } from '@/lib/story/storyChapters';
-import type { StoryLink } from '@/lib/story/storyMap';
-import { useState, type CSSProperties } from 'react';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { chapterRows, nativeOnlyChapter, readerLink, type Section } from '@/lib/story/storyChapters';
+import { nativeReaderUrl, useStoryStats, type StorySpeaker } from '@/lib/story/nativeStory';
+import { castPortraits } from '@/lib/story/storyConnections';
+import { resumeStory, useReaderBookmarks } from '@/lib/story/readerBookmarks';
+import type { StoryLink } from '@/lib/story/storyMap';
+import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, writeStoryProgress } from '@/lib/story/storyProgress';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useStoryWords } from './useStoryWords';
-import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, writeStoryProgress } from '@/lib/story/storyProgress';
 
-/*
- * One chapter of the Story map, section by section, before reading it in Timo's reader: each
- * stage with its Before and After side by side (myrtle.moe's layout, the maintainer's choice),
- * and a story with neither on a row of its own. Every button opens that section in the reader,
- * in a new tab. The page opens it at /story?chapter=<group>, so a chapter can be linked.
- *
- * The chapter's cover is shown whole, beside the chapter's line from 720px and centred above it on
- * a phone (the maintainer's choice, 2026-12-17), at the board's own shape: `ratio` is its box's
- * width over height on the map, which is the picture's (the board's covers are 384px tall at most,
- * mostly portrait). Cropping them to a strip across the top cut off most of each one and blew it up
- * twice over; the ratio also holds the cover's place before it loads.
- * Chapters absent from the board use their library cover in a reserved square;
- * object-fit keeps the whole cover visible without cropping it.
- */
-export default function ChapterDialog({ link, image, sections, onClose, onMark }: { link: StoryLink & { url: string; story: string }; image: { src: string; ratio: number } | null; sections: Section[]; onClose: () => void;
-  /** Called as the reader marks a part, before it is saved: the page notes whether the chapter
-   *  was read then, to show the map's mark come on once the dialog closes. */
-  onMark?: () => void }) {
+import { currentVisit, useStoryDeparture } from '@/lib/story/storyTrail';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { EpisodeArt } from './EpisodeArt';
+import StoryReadIcon from './StoryReadIcon';
+import styles from './ChapterDialog.module.css';
+
+function Cast({ people, redirects }: { people: StorySpeaker[]; redirects?: Record<string, string> }) {
+  const { t } = useStoryWords();
+  const withArt = castPortraits(people, redirects);
+  if (!withArt.length) return null;
+  return <span className="story-episode-cast">
+    {withArt.map(speaker => <Link prefetch={false} key={speaker.id} title={speaker.name}
+      href={`/story/people?person=${encodeURIComponent(speaker.id)}`} aria-label={t('chapter.person', { name: speaker.name })}>
+      <ListThumbnail src={speaker.icon!} width={30} height={30} initial={false} />
+    </Link>)}
+  </span>;
+}
+
+/** Each episode keeps its original chapter ID and index across both readers.
+ * The matching episode metadata is loaded only for the open chapter. */
+export default function ChapterDialog({ link, image, sections, onClose, onMark }: {
+  link: StoryLink & { url: string; story: string };
+  image: { src: string; ratio: number } | null;
+  sections: Section[];
+  onClose: () => void;
+  onMark?: () => void;
+}) {
   const progress = useStoryProgress();
   const officialNames = useOfficialRecordNames();
   const officialStories = useOfficialStoryTitles();
   const title = officialStories.group(link.story);
   const words = useStoryWords();
   const { t } = words;
-  const { status, next } = chapterProgress(progress, link.story, sections);
+  const { status, next: firstUnread } = chapterProgress(progress, link.story, sections);
   const [note, setNote] = useState('');
-  /* The parts the reader's last press marked, whose checks stamp in (styles/core/motion.css,
-     U7); `all` when Mark all read did it, which runs them down the rows. Never the parts read
-     already when the dialog opened, which are simply drawn checked. */
-  const [justMarked, setJustMarked] = useState<{ parts: number[]; all: boolean }>({ parts: [], all: false });
+  const [justMarked, setJustMarked] = useState<number[]>([]);
+  const stats = useStoryStats(link.story);
+  const top = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
+  useStoryDeparture(visit => {
+    const body = top.current?.parentElement;
+    if (!body || !stats) return;
+    const expanded = Array.from(body.querySelectorAll('details')).flatMap((item, i) => item.open ? [i] : []);
+    visit.chapter = { id: link.story, scroll: body.scrollTop, expanded, page: window.scrollY };
+  });
+  useClientLayoutEffect(() => {
+    const body = top.current?.parentElement;
+    const saved = currentVisit()?.chapter;
+    if (restored.current || !body || !stats || saved?.id !== link.story) return;
+    restored.current = true;
+    body.querySelectorAll('details').forEach((item, i) => { item.open = saved.expanded.includes(i); });
+    body.scrollTop = saved.scroll;
+    if (saved.page) window.scrollTo({ top: saved.page, behavior: 'instant' });
+  }, [stats, link.story]);
+  const episodes = new Map(stats?.sections.map(episode => [episode.index, episode]));
+  const nativeOnly = nativeOnlyChapter(link.url);
+  const backdrop = stats?.sections.find(episode => episode.art)?.art;
   const isRead = (index: number) => !!progress[link.story]?.includes(index);
-  const marked = (index: number) => (justMarked.parts.includes(index) ? (justMarked.all ? 'all' : 'one') : undefined);
-  function mark(index: number, read: boolean) {
-    onMark?.();
-    setJustMarked({ parts: read && !isRead(index) ? [index] : [], all: false });
-    try { writeStoryProgress(setStoryPart(readStoryProgress(window.localStorage), link.story, index, read)); setNote(''); }
-    catch { setNote(t('chapter.saveFailed')); }
-  }
+  const done = sections.filter(([index]) => isRead(index)).length;
+  const complete = done === sections.length;
+  const bookmarks = useReaderBookmarks();
+  const saved = resumeStory(bookmarks, link.story, sections.map(([index]) => index).filter(index => episodes.has(index)), progress[link.story]);
+  const next = saved?.[1] ?? firstUnread;
+  const started = !done && !!saved;
+  const action = complete ? 'chapter.readAgain' : done || started ? 'chapter.continue' : 'chapter.start';
   const rows = chapterRows(sections);
+  const stages = rows.filter(row => row.before !== undefined || row.after !== undefined).length;
   const parts = new Map(sections.map(part => [part[0], part]));
-  const stages = rows.filter((row) => row.before !== undefined || row.after !== undefined).length;
-  const open = (index: number, label: string, kind: string) => (
-    <span className={`story-chapter-part story-chapter-${kind}`}>
-      <button type="button" className="btn-bare btn-icon story-read-check" aria-label={t('chapter.mark', { label, state: t(isRead(index) ? 'chapter.markUnread' : 'chapter.markRead') })} aria-pressed={isRead(index)}
-        data-just-marked={marked(index)}
-        onClick={() => { onMark?.(); try { const latest = readStoryProgress(window.localStorage); setJustMarked({ parts: latest[link.story]?.includes(index) ? [] : [index], all: false }); writeStoryProgress(setStoryPart(latest, link.story, index, !latest[link.story]?.includes(index))); setNote(''); } catch { setNote(t('chapter.saveFailed')); } }}><span aria-hidden="true">✓</span></button>
-      <a className="ghost btn-sm" href={readerLink(link.url, index)} target="_blank" rel="noopener noreferrer"
-        onClick={() => mark(index, true)} onAuxClick={event => { if (event.button === 1) mark(index, true); }}
-        aria-label={t('chapter.opens', { label })}>{t(kind === 'read' ? 'chapter.readButton' : kind === 'before' ? 'chapter.before' : 'chapter.after')}</a>
-    </span>
-  );
+
+  function mark(index?: number, forceRead = false) {
+    onMark?.();
+    try {
+      let latest = readStoryProgress(window.localStorage);
+      const previous = latest[link.story] ?? [];
+      if (index !== undefined) {
+        const read = forceRead || !previous.includes(index);
+        latest = setStoryPart(latest, link.story, index, read);
+        setJustMarked(read && !previous.includes(index) ? [index] : []);
+      } else {
+        const unread = sections.map(([id]) => id).filter(id => !previous.includes(id));
+        latest = { ...latest };
+        if (unread.length) latest[link.story] = [...previous, ...unread];
+        else delete latest[link.story];
+        setJustMarked(unread);
+      }
+      writeStoryProgress(latest);
+      setNote('');
+    } catch { setNote(t('chapter.saveFailed')); }
+  }
+
+  function external(index: number) {
+    return {
+      href: readerLink(link.url, index), target: '_blank', rel: 'noopener noreferrer',
+      onClick: () => mark(index, true),
+      onAuxClick: (event: React.MouseEvent) => { if (event.button === 1) mark(index, true); },
+    };
+  }
+
+  function episode(index: number, name: string, code: string, lang?: string) {
+    const entry = episodes.get(index);
+    const kind = parts.get(index)![3];
+    const label = code ? `${code} ${name}` : name;
+    const partLabel = kind === 'before' ? t('chapter.beforeLabel', { label }) : kind === 'after' ? t('chapter.afterLabel', { label }) : label;
+    const read = isRead(index);
+    const markLabel = t('chapter.mark', { label: partLabel, state: t(read ? 'chapter.markUnread' : 'chapter.markRead') });
+    const local = nativeOnly || !!entry;
+    const url = local ? { href: nativeReaderUrl(link.story, index) } : external(index);
+    return <article className="story-chapter-part" key={index} data-read={read} data-next={!complete && index === next} data-art={!!entry?.art}>
+      {entry?.art && <EpisodeArt src={entry.art} className="story-episode-art" />}
+      <button type="button" className="btn-bare story-read-check" aria-label={markLabel} title={markLabel}
+        aria-pressed={read} data-just-marked={justMarked.includes(index) ? (justMarked.length > 1 ? 'all' : 'one') : undefined}
+        onClick={() => mark(index)}>
+        <span aria-hidden="true"><StoryReadIcon read={read} /></span>
+      </button>
+      <div className="story-episode-content">
+        <div className="story-episode-sub">
+          {code && <strong>{code}</strong>}
+          {t(kind === 'before' ? 'chapter.beforeFull' : kind === 'after' ? 'chapter.afterFull' : kind === 'intro' ? 'chapter.intro' : 'chapter.interlude')}
+          {saved?.[1] === index && <strong>{t('chapter.savedLine', { line: saved[2] + 1 })}</strong>}
+        </div>
+        <Link prefetch={false} className="story-chapter-name" lang={lang || 'en'} {...url}
+          aria-label={local ? partLabel : t('chapter.opens', { label: partLabel })}>{name}{!local && <span aria-hidden="true"> ↗</span>}</Link>
+        {entry?.summary && <details className={styles.synopsis}><summary>{t('chapter.synopsis')}</summary><p lang="en">{entry.summary}</p></details>}
+        {entry && <div className="story-episode-foot">
+          <Cast people={entry.cast} redirects={stats?.redirects} />
+          {!nativeOnly && <a className="story-episode-external" {...external(index)} aria-label={t('chapter.external', { label: partLabel })}>{t('chapter.timo')} ↗</a>}
+          {!!entry.minutes && <span>{t('chapter.minutes', { count: entry.minutes })}</span>}
+        </div>}
+      </div>
+    </article>;
+  }
   return (
-    <ImportDialog title={title ?? officialNames.eventName(link.title)} titleLang={title ? officialStories.lang : undefined} className="story-chapter-dialog" onClose={onClose}>
-      <div className="story-chapter-top">
+    <ImportDialog title={title ?? officialNames.eventName(link.title)} titleLang={title ? officialStories.lang : undefined} className={`story-chapter-dialog ${styles.dialog}`} onClose={onClose}>
+      {backdrop && <EpisodeArt src={backdrop} className="story-chapter-backdrop" />}
+      <div ref={top} data-story-chapter={link.story} className="story-chapter-top" aria-busy={stats === undefined}>
         {image && <ContentImg className="story-chapter-art" src={image.src} alt="" style={{ aspectRatio: String(image.ratio) }} />}
         <div className="story-chapter-head">
-          <span className="hint">{stages ? t('chapter.stages', { count: stages }) : ''}{t('chapter.parts', { count: sections.length })}</span>
-          <div className="story-chapter-actions">
-            <a className="primary btn-sm" href={readerLink(link.url, next)} target="_blank" rel="noopener noreferrer"
-              onClick={() => mark(next, true)} onAuxClick={event => { if (event.button === 1) mark(next, true); }}>{t(status.kind === 'read' ? 'chapter.readAgain' : 'chapter.continue')} <span aria-hidden="true">↗</span></a>
-            <span className="hint" role="status">{words.progress(status)}</span>
-            <div className="story-chapter-bulk">
-            <button type="button" className="ghost btn-sm" onClick={() => {
-              onMark?.();
-              try {
-                const latest = readStoryProgress(window.localStorage);
-                setJustMarked({ parts: sections.map(([index]) => index).filter((index) => !latest[link.story]?.includes(index)), all: true });
-                writeStoryProgress({ ...latest, [link.story]: [...new Set([...(latest[link.story] ?? []), ...sections.map(([index]) => index)])] });
-                setNote('');
-              } catch { setNote(t('chapter.saveFailed')); }
-            }}>{t('chapter.markAllRead')}</button>
-            <button type="button" className="ghost btn-sm" onClick={() => {
-              setJustMarked({ parts: [], all: false });
-              try { const next = { ...readStoryProgress(window.localStorage) }; delete next[link.story]; writeStoryProgress(next); setNote(''); }
-              catch { setNote(t('chapter.saveFailed')); }
-            }}>{t('chapter.markAllUnread')}</button>
-            </div>
+          <div className="story-episode-sub">
+            <span>{stages ? t('chapter.stages', { count: stages }) : ''}{t('chapter.parts', { count: sections.length })}</span>
+            {stats?.minutes && episodes.size === sections.length ? <span>{t('chapter.minutes', { count: stats.minutes })}</span> : null}
+            <span role="status">{started ? t('chapter.started') : words.progress(status)}</span>
+            {saved && <span>{[episodes.get(next)?.code, t('chapter.savedLine', { line: saved[2] + 1 })].filter(Boolean).join(' · ')}</span>}
+          </div>
+          <div className={styles.meter} aria-hidden="true"><span style={{ width: (done * 100 / sections.length) + '%' }} /></div>
+          <div className="story-chapter-actions" inert={stats === undefined}>
+            <Link prefetch={false} className="story-continue" {...(nativeOnly || episodes.has(next) ? { href: nativeReaderUrl(link.story, next) } : external(next))}>
+              {t(action)} <span aria-hidden="true">{nativeOnly || episodes.has(next) ? '→' : '↗'}</span>
+            </Link>
+            {!nativeOnly && episodes.has(next) && <a className="story-episode-external" {...external(next)} aria-label={t('page.reader')}>{t('chapter.timo')} ↗</a>}
           </div>
         </div>
       </div>
-      <ol className="story-chapter-rows">
+      <div className="story-chapter-total">
+        <h3><span>{t('chapter.episodes')}</span></h3>
+        <span>{t('chapter.count', { done, total: sections.length })}</span>
+        <button type="button" className="btn-bare" onClick={() => mark()}>{t(complete ? 'chapter.reset' : 'chapter.whole')}</button>
+      </div>
+      {note && <p className="hint" role="status">{note}</p>}
+      <ol className="story-chapter-rows" aria-busy={stats === undefined} inert={stats === undefined}>
         {rows.map((row, rowIndex) => {
-          const part = parts.get(row.read ?? row.before ?? row.after ?? -1);
-          const official = part ? officialStories.section(link.story, part[1], part[2]) : undefined;
-          const name = official ?? row.name;
-          const label = `${row.code ? `${row.code} ` : ''}${name}`;
           const indices = [row.read, row.before, row.after].filter((index): index is number => index !== undefined);
-          const done = indices.every(isRead);
+          const part = parts.get(indices[0])!;
+          const official = officialStories.section(link.story, part[1], part[2]);
           return (
-            <li key={`${row.code}-${row.name}-${row.before ?? row.after ?? row.read}`} className={`story-chapter-row${done ? ' is-read' : ''}`}
-              data-just-marked={indices.some((index) => justMarked.parts.includes(index)) || undefined}
-              style={{ '--row-i': rowIndex } as CSSProperties}>
-              {row.code ? <span className="story-chapter-code">{row.code}</span> : <span className="story-chapter-code is-empty" aria-hidden="true" />}
-              <span className="story-chapter-name" lang={official ? officialStories.lang : 'en'}>{name}</span>
-              <span className="story-chapter-buttons">
-                {row.read !== undefined && open(row.read, label, 'read')}
-                {row.before !== undefined && open(row.before, t('chapter.beforeLabel', { label }), 'before')}
-                {row.after !== undefined && open(row.after, t('chapter.afterLabel', { label }), 'after')}
-              </span>
+            <li key={indices[0]} className={`story-chapter-row${indices.every(isRead) ? ' is-read' : ''}`}
+              data-just-marked={indices.some(index => justMarked.includes(index)) || undefined} style={{ '--row-i': rowIndex } as CSSProperties}>
+              {indices.map(index => episode(index, official ?? row.name, row.code, official ? officialStories.lang : undefined))}
             </li>
           );
         })}
       </ol>
-      {note && <p className="hint" role="status">{note}</p>}
     </ImportDialog>
   );
 }

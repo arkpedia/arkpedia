@@ -17,6 +17,12 @@ export interface StoryLibraryEntry {
   from?: 'tables';
 }
 
+/** The game numbers Integrated Strategies themes from zero, including monthly records. */
+export function storySeason(id: string) {
+  const theme = /^rogue_(\d+)(?:_|$)/.exec(id);
+  return theme ? 'IS' + (Number(theme[1]) + 1) : '';
+}
+
 /** The published library keeps complete links. Only page delivery can omit the default. */
 export type StoryPageEntry = Omit<StoryLibraryEntry, 'url'> & { url?: string };
 export const readerUrl = ({ category, id }: StoryPageEntry) => `https://arknights.timo.beer/story.html#${category}&${id}&0`;

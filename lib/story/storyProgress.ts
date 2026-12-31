@@ -1,12 +1,17 @@
 import { useSyncExternalStore } from 'react';
 import type { Section } from './storyChapters';
+import { parseReaderBookmarks, READER_BOOKMARKS_EVENT, READER_BOOKMARKS_KEY, type ReaderBookmark } from './readerBookmarks';
+import { parseStoryFavorites, STORY_FAVORITES_EVENT, STORY_FAVORITES_KEY } from './storyFavorites';
+import { parseStoryReplies, STORY_REPLIES_EVENT, STORY_REPLIES_KEY } from './storyReplies';
+import { parseReaderSettings, readerSettingsSnapshot, READER_SETTINGS_EVENT, READER_SETTINGS_KEY } from './readerSettings';
+import { parseTerraBookmarks, TERRA_BOOKMARKS_EVENT, TERRA_BOOKMARKS_KEY } from './terraBookmarks';
 import { SaidError } from '@/lib/i18n/said';
 
 export const STORY_PROGRESS_KEY = 'arkpedia.story-progress.v1';
 export const STORY_PROGRESS_EVENT = 'arkpediaStoryProgressChanged';
 export const STORY_FILE_KIND = 'arkpedia-story-progress';
 export const MAX_STORY_BYTES = 2 * 1024 * 1024;
-/** Timo's chapter IDs and section indices, the same identifiers used by reader links. */
+/** Story IDs use section indices. Canonical manga-* IDs use one-based chapter numbers. */
 export type StoryProgress = Record<string, number[]>;
 const EMPTY: StoryProgress = {};
 /** What a story progress file can be refused for; the story catalogue words each (STORY_TEXT error.*). */
@@ -30,15 +35,48 @@ export function parseStoryProgress(raw: string | null): StoryProgress | null {
   if (!raw || raw.length > MAX_STORY_BYTES) return null;
   try { return validateStoryProgress(JSON.parse(raw)); } catch { return null; }
 }
-export function parseStoryFile(text: string): StoryProgress {
+// Keep v1 exports backward compatible. An omitted field must never clear
+// another store when a reader imports a file made by an older release.
+export const storyFileSections = [
+  { field:'bookmarks', key:READER_BOOKMARKS_KEY, label:'reader positions', event:READER_BOOKMARKS_EVENT, parse:parseReaderBookmarks },
+  { field:'favorites', key:STORY_FAVORITES_KEY, label:'reader bookmarks', event:STORY_FAVORITES_EVENT, parse:parseStoryFavorites },
+  { field:'replies', key:STORY_REPLIES_KEY, label:'story replies', event:STORY_REPLIES_EVENT, parse:parseStoryReplies },
+  { field:'readerSettings', key:READER_SETTINGS_KEY, label:'reader settings', event:READER_SETTINGS_EVENT, parse:parseReaderSettings },
+  { field:'terraBookmarks', key:TERRA_BOOKMARKS_KEY, label:'map bookmarks', event:TERRA_BOOKMARKS_EVENT, parse:parseTerraBookmarks },
+];
+
+function parseStoryData(text: string) {
   if (text.length > MAX_STORY_BYTES) throw refuse('tooLarge', 'Choose a story progress file smaller than 2 MB.');
   let file;
   try { file = JSON.parse(text); } catch { throw refuse('notStoryFile', 'Choose an Arkpedia story progress JSON file.'); }
   if (!file || file.kind !== STORY_FILE_KIND || file.version !== 1) throw refuse('notStoryFile', 'Choose an Arkpedia story progress JSON file.');
-  return validateStoryProgress(file.progress);
+  const stores = storyFileSections.flatMap(({ field, key, label, event, parse }) => {
+    if (file[field] === undefined) return [];
+    const value = parse(JSON.stringify(file[field]));
+    if (value === null) throw refuse('invalid', 'Invalid story progress.');
+    return [{ key, label, event, raw: JSON.stringify(value) }];
+  });
+  return { progress: validateStoryProgress(file.progress), stores };
 }
-export function formatStoryFile(progress: StoryProgress, now = new Date()): string {
-  return JSON.stringify({ kind: STORY_FILE_KIND, version: 1, savedAt: now.toISOString(), progress: validateStoryProgress(progress) }, null, 2);
+export function parseStoryFile(text: string): StoryProgress {
+  return parseStoryData(text).progress;
+}
+export function storyFileStores(text: string) {
+  const { progress, stores } = parseStoryData(text);
+  return [
+    { key: STORY_PROGRESS_KEY, label: 'story progress', raw: JSON.stringify(progress), event: STORY_PROGRESS_EVENT },
+    ...stores,
+  ];
+}
+export function formatStoryFile(progress: StoryProgress, now = new Date(), bookmarks?: ReaderBookmark[], storage?: Pick<Storage,'getItem'>): string {
+  const fields = storage ? Object.fromEntries(storyFileSections.flatMap(({ field, key, parse }) => {
+    const value = parse(key === READER_SETTINGS_KEY ? readerSettingsSnapshot(storage) : storage.getItem(key));
+    return value === null ? [] : [[field, value]];
+  })) : { bookmarks };
+  return JSON.stringify({ kind: STORY_FILE_KIND, version: 1, savedAt: now.toISOString(), progress: validateStoryProgress(progress), ...fields }, null, 2);
+}
+export function exportStoryFile(storage: Pick<Storage, 'getItem'>, now = new Date()): string {
+  return formatStoryFile(readStoryProgress(storage), now, undefined, storage);
 }
 export function storyFilename(now = new Date()): string { return `arkpedia-story-progress-${now.toISOString().slice(0, 10)}.json`; }
 export function chapterRead(progress: StoryProgress, chapter: string, sections: Section[]): boolean {

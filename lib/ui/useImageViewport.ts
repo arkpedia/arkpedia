@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
+import { useCallback, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
+import { useClientLayoutEffect } from './useClientLayoutEffect';
+
+const fitted = { scale: 1, x: 0, y: 0 };
 
 /** A contained image opens fitted; zoom/pan never moves its surrounding dialog. */
 export function useImageViewport(width: number, height: number) {
   const viewport = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  const [view, setView] = useState(fitted);
   const current = useRef(view); current.current = view;
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const update = useCallback((scale: number, x: number, y: number) => {
@@ -19,8 +22,14 @@ export function useImageViewport(width: number, height: number) {
     const old = current.current, ratio = Math.max(1, Math.min(5, scale)) / old.scale;
     update(scale, x + (old.x - x) * ratio, y + (old.y - y) * ratio);
   }, [update]);
-  const reset = useCallback(() => { pointers.current.clear(); update(1, 0, 0); }, [update]);
-  useEffect(() => {
+  const reset = useCallback(() => {
+    pointers.current.clear();
+    current.current = fitted;
+    setView(fitted);
+  }, []);
+  // Fit the new image before users can interact with it.
+  useClientLayoutEffect(reset, [reset, width, height]);
+  useClientLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
@@ -30,7 +39,16 @@ export function useImageViewport(width: number, height: number) {
       zoom(current.current.scale * Math.exp(-event.deltaY * units * .002), event.clientX - rect.left - rect.width / 2, event.clientY - rect.top - rect.height / 2);
     };
     element.addEventListener('wheel', wheel, { passive: false });
-    const resize = new ResizeObserver(reset); resize.observe(element);
+    // The first delivery after observe() reports the current size even when
+    // nothing changed. It must not undo a zoom made since the image loaded.
+    let w = element.clientWidth, h = element.clientHeight;
+    const resize = new ResizeObserver(() => {
+      if (w === element.clientWidth && h === element.clientHeight) return;
+      w = element.clientWidth;
+      h = element.clientHeight;
+      reset();
+    });
+    resize.observe(element);
     return () => { element.removeEventListener('wheel', wheel); resize.disconnect(); };
   }, [zoom, reset]);
   const down = (event: PointerEvent<HTMLDivElement>) => {

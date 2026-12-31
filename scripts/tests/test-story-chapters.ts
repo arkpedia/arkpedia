@@ -37,5 +37,6 @@ test('the popup pairs each stage\'s Before and After, and lists a story of its o
     { code: '0-4', name: 'Brawl', before: 4 },
     { code: '0-6', name: 'Resolve', after: 5 },
   ]);
+  assert.equal(readerLink('/story/read?chapter=rogue_6', 5), '/story/read?chapter=rogue_6&part=5');
   assert.equal(readerLink('https://arknights.timo.beer/story.html#main&main_3&0', 5), 'https://arknights.timo.beer/story.html#main&main_3&5');
 });

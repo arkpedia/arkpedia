@@ -1,0 +1,32 @@
+.dialog { --dialog-w: 540px; overflow-wrap: anywhere; }
+.dialog p { margin: 0 0 12px; font: 500 13px/1.5 var(--font-body); }
+.note { color: var(--text-dim); }
+.group + .group { margin-top: 20px; }
+.subject { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.subject img { object-fit: contain; background: var(--well); flex: none; border-radius: var(--radius-control); padding: 5px; }
+.subject strong { font: 700 18px/1.2 var(--font-body); }
+.group a { color: var(--teal); }
+.group a:hover { text-decoration: underline; }
+.group ul { list-style: none; margin: 0; padding: 0; }
+.group li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; border-top: 1px solid var(--line); }
+.scene, .group li > a:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--control-h) + 6px);
+  text-decoration: none;
+  padding-block: 6px;
+  font: 600 13px/1.35 var(--font-body);
+}
+.group li > a:first-child { color: var(--text); font-size: 15px; }
+.group li > a:first-child:hover { color: var(--teal); }
+.group svg { flex-shrink: 0; }
+.group > button { margin-top: 8px; width: 100%; }
+.group > :global(.search-input-wrap) { margin: 0 0 12px; }
+@media (max-width: 420px) {
+  .dialog { --dialog-gutter: 16px; }
+  .dialog > header, .dialog > :global(.account-dialog-body) { padding: 10px 12px; }
+  .subject { gap: 12px; }
+  .subject img { width: 76px; height: 76px; }
+  .group li { gap: 8px; }
+}

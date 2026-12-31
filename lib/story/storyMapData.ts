@@ -1,4 +1,4 @@
-import { readShippedTable } from '../content/shippedTable';
+import { readShippedFile, readShippedTable } from '../content/shippedTable';
 import { readDataTable } from '../content/dataTable';
 import type { StoryLibraryEntry } from './storyLibrary';
 import type { StoryChapters } from './storyChapters';
@@ -29,9 +29,13 @@ export async function shippedStoryMap() {
 }
 
 export async function shippedStoryChapters(): Promise<ChapterFile> {
-  return process.env.ARKPEDIA_WORKER === '1'
-    ? readShippedTable<ChapterFile>('story-chapters.json')
-    : (await import('@/data/story-chapters.json')).default as unknown as ChapterFile;
+  const [catalogue, native] = await Promise.all([
+    process.env.ARKPEDIA_WORKER === '1' ? readShippedTable<ChapterFile>('story-chapters.json')
+      : import('@/data/story-chapters.json').then(data => data.default as unknown as ChapterFile),
+    // Only the small lookup of native-only groups. Older builds have none.
+    readShippedFile<StoryChapters>('public/story-reader/native-sections.json', 'story-reader/native-sections.json').catch(() => ({})),
+  ]);
+  return { ...catalogue, chapters: { ...native, ...catalogue.chapters } };
 }
 
 export async function shippedStoryLibrary() {

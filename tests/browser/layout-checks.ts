@@ -4,6 +4,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { fontsSettled, layoutReady } from './census-routes';
 import { rowCensus, type RowOffence, type RowTolerance } from './row-census';
 import { tabAlign } from './tab-align';
+import { STORY_WORKSPACES } from './story-views';
 
 /*
  * What the layout census (layout-census.spec.ts) holds each page to, and the tables that
@@ -417,15 +418,17 @@ export interface Measurement {
 
 /** Everything is measured in the page, in one pass, after the fonts are in. */
 export async function measure(page: Page): Promise<Measurement> {
-  return page.evaluate(() => {
+  const workspace = STORY_WORKSPACES.includes(new URL(page.url()).pathname);
+  if (workspace) await expect(page.getByRole('main').getByRole('heading', { level: 1, name: /\S/ })).toHaveCount(1);
+  return page.evaluate((workspace) => {
     const de = document.documentElement;
     // The width the page lays out in. html has scrollbar-gutter: stable, so where the
     // scrollbar is drawn (Linux and Windows Chromium) the frame centres in 1425 of 1440px,
     // nav and content alike; on macOS the scrollbar overlays and the width is the full 1440.
     const cw = Math.min(de.clientWidth, document.body.getBoundingClientRect().width);
     const frameMax = parseFloat(getComputedStyle(de).getPropertyValue('--frame-max'));
-    const frameLeft = cw >= frameMax ? (cw - frameMax) / 2 + 24 : 24;
-    const frameRight = cw >= frameMax ? (cw - frameMax) / 2 + frameMax - 24 : cw - 24;
+    const frameLeft = workspace ? 0 : cw >= frameMax ? (cw - frameMax) / 2 + 24 : 24;
+    const frameRight = workspace ? cw : cw >= frameMax ? (cw - frameMax) / 2 + frameMax - 24 : cw - 24;
     const root = document.getElementById('page-content') || document.body;
     const styles = new Map<Element, CSSStyleDeclaration>();
     const cs = (el: Element) => { let s = styles.get(el); if (!s) { s = getComputedStyle(el); styles.set(el, s); } return s; };
@@ -528,11 +531,21 @@ export async function measure(page: Page): Promise<Measurement> {
     const offences: string[] = [];
     const detail: string[] = [];
     if (!h1s.length) offences.push('no-h1');
-    if (shown && isFinite(left) && isFinite(headerLeft) && Math.abs(headerLeft - left) > 1) {
+    // A Story heading belongs to the selected profile or shelf toolbar.
+    // Its alignment is local to that panel; the workspace must reach both edges.
+    const panel = workspace && shown?.parentElement;
+    const headingEdge = panel ? panel.getBoundingClientRect().left + parseFloat(cs(panel).paddingLeft) : left;
+    if (shown && isFinite(headingEdge) && isFinite(headerLeft) && Math.abs(headerLeft - headingEdge) > 1) {
       offences.push('h1-align');
-      detail.push(`h1 starts at x=${Math.round(headerLeft)}, content at x=${Math.round(left)}`);
+      detail.push(`h1 starts at x=${Math.round(headerLeft)}, content at x=${Math.round(headingEdge)}`);
     }
-    if (isFinite(left) && (left < frameLeft - 1 || right > frameRight + 1)) {
+    const main = workspace && root.querySelector('main')?.getBoundingClientRect();
+    const nav = workspace && document.querySelector('.story-site-header')?.getBoundingClientRect();
+    if (workspace && (!main || !nav || nav.height < 1 || Math.abs(main.left) > 1 ||
+        Math.abs(main.right - cw) > 1 || main.top < nav.bottom - 1 || main.bottom < innerHeight - 1)) {
+      offences.push('frame');
+      detail.push('Story workspace must fill the viewport below the site navigation');
+    } else if (isFinite(left) && (left < frameLeft - 1 || right > frameRight + 1)) {
       offences.push('frame');
       detail.push(`content spans ${Math.round(left)}-${Math.round(right)}, frame is ${frameLeft}-${frameRight}${where ? ` (${where})` : ''}`);
     }
@@ -541,7 +554,7 @@ export async function measure(page: Page): Promise<Measurement> {
       detail.push(`page is ${de.scrollWidth}px wide in a ${cw}px window`);
     }
     return { offences, detail } as { offences: never[]; detail: string[] };
-  });
+  }, workspace);
 }
 
 /** Every CSS animation the page holds, running or finished (a fill keeps a finished

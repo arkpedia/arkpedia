@@ -1,0 +1,83 @@
+.lens {
+  position: absolute;
+  inset: 3%;
+  width: 94%;
+  height: 94%;
+  clip-path: circle(50%);
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  background: radial-gradient(circle, color-mix(in srgb, var(--scrim-ground) 67%, var(--context-ink)), var(--scrim-ground));
+}
+.lens:active { cursor: grabbing; }
+.turn, .hint {
+  position: absolute;
+  left: var(--edge);
+  top: 4px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  background: var(--plate);
+  border-radius: var(--radius-control);
+  font: 500 13px/1.2 var(--font-body);
+}
+.hint { padding: 8px; }
+.hint[data-beside="true"] { max-width: 214px; }
+.turn span + span { padding-inline: 10px; }
+.turn button {
+  display: grid;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  font: 500 18px/1 var(--font-body);
+  color: inherit;
+}
+.turn button:hover, .turn button[aria-pressed="true"], .turn button:focus-visible { color: var(--signal); }
+.turn button:focus-visible { outline: 2px solid var(--signal); }
+@media (max-width: 359px) { .turn span + span { font-size: 12px; padding-inline: 6px; } }
+.turn button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: inherit;
+  width: 62px;
+}
+.turn button[aria-pressed="true"] { background: color-mix(in srgb, var(--signal) 18%, transparent); }
+.turn[data-beside="true"], .hint[data-beside="true"] { left: auto; right: var(--edge); }
+@media (max-width: 359px), (max-width: 640px) and (max-height: 540px) {
+  .turn button[aria-pressed] { width: var(--control-h); }
+  .turn button[aria-pressed] svg { display: none; }
+  .turn span + span { font-size: 12px; padding-inline: 6px; }
+}
+@media (max-width: 769px) {
+  .turn[data-beside="true"] span + span { display: none; }
+}
+
+.lens.pointing { cursor: pointer; }
+.markers {
+  position: absolute;
+  inset: 3%;
+  clip-path: circle(50%);
+  overflow: hidden;
+  pointer-events: none;
+}
+.markers .dot {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--caption-scale));
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  box-shadow: 0 0 0 2px var(--plate), inset 0 0 0 1px var(--plate);
+  background: transparent;
+}
+.markers .dot[data-chosen], .markers .dot[data-emphasis] {
+  width: 19px;
+  height: 19px;
+  border-color: var(--signal);
+  outline: 1px solid var(--signal);
+  outline-offset: 3px;
+}
+.markers .dot[data-emphasis] { outline-color: var(--ink); }

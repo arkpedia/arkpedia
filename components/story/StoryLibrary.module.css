@@ -1,0 +1,21 @@
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--control-h);
+  margin-bottom: 8px;
+  color: var(--title);
+  font: 500 13px/1.35 var(--font-body);
+  text-decoration: none;
+}
+.resume strong { color: var(--selected); }
+.resume small { color: var(--secondary); font-size: 12px; white-space: nowrap; }
+.resume span { min-width: 0; overflow-wrap: anywhere; }
+.resume:is(:focus-visible, :hover) span { text-decoration: underline; }
+@media (max-width: 580px) {
+  .resume { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .resume span { grid-column: 1 / -1; }
+  .resume small { grid-area: 1 / 2; }
+}

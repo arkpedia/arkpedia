@@ -1,0 +1,223 @@
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.paper {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  margin-inline: auto;
+}
+.sheet { flex: 1; position: relative; min-width: 0; height: 100%; }
+.sheet img { display: block; object-fit: contain; width: 100%; height: 100%; }
+.sheet:has(+ .sheet) img { object-position: right center; }
+.sheet + .sheet img { object-position: left center; }
+.paper[dir='rtl'] .sheet:has(+ .sheet) img { object-position: left center; }
+.paper[dir='rtl'] .sheet + .sheet img { object-position: right center; }
+.viewport[data-mode='strip'] .paper { display: block; max-width: 820px; height: auto; }
+.viewport[data-mode='strip'] .sheet { height: auto; }
+.viewport[data-zoom='true'] .paper { width: 165%; height: auto; max-width: none; }
+.viewport[data-zoom='true'] .sheet { height: auto; }
+.viewport[data-zoom='true'] .sheet img { height: auto; }
+.pending, .error { position: absolute; inset: 0; color: var(--scrim-ink); }
+.pending { display: grid; place-items: center; z-index: 0; }
+.error { z-index: 2; padding: 8px; }
+.sheet img { position: relative; }
+.edges {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.edges button { width: 30%; pointer-events: auto; touch-action: pan-y pinch-zoom; cursor: pointer; }
+.edges button:disabled { cursor: auto; }
+.viewer {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: var(--story-height);
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  background: var(--surface);
+  color: var(--ink);
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'back name modes tools mark source exit' 'art art art art art art art' 'page page page page page page page';
+  align-items: center;
+  --pad: clamp(12px, 2.2vw, 40px);
+}
+.viewer[data-fullscreen-mode='window'] { position: fixed; inset: 0; z-index: 1000; }
+.viewer > * { min-width: 0; }
+.back { grid-area: back; padding-inline-start: 6px; }
+.exit { grid-area: exit; padding-inline-end: 6px; }
+.identity { grid-area: name; }
+.seriesName, .direction, .actions button span, .credit span { display: none; }
+.modes { grid-area: modes; }
+.zoom { grid-area: tools; }
+.credit { grid-area: source; }
+.actions { grid-area: mark; }
+.pager { grid-area: page; max-width: 820px; width: 100%; margin-inline: auto; }
+.pager > div { min-width: 0; }
+.pager > div > div { display: flex; }
+.pager, .chapter, .zoom { display: flex; align-items: center; }
+.chapter { max-width: 500px; }
+.chapterTitle { text-overflow: ellipsis; overflow: hidden; }
+.stage, .waiting { position: relative; min-height: 0; align-self: stretch; grid-area: art; }
+.waiting, .error { display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; }
+.waiting > div { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.error, .waiting { color: var(--ink); background: var(--surface); }
+.pending { color: var(--quiet); }
+.edges button:nth-child(2) { width: 40%; }
+.viewport[data-mode='strip'] .paper { direction: ltr; }
+.viewer > p { position: absolute; inset: auto 8px 0; background: var(--surface); }
+.escape, .restore { position: absolute; z-index: 3; top: var(--top); background: var(--surface); }
+.escape { right: var(--right); }
+.restore { left: var(--left); }
+
+@media (max-width: 780px) {
+  .viewer {
+    grid-template-areas: 'back name name name name exit' 'modes modes mark source tools tools' 'art art art art art art' 'page page page page page page';
+    grid-template-columns: auto minmax(0,1fr) auto auto auto auto;
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+  }
+  .modes { padding-inline-start: 8px; }
+  .zoom { padding-inline-end: 6px; }
+  .chapter { max-width: none; }
+  .actions button span, .credit span { display: none; }
+  .viewer:not([data-wings]) .pager { padding-inline: 6px; }
+  .viewer:not([data-wings]) .zoom { padding-inline-end: 0; }
+  .viewer[data-letterbox] {
+    grid-template-areas: 'back name name name name exit' 'modes modes mark source tools tools' 'art art art art art art' 'page page page page page page';
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+    padding-block: calc(var(--top) + 16px) calc(var(--bottom) + 16px);
+  }
+  .viewer[data-letterbox] .seriesName {
+    display: block;
+    padding-inline: 8px;
+    text-align: center;
+    text-wrap: balance;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .viewer[data-letterbox] .chapterTitle { white-space: normal; text-align: center; font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .viewer[data-letterbox] .actions:not([data-finish]) button span { display: none; }
+  .viewer:not([data-wings]):has([data-finish]) .modes span { display: none; }
+  .viewer:not([data-wings]) .actions[data-finish] button { color: var(--signal); gap: 2px; font-size: 12px; max-width: clamp(92px, 34vw, 180px); }
+  .viewer:not([data-wings]) .actions[data-finish] button span { display: inline; }
+  .viewer:not([data-wings]) .actions[data-finish] button svg { display: none; }
+  .viewer:not([data-wings]):has([data-finish]) .modes { padding-inline-start: 0; }
+
+}
+@media (max-width: 335px) {
+  .modes button > span { display: none; }
+}
+
+.viewer[data-wings] {
+  grid-template-columns: var(--wing) minmax(0,1fr) var(--wing);
+  grid-template-rows: auto auto minmax(0,1fr) auto auto;
+  grid-template-areas: 'back art tools' 'name art modes' 'name art .' 'name art mark' 'source art page';
+  padding-block: var(--top) var(--bottom);
+}
+.viewer[data-wings] .back, .viewer[data-wings] .zoom, .viewer[data-wings] .exit { margin-top: var(--pad); }
+.viewer[data-wings] .back { padding-left: var(--pad); }
+.viewer[data-wings] .exit { grid-area: tools; justify-self: end; padding-right: var(--pad); }
+.viewer[data-wings] .zoom { justify-self: end; margin-right: calc(var(--pad) + var(--control-h)); }
+.viewer[data-wings] .identity, .viewer[data-wings] .modes {
+  align-self: start;
+  margin-top: clamp(20px, 7vh, 84px);
+  padding-inline: var(--pad);
+}
+.viewer[data-wings] .seriesName {
+  display: block;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font: 600 clamp(18px, 1.8vw, 26px)/1.2 var(--font-body);
+  letter-spacing: -.035em;
+}
+.viewer[data-wings] .chapter {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 6px;
+}
+.viewer[data-wings] .chapter > div {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  color: var(--quiet);
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+}
+.viewer[data-wings] .chapterTitle { white-space: normal; overflow-wrap: anywhere; line-height: 1.55; }
+.viewer[data-wings] .modes > div { flex-direction: column; align-items: end; }
+.viewer[data-wings] .modes button { flex-direction: row-reverse; gap: 14px; }
+.viewer[data-wings] .modes button[aria-pressed='true']::after { content: ''; width: 22px; height: 2px; background: currentColor; }
+.viewer[data-wings] .actions { text-align: right; padding-inline: var(--pad); }
+.viewer[data-wings] .credit { align-self: end; padding-inline-start: var(--pad); }
+.viewer[data-wings] .actions button span, .viewer[data-wings] .credit span { display: inline; }
+.viewer[data-wings] .pager { width: calc(100% - var(--pad) * 2); display: grid; grid-template-columns: auto 1fr auto; }
+.viewer[data-wings] .pager input { order: -1; grid-column: 1/-1; margin-inline: 0; }
+.viewer[data-wings] .pager > div { justify-self: center; }
+.viewer[data-wings] .pager, .viewer[data-wings] .credit { margin-bottom: var(--pad); }
+.viewer[data-wings] .direction { display: block; margin-bottom: 4px; color: var(--quiet); font-size: 12px; }
+.viewer[data-narrow] { --pad: 5px; }
+.viewer[data-narrow] .pager > div button { padding: 0; gap: 2px; font-size: 11px; }
+@media (max-height: 520px) {
+  .viewer[data-wings] { --pad: 6px; }
+  .viewer[data-wings] .seriesName { display: none; }
+  .viewer[data-wings] .identity, .viewer[data-wings] .modes { margin-top: 8px; }
+  .viewer[data-wings] .chapter { margin-top: 0; }
+  .viewer[data-wings] .chapterTitle { line-height: 1.32; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+  .viewer[data-narrow] .actions button, .viewer[data-narrow] .credit a { font-size: 12px; gap: 4px; }
+  .viewer[data-narrow] .actions[data-finish] button svg { display: none; }
+  .viewer[data-narrow] .direction { font-size: 11px; }
+  .viewer[data-wings] .chapter > div { border-top: none; padding-top: 0; }
+  .viewer[data-wings] .modes > div { flex-direction: row; justify-content: end; }
+  .viewer[data-wings] .modes button > span, .viewer[data-wings] .modes button[aria-pressed='true']::after { display: none; }
+  .viewer[data-wings] .pager { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+/* Leave room for the site header and all three pager rows in landscape.
+   Tighten the gutters before reducing any touch targets. */
+@media (max-height: 360px) {
+  .viewer[data-wings] { --pad: 3px; }
+  .viewer[data-wings] .modes { margin-top: 0; }
+  .viewer[data-wings] .direction { margin-bottom: 0; }
+}
+.viewer[data-wings] .pageHint { display: none; }
+.viewer:not([data-wings]) .pageHint {
+
+  font-size: 11px;
+  color: var(--quiet);
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .viewer:not([data-wings]) .pageHint { display: none; }
+  .viewer[data-letterbox]:not([data-wings]) .pageHint {
+    display: block;
+    position: absolute;
+    inset: auto 0 calc(var(--bottom) + 62px);
+    text-align: center;
+  }
+}
+.viewer[data-clean] { grid-template-areas: 'art'; grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr); }
+.viewer[data-clean] :is(.back,.identity,.zoom,.credit,.exit,.actions,.modes,.pager) { display: none; }
+/* Keep the pager out of the development tools button's corner. */
+@media (max-width: 780px) {
+  :global(body:has(nextjs-portal)) .viewer:not([data-wings],[data-fullscreen-mode]) .pager { padding-left: 58px; }
+}
+@media (max-height: 520px) {
+  :global(body:has(nextjs-portal)) .viewer[data-wings]:not([data-fullscreen-mode]) .credit { align-self: start; }
+}
+.viewer[data-clean] { padding-block: var(--top) var(--bottom); }
+
+.saved { display: flex; align-items: center; }
+.saved > button span { display: none; }
+.viewer[data-wings] .pager .saved { grid-column: 1/-1; order: -2; }
+@media (max-width: 365px) {
+  .viewer .pager { --control-h: 34px; padding-inline: 0; }
+  .pager input { margin-inline: 2px; }
+}

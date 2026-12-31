@@ -100,6 +100,12 @@ const nextConfig = {
       resourceRegExp: /^\.\/(DataDialog|AvatarPicker)$/,
       contextRegExp: /components[\\/]account$/,
     }));
+    // Terra renders its map on the server. Only the browser loads WebGL,
+    // the animated landmarks and the interactive speaker graph.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^(?:\.\/(TerraEnvironment|TerraModel|TerraMotion|terraIntroRender)|@\/components\/story\/PeopleConnections)$/,
+      contextRegExp: /(?:components|pages)[\\/]story$/,
+    }));
     return config;
   },
   experimental: {
@@ -171,7 +177,6 @@ const nextConfig = {
       { source: '/tools/operator-trends', destination: '/tools/trends', permanent: true },
       { source: '/friends', destination: '/account?panel=following', permanent: true },
       { source: '/community/livestreams', destination: '/world/videos', permanent: true },
-      { source: '/story/read', destination: '/story?view=list', permanent: false },
       // arkpedia.net/?s=<query> is the site search too (pages/search.tsx), for anyone who
       // sets the site up as a search engine by hand. Only on the home page: /stages/browse
       // already reads ?s= as its selected stage. The query string is carried across.

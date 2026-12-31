@@ -168,3 +168,13 @@ __pycache__/
 
 # Generated CCB workspace catalogue
 /public/_ccb/
+
+# Per-chapter reader snapshots and text slices from arkpedia-data.
+/public/story-reader/
+
+# Opt-in local Terra art and availability indexes.
+/public/local-terra-v2/
+
+# Local Story Reader sound design for browser review.
+/public/local-story-audio/
+/public/local-story-audio-v25/

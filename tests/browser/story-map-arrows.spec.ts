@@ -17,7 +17,7 @@ const arrowed = map.elements.filter((element): element is Line => element.type =
 
 test('every arrowed line draws its head, pointing onto the cover it leads to, in the line\'s colour', async ({ page }) => {
   test.skip(arrowed === 0, 'the bundled data/story-map.json predates line heads; this arms itself once a hydrate brings them');
-  await page.goto('/story');
+  await page.goto('/story?view=diagram');
   await expect(page.locator('.story-map-board')).toBeVisible();
   const found = await page.evaluate(() => {
     const board = document.querySelector('.story-map-board')!;

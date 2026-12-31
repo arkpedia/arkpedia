@@ -1,11 +1,16 @@
+import { StoryArtwork } from '@/components/story/StoryArtwork';
 import ImportDialog from '@/components/account/ImportDialog';
 import { EventVideos } from '@/components/events/EventVideos';
 import PageMeta from '@/components/layout/PageMeta';
-import Link from 'next/link';
-import PageHeader from '@/components/ui/PageHeader';
+import StoryNav from '@/components/story/StoryNav';
+import utility from '@/components/story/StoryUtility.module.css';
+import StoryTools from '@/components/story/StoryTools';
+import { useMangaIndex } from '@/components/story/useMangaIndex';
+import TerraMap from '@/components/story/TerraMap';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import StoryDataDialog from '@/components/story/StoryDataDialog';
+import { useReaderBookmarks, type ReaderBookmark } from '@/lib/story/readerBookmarks';
 import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/storyProgress';
 import ChapterDialog from '@/components/story/ChapterDialog';
 import StoryMapView, { type ChapterOpener } from '@/components/story/StoryMapView';
@@ -22,26 +27,48 @@ import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 
-/*
- * Where to read Arknights' story, and in what order: Timo's story reader, which has every
- * chapter of every server's script, and the Arknights Story Map, a community whiteboard of
- * which stories lead into which, drawn here with each story a link to its chapters: a popup of its
- * sections, a stage's Before and After side by side, each opening that part in the reader
- * (components/story/ChapterDialog.tsx), at /story?chapter=<group> so a chapter can be linked.
- */
-
+// The map, original diagram and library share a single linkable chapter picker.
 const READER = 'https://arknights.timo.beer/index.html';
 
 export default function StoryPage({ map, chapters = {}, library: publishedLibrary = [] }: Props) {
   const library = useMemo(() => storyReaderEntries(publishedLibrary), [publishedLibrary]);
   const [chapter, setChapter] = useQueryState('chapter', '');
   const [viewQuery, setView] = useQueryState('view', 'map');
-  const view = viewQuery === 'list' ? 'list' : 'map';
+  const view = viewQuery === 'list' || viewQuery === 'diagram' ? viewQuery : 'map';
+  const returning = useRef(false);
+  const showTerra = () => {
+    returning.current = view === 'diagram';
+    setView('map');
+  };
+  useClientLayoutEffect(() => {
+    if (!returning.current || view !== 'map') return;
+    returning.current = false;
+    const map = document.getElementById('story-content');
+    // A selected story already takes focus in TerraScene.
+    if (map && !map.contains(document.activeElement)) {
+      map.querySelector<HTMLElement>('[role="region"][tabindex="0"]')?.focus({ preventScroll: true });
+    }
+  }, [view]);
+  // Read filters with the page so switching back to the list preserves a filtered search.
+  const query = useQueryState('q');
+  const category = useQueryState('category');
+  const [point, setPoint] = useQueryState('story');
+  const [place, setPlace] = useQueryState('place');
   useEffect(() => {
     if (view === 'list') document.body.removeAttribute('data-opening-view');
   }, [view]);
   const t = useSiteText(STORY_TEXT);
   const progress = useStoryProgress();
+  const bookmarks = useReaderBookmarks();
+  const unfinished = useMemo(() => {
+    const positions = new Map<string, ReaderBookmark>();
+    for (const row of bookmarks) {
+      const [id, part] = row;
+      if (!positions.has(id) && !progress[id]?.includes(part) && chapters[id]?.some(([index]) => index === part)) positions.set(id, row);
+    }
+    return positions;
+  }, [bookmarks, chapters, progress]);
+  const manga = useMangaIndex(map.manga);
   const [transfer, setTransfer] = useState(false);
   const [guide, setGuide] = useQueryState('guide', '');
   // The map's picture for a chapter: its link (title, the reader's address) and its art.
@@ -73,70 +100,51 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
     const timer = window.setTimeout(() => setJustRead(null), 700);
     return () => window.clearTimeout(timer);
   }, [justRead]);
-  const opener = useMemo<ChapterOpener>(() => ({ has: (story) => !!story && !!chapters[story]?.length && (links.has(story) || pictures.has(story)), open: setChapter,
+  const opener = useMemo<ChapterOpener>(() => ({ manga: manga.byId, has: (story) => !!story && !!chapters[story]?.length && (links.has(story) || pictures.has(story)), open: setChapter,
     isRead: (story) => !!story && chapterRead(progress, story, chapters[story] ?? []),
+    bookmarks: unfinished,
     justRead: (story) => !!story && story === justRead,
-    progress: (story) => story && chapters[story]?.length ? chapterProgress(progress, story, chapters[story]).status : undefined }), [chapters, links, pictures, setChapter, progress, justRead]);
+    progress: (story) => story && chapters[story]?.length ? chapterProgress(progress, story, chapters[story]).status : undefined }), [chapters, links, pictures, setChapter, progress, justRead, manga, unfinished]);
   const entry = links.get(chapter);
   const shown = opener.has(chapter) ? { link: entry ? { title: entry.title, url: entry.url, story: entry.id } : pictures.get(chapter)!.link,
     image: pictures.get(chapter)?.image ?? (entry?.image && entry.imageKind === 'art' ? { src: entry.image, ratio: 1 } : null) } : null;
+  const warning = chapter && !shown && <p className="hint" role="status">{withSlots(t('page.unavailable', { link: slot('link') }), { link: <a href={entry?.url ?? READER} target="_blank" rel="noopener noreferrer">{t('page.openReader')}</a> })}</p>;
+  const tools = { reader: READER, onDiagram: () => setView('diagram'), onTransfer: () => setTransfer(true), onGuide: () => setGuide('1') };
   return (
-    <OfficialStoryTitlesProvider>
+    <StoryArtwork><OfficialStoryTitlesProvider>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/story" />
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} actions={
-          <button type="button" className="ghost btn-sm" onClick={() => setTransfer(true)}>{t('page.transfer')}</button>
-        }
-        />
-      <main>
-        <section className="op-section story-links" aria-labelledby="story-read">
-          <h2 id="story-read">{t('page.read')}</h2>
-          <div className="story-link-grid">
-            {/* The switch names the view it opens. Both labels sit in one grid cell, the
-                other one hidden, so the button keeps the wider label's width in either view. */}
-            <button type="button" className="filter-chip story-view-toggle" aria-controls="story-content" onClick={() => setView(view === 'list' ? 'map' : 'list')}>
-              <span className="story-view-toggle-label" aria-hidden={view === 'list'}>
-                {t('page.fullList')} <span className="filter-chip-count">{library.length + (map.manga?.length ?? 0)}</span>
-              </span>
-              <span className="story-view-toggle-label" aria-hidden={view !== 'list'}>{t('page.storyMap')}</span>
-            </button>
-            <Link prefetch={false} className="ghost" href="/manga">
-              {t('page.manga')}
-            </Link>
-            <a className="ghost" href={READER} target="_blank" rel="noopener noreferrer">
-              {t('page.reader')} <span aria-hidden="true">↗</span>
-            </a>
-            <button type="button" className="ghost" onClick={() => setGuide('1')}>{t('page.guide')} <span aria-hidden="true">▶</span></button>
-          </div>
-        </section>
-        <section className="op-section" id="story-content" aria-labelledby="story-map">
-          <div className="story-section-heading"><h2 id="story-map">{t(view === 'list' ? 'page.listHeading' : 'page.mapHeading')}</h2>
-          {view === 'map' && <InfoPopover label={t('page.about')}><p>
+      {view === 'map' ? <TerraMap map={map} library={links} chapters={opener} chapter={chapter} place={place} setPlace={setPlace} point={point} setPoint={setPoint}
+        warning={warning} onList={() => setView('list')} {...tools} /> :
+      <main className="story-archive" data-view={view}>
+        <StoryNav active={view} onList={() => setView('list')} onMap={showTerra}>
+          {view === 'diagram' && <InfoPopover label={t('page.about')}><p>
             {withSlots(t('page.aboutSource', { source: slot('source') }), { source: <a href={map.source} target="_blank" rel="noopener noreferrer">{map.title}</a> })}
-          </p><p>{t('page.aboutControls')}</p></InfoPopover>}</div>
-          {chapter && !shown && <p className="hint" role="status">{withSlots(t('page.unavailable', { link: slot('link') }), { link: <a href={entry?.url ?? READER} target="_blank" rel="noopener noreferrer">{t('page.openReader')}</a> })}</p>}
-          <StoryMapView map={map} chapters={opener} library={library} view={view} />
-        </section>
-      </main>
-      {guide === '1' && <ImportDialog title={t('page.guide')} className="story-guide-dialog" onClose={() => setGuide('')}>
+          </p><p>{t('page.aboutControls')}</p></InfoPopover>}
+          <StoryTools {...tools} onDiagram={view === 'diagram' ? undefined : tools.onDiagram} onMap={view === 'diagram' ? showTerra : undefined} />
+        </StoryNav>
+        <h1 className="story-access-title">{t(view === 'list' ? 'page.listHeading' : 'terra.diagramTitle')}</h1>
+        {warning}
+        <StoryMapView map={map} onMap={showTerra} chapters={opener} library={library} query={query} category={category} view={view === 'diagram' ? 'map' : 'list'} />
+      </main>}
+
+      {guide === '1' && <ImportDialog title={t('page.guide')} className={`story-guide-dialog ${utility.dialog} ${utility.guide}`} onClose={() => setGuide('')}>
         <EventVideos className="story-guide-videos" run="launch" videos={[{ videoId: 'ew2htOBEyO0', title: t('page.guideVideo'), kind: 'video', published: '' }]} />
       </ImportDialog>}
-      {shown && guide !== '1' && <ChapterDialog link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} onMark={onMark} />}
+      {shown && guide !== '1' && <ChapterDialog key={chapter} link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} onMark={onMark} />}
       {transfer && <StoryDataDialog onClose={() => setTransfer(false)} />}
-    </OfficialStoryTitlesProvider>
+    </OfficialStoryTitlesProvider></StoryArtwork>
   );
 }
 
+StoryPage.siteHeaderOnly = true;
 StoryPage.restorePageProps = restoreStoryProps;
 
-// Only older releases need the story tables shipped alongside the Worker.
 export const getStaticProps = withPageTransport(withContentPage<Props>('/story', async () => {
-  const { shippedStoryChapters, shippedStoryMap, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
-  const [map, { chapters, completeLibrary }, library] = await Promise.all([
-    shippedStoryMap(), shippedStoryChapters(), shippedStoryLibrary(),
-  ]);
-  const { storyLibraryArt } = await import('@/lib/story/storyLibraryArt');
-  return { props: { map, chapters, chaptersComplete: completeLibrary === true, library: storyLibraryArt(library, map) } };
+  const { storyCatalogue } = await import('@/lib/story/storyCatalogue');
+  return { props: await storyCatalogue() };
 }, { bundledWhenUnpublished: true, finalize: async props => {
+  const { packagedStory, storyCatalogue } = await import('@/lib/story/storyCatalogue');
+  if (packagedStory && '__contentRelease' in props) props = { ...props, ...await storyCatalogue() };
   const { storyLibraryArt } = await import('@/lib/story/storyLibraryArt');
   const { shippedStoryChapters, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
   const [library, fallback] = await Promise.all([

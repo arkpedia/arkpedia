@@ -33,6 +33,14 @@ import { placeInCell, placePoint, setChartKind, toggleBingoMark } from '../../li
 import { syncDecision } from '../../lib/cloud-account/sync-policy';
 import { archiveUploadChunks, mergePullArchives, parsePullArchives, type PullArchive } from '../../lib/account/pullArchive';
 import { collectPullArchives, restorePullArchives } from '../../lib/account/pullArchiveStore';
+import { STORY_FAVORITES_KEY } from '../../lib/story/storyFavorites';
+import { STORY_REPLIES_KEY } from '../../lib/story/storyReplies';
+import { READER_SETTINGS_KEY, legacyReaderKeys } from '../../lib/story/readerSettings';
+import { TERRA_BOOKMARKS_KEY } from '../../lib/story/terraBookmarks';
+import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
+import { SETTINGS_KEY } from '../../lib/settings/siteSettings';
+import { exportDataFiles, EXPORT_NAMES } from '../../lib/account/exportFiles';
+import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
 
 const account = { version: 1, server: 'en', importedAt: '2026-10-24T12:00:00Z', doctor: 'Doctor', operators: ['Amiya'], skins: [], cleared: [] };
 const archive = (uid = '123', rows = [{ at: 1000, pool: 'pool1', char: 'char_002_amiya', star: 5 }]): PullArchive =>
@@ -40,6 +48,55 @@ const archive = (uid = '123', rows = [{ at: 1000, pool: 'pool1', char: 'char_002
 function storage(entries: Record<string, string> = {}) {
   return { entries, getItem: (k: string) => entries[k] ?? null, setItem: (k: string, v: string) => { entries[k] = v; }, removeItem: (k: string) => { delete entries[k]; } } as Storage & { entries: Record<string, string> };
 }
+
+const readerAudio = { music: true, effects: false, muted: false, volume: { music: .55, effects: .25 } };
+const readerData = {
+  [STORY_FAVORITES_KEY]: [{ id: 'main_0', part: 0, line: 68 }, { id: 'manga-rhine-lab', part: 1, line: 45 }],
+  [STORY_REPLIES_KEY]: [{ id: 'main_0', part: 0, revision: 'a'.repeat(40), answers: { 68: 1 } }],
+  [READER_SETTINGS_KEY]: { fontSize: 22, mode: 'script', mangaMode: 'strip' },
+  [TERRA_BOOKMARKS_KEY]: { stories: ['main_0'], places: ['lungmen'] },
+  [SETTINGS_KEY]: { version: 3, values: { storyAudio: readerAudio } },
+  [READER_BOOKMARKS_KEY]: [['main_0', 0, 74]],
+  [STORY_PROGRESS_KEY]: { main_0: [1] },
+};
+
+test('reader saves are personal, validated, removed on replacement and scoped to the Story backup', () => {
+  const local = storage(Object.fromEntries(Object.entries(readerData).map(([key, value]) => [key, JSON.stringify(value)])));
+  local.setItem('arkpedia.terra.layers.v1', 'do not upload');
+  local.setItem('arkpedia:privacy:v1', 'device only');
+  assert.deepEqual(collectCloudData(local, false), readerData);
+  assert.deepEqual(collectCloudData(local, true, false), {});
+  assert.throws(() => validateCloudData(readerData, true, false), /permission/);
+  for (const key of [STORY_FAVORITES_KEY, STORY_REPLIES_KEY, READER_SETTINGS_KEY, TERRA_BOOKMARKS_KEY]) {
+    assert.throws(() => validateCloudData({ [key]: { raw: 'dialogue' } }, false), /invalid/);
+  }
+  const files = exportDataFiles(local);
+  assert.equal(files[EXPORT_NAMES[0]].includes('main_0'), false);
+  const { favorites, replies, readerSettings, terraBookmarks } = JSON.parse(files[EXPORT_NAMES[2]]);
+  assert.deepEqual([favorites, replies, readerSettings, terraBookmarks], [
+    readerData[STORY_FAVORITES_KEY], readerData[STORY_REPLIES_KEY], readerData[READER_SETTINGS_KEY], readerData[TERRA_BOOKMARKS_KEY],
+  ]);
+  const fresh = storage();
+  restoreCloudData(readerData, false, fresh);
+  assert.deepEqual(collectCloudData(fresh, false), readerData);
+  restoreCloudData({}, true, fresh, false);
+  assert.deepEqual(collectCloudData(fresh, false), readerData, 'personal sync off leaves the local copy alone');
+  restoreCloudData({}, false, fresh);
+  assert.deepEqual(collectCloudData(fresh, false), {});
+});
+
+test('old reader preferences affect first sign-in decisions before opening the reader', () => {
+  const local = storage(Object.fromEntries(legacyReaderKeys.map((key, i) => [key, ['22', 'script', 'strip'][i]])));
+  const data = collectCloudData(local, false);
+  assert.deepEqual(data, { [READER_SETTINGS_KEY]: readerData[READER_SETTINGS_KEY] });
+  const remote = { user: { id: 'reader' }, revision: 3, data: { theme: 'dark' } };
+  assert.equal(syncDecision(remote, data, null), 'choice');
+  assert.equal(syncDecision(remote, { [SETTINGS_KEY]: readerData[SETTINGS_KEY] }, null), 'choice');
+  assert.equal(syncDecision({ ...remote, paused:true }, data, null), 'paused');
+  assert.equal(syncDecision(remote, {}, null), 'restore');
+  restoreCloudData({}, false, local);
+  assert.deepEqual(collectCloudData(local, false), {}, 'legacy preferences cannot resurrect');
+});
 
 test('visualizer preference survives personal cloud save and restore on a new browser', () => {
   const key = 'arkpedia:settings';
@@ -542,9 +599,24 @@ test('authenticated API enforces isolation, origin, consent, revisions and casca
   assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, data: endfield })).status, 428,
     'a pre-materials client cannot delete saved ranges');
   assert.deepEqual((await call('GET')).result.data, boards);
-  assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, endfieldMaterials: true, data: { [ENDFIELD_TIER_KEY]: boards[ENDFIELD_TIER_KEY] } })).status, 200);
-  assert.deepEqual((await call('PATCH', { revision: 8, personalSync: false })).result.data, {});
-  assert.equal((await call('PUT', { revision: 9, endfieldBoards: true, data: boards })).status, 400);
+  const bookmarks = { [READER_BOOKMARKS_KEY]: [['main_0', 2, 17], ['manga-rhine-lab', 1, 45]] };
+  assert.equal((await call('PUT', { revision: 7, endfieldBoards: true, boardLibrary: true, endfieldLoadouts: true, endfieldMaterials: true, data: { [ENDFIELD_TIER_KEY]: boards[ENDFIELD_TIER_KEY], ...bookmarks } })).status, 200);
+  assert.equal((await call('PUT', { revision: 8, endfieldBoards: true, data: {} })).status, 428, 'older tabs cannot erase reader bookmarks');
+  assert.equal((await call('PUT', { revision: 8, endfieldBoards: true, readerBookmarks: true, data: { [READER_BOOKMARKS_KEY]: [['main_0', 1, 'script text']] } })).status, 400);
+  assert.deepEqual((await call('GET')).result.data, { [ENDFIELD_TIER_KEY]: boards[ENDFIELD_TIER_KEY], ...bookmarks });
+  const reader = { readerBookmarks: true, storyReader: true, endfieldBoards: true };
+  assert.equal((await call('PUT', { revision: 8, ...reader, data: readerData })).status, 200);
+  assert.equal((await call('PUT', { revision: 9, readerBookmarks: true, data: bookmarks })).status, 428);
+  assert.deepEqual((await call('GET')).result.data, readerData, 'older tabs cannot erase new reader data');
+  const audio = { [SETTINGS_KEY]: readerData[SETTINGS_KEY] };
+  assert.equal((await call('PUT', { revision: 9, ...reader, data: audio })).status, 200);
+  assert.equal((await call('PUT', { revision: 10, readerBookmarks: true, data: {} })).status, 428);
+  assert.deepEqual((await call('GET')).result.data, audio, 'old settings writers cannot erase reader audio');
+  assert.equal((await call('PUT', { revision: 10, ...reader, data: readerData })).status, 200);
+  assert.deepEqual((await call('PATCH', { revision: 11, personalSync: false })).result.data, {});
+  assert.equal((await call('PUT', { revision: 12, ...reader, data: readerData })).status, 400);
+  assert.equal((await call('PUT', { revision: 12, readerBookmarks: true, data: bookmarks })).status, 400);
+  assert.equal((await call('PUT', { revision: 12, endfieldBoards: true, data: boards })).status, 400);
   sqlite.prepare('DELETE FROM "user" WHERE id = ?').run(user.id);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM cloud_save').get()?.n, 0);
   assert.equal((await call('GET')).status, 401);

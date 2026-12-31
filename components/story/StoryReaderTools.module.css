@@ -1,0 +1,91 @@
+.shell {
+  --black: rgb(10 16 21);
+  --paper: rgb(245 243 232);
+  --steel: rgb(182 196 205);
+  --surface: var(--black);
+  --ink: var(--paper);
+  --quiet: var(--steel);
+  --signal: var(--scrim-teal);
+  --rule: color-mix(in srgb, currentColor 19%, transparent);
+  --edge: clamp(12px, 2.8vw, 52px);
+  --top: var(--story-safe-top);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  color: var(--ink);
+  background: var(--surface);
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  min-height: var(--story-height);
+  font: 500 13px/1.45 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+:global([data-theme='light']) .shell {
+  --surface: var(--paper);
+  --ink: var(--black);
+  --quiet: color-mix(in srgb, var(--steel) 36%, var(--black));
+  --signal: var(--teal);
+}
+.shell .dark {
+  --ink: var(--paper);
+  --surface: var(--black);
+  --signal: var(--scrim-teal);
+  --quiet: var(--steel);
+  color: var(--ink);
+}
+.shell .action {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: var(--control-h);
+  min-height: var(--control-h);
+  padding-inline: 6px;
+  cursor: pointer;
+  font: 600 13px/1.25 var(--font-body);
+  color: var(--quiet);
+  text-decoration: none;
+}
+.action svg { flex: none; }
+.shell .action:disabled { opacity: .36; cursor: default; }
+.shell .action[aria-pressed='true'], .shell .action:hover:enabled, .shell a:hover { color: var(--signal); }
+.shell :is(a,button,input):focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.modes { display: flex; align-items: center; gap: 4px; }
+.modes .action[aria-pressed='true'] svg { fill: color-mix(in srgb, currentColor 20%, transparent); }
+.shell .picker { min-width: 0; flex: 1; }
+.shell .picker button[role='combobox'] {
+  background: transparent;
+  color: inherit;
+  border: none;
+  padding: 0 4px;
+  font-weight: 600;
+}
+.shell .picker button[role='combobox']:hover,
+.shell .picker button[role='combobox'] > svg { color: var(--signal); }
+.shell .rail {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: var(--control-h);
+  background: transparent;
+  margin: 0 6px;
+  cursor: pointer;
+  appearance: none;
+  accent-color: var(--signal);
+  --track: linear-gradient(to right, var(--signal) var(--read), var(--rule) var(--read));
+}
+.shell .rail:dir(rtl) { --track: linear-gradient(to left, var(--signal) var(--read), var(--rule) var(--read)); }
+.rail::-webkit-slider-runnable-track { height: 2px; background: var(--track); }
+.rail::-moz-range-track { height: 2px; background: var(--track); }
+.rail::-webkit-slider-thumb { appearance: none; width: 6px; height: 16px; background: var(--signal); margin-top: -7px; }
+.rail::-moz-range-thumb { width: 6px; height: 16px; background: var(--signal); border: 0; }
+.notice { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; padding: var(--edge); }
+.notice a { color: var(--signal); }
+@media (max-width: 760px), (max-height: 480px) {
+  .shell a.action span { display: none; }
+  .shell .action { padding-inline: 4px; }
+}
+
+.action[aria-pressed='true'] [data-reader-icon='bookmark'] { fill: currentColor; }
