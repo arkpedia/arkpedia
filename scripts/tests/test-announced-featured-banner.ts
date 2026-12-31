@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { announcedFeaturedBanner } from '../../lib/gacha/announcedBanner';
+import { withPublishedAnnouncements } from '../../lib/gacha/announcementServer';
+import { bundledSimulatorCatalogue } from '../../lib/gacha/catalogueServer';
+import { plannerLineups } from '../../lib/pulls/certificatePoolsServer';
 import { getFeaturedOperatorRates } from '../../lib/gacha/eventBannerRates';
 import { createInitialState } from '../../lib/gacha/gachaTypes';
 import { doSinglePull, featuredFourShare, simulatorPullable } from '../../lib/gacha/gachaEngine';
@@ -58,4 +61,30 @@ test('draws respect the 20% within-rarity boundary and first six-star after 150 
   assert.equal(pull(0).name, 'Off');
   assert.equal(pull(149).name, 'Off');
   assert.equal(pull(150).name, 'Six');
+});
+
+test('legacy exports keep their own forecast and use only a complete matching CN notice', async () => {
+  const old = { ...source, announcedOperators: undefined, announcedRates: undefined,
+    global_date: '2027/06/21–2027/07/05', global_date_estimated: true };
+  const lookup = async () => announcedFeaturedBanner({ ...source, announcedBannerName: 'New banner', announcedEventName: 'New event' });
+  const [notice] = await withPublishedAnnouncements([old], lookup);
+  assert.equal(notice.global_date, old.global_date);
+  assert.deepEqual(notice.announcedOperators?.map(op => op.name), ['Six', 'Five', 'Other', 'Four']);
+  assert.deepEqual(old.six_stars, []);
+  const [pending] = getPullSchedule([old]);
+  const catalogue = { ...bundledSimulatorCatalogue(), banners: [notice] };
+  const forecast = plannerLineups(catalogue, [pending], {});
+  assert.deepEqual(forecast.scheduledBanners[0].sixStars, ['Six']);
+  assert.equal(forecast.scheduledBanners[0].announcedEventName, 'New event');
+  assert.equal(forecast.scheduledBanners[0].poolId, null);
+  assert.deepEqual(forecast.bannerOdds[old.name].operators.map(op => op.share), [.5, .25, .25]);
+  const settled = { ...pending, poolId: 'published', sixStars: ['Other'] };
+  assert.deepEqual(plannerLineups(catalogue, [settled], {}).scheduledBanners, [settled]);
+
+  const unchanged = [notice, { ...old, globalLineupPending: true }, { ...old, lineupSource: 'client' as const }];
+  assert.equal(await withPublishedAnnouncements(unchanged, async () => assert.fail('already resolved or masked')), unchanged);
+  for (const other of [{ ...old, cn_date: null }, { ...old, announcedLineup: { ...old.announcedLineup!, four: [] } }]) {
+    assert.equal((await withPublishedAnnouncements([other], lookup))[0], other);
+  }
+  assert.equal((await withPublishedAnnouncements([old], async () => undefined))[0], old);
 });

@@ -56,8 +56,8 @@ export function resolveLimitedRules(verified: LimitedRules, nameOf: ReadonlyMap<
 
 const CROSSOVER_SOURCES = Object.fromEntries(Object.entries(ODDS_RULES.crossover).map(([id, pool]) => [id, pool.source]));
 const ORIENTEERING_SOURCES = Object.fromEntries(Object.entries(ODDS_RULES.orienteering).map(([id, pool]) => [id, pool.source]));
-export function getBannerOdds(schedule: UpcomingBanner[]): Record<string, BannerOdds> {
-  const { banners, pools, kernelLookup: kernel, releaseLookup: release, howToObtainLookup } = bundledSimulatorCatalogue();
+export function getBannerOdds(schedule: UpcomingBanner[], catalogue = bundledSimulatorCatalogue()): Record<string, BannerOdds> {
+  const { banners, pools, kernelLookup: kernel, releaseLookup: release, howToObtainLookup } = catalogue;
   const obtain = projectedObtainFlags(banners, release, howToObtainLookup);
   const nameOf = new Map(getAllOperators().filter(op => op.internalName).map(op => [op.internalName!, op.name]));
   const result: Record<string, BannerOdds> = {};

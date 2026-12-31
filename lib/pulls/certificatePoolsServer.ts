@@ -1,3 +1,5 @@
+import { withPublishedAnnouncements } from '@/lib/gacha/announcementServer';
+import { getBannerOdds } from './bannerOdds';
 import { globalRecruitmentMembers } from '@/lib/gacha/recruitmentPool';
 import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
 import { smartRecruitPool } from './recruitmentCertificates';
@@ -85,8 +87,18 @@ export function plannerPools(catalogue: Catalogue, schedule: UpcomingBanner[], o
 export function plannerLineups(catalogue: Catalogue, schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
   const pending = new Set(catalogue.banners.filter(b => b.globalLineupPending).flatMap(b => [b.name, ...(b.aliases ?? [])]));
   const bannerOdds = { ...odds };
+  const announced = new Map(catalogue.banners.filter(b => b.lineupSource === 'announcement' && b.announcedRates).map(b => [b.name, b]));
   const scheduledBanners = schedule.map((banner): UpcomingBanner => {
-    if (!banner.globalLineupPending && !pending.has(banner.name)) return banner;
+    if (!banner.globalLineupPending && !pending.has(banner.name)) {
+      // Only a previously compiled, still-empty forecast needs the simulator's lineup.
+      const notice = announced.get(banner.name);
+      if (!notice || banner.poolId || !banner.datesEstimated || banner.sixStars.length
+          || banner.event !== notice.linked_event || bannerOdds[banner.name]) return banner;
+      Object.assign(bannerOdds, getBannerOdds([banner], catalogue));
+      return { ...banner, sixStars: notice.six_stars,
+        ...(notice.announcedBannerName && { announcedBannerName: notice.announcedBannerName }),
+        ...(notice.announcedEventName && { announcedEventName: notice.announcedEventName }) };
+    }
     delete bannerOdds[banner.name];
     return { ...banner, globalLineupPending: true, poolId: null, image: null, sixStars: [], alsoRatedUp: [],
       ruleType: null, freeDaily: 0, freeTicket: 0, freePulls: 0 };
@@ -103,7 +115,7 @@ export function plannerLineups(catalogue: Catalogue, schedule: UpcomingBanner[],
 
 export async function certificatePools(schedule: UpcomingBanner[], odds: Record<string, BannerOdds>, table?: RegionalSchedules) {
   const catalogue = await readPublishedContentPageProps<Catalogue>('/gacha') ?? bundledSimulatorCatalogue();
-  return plannerLineups(catalogue, schedule, odds, table);
+  return plannerLineups({ ...catalogue, banners: await withPublishedAnnouncements(catalogue.banners) }, schedule, odds, table);
 }
 
 export async function recruitmentCertificatePool() {

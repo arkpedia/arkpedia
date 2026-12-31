@@ -76,6 +76,7 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import Rarity from '@/components/ui/Rarity';
 import InfoPopover from '@/components/ui/InfoPopover';
+import { publishedAnnouncement } from '@/lib/gacha/announcementServer';
 import { announcedFeaturedBanner } from '@/lib/gacha/announcedBanner';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
 import AnnouncedOperatorPreview from '@/components/operators/AnnouncedOperatorPreview';
@@ -1453,7 +1454,27 @@ function withLegacyLaunchTiming(props: Props): Props {
 
 EventDetailPage.restorePageProps = restoreEventPage;
 
-export const getStaticProps = withPageTransport(withContentPage<Props>("/events/[slug]", async ({ params }) => {
+function eventAnnouncement(name: string, banner: HeadhuntingBanner | null | undefined, welfareOperators: EventWelfareOperator[], cnDate: string | null) {
+  const announcedOperators = banner?.announcedOperators?.filter(op => !op.existing && !getAllOperators().some(record => record.name === op.name));
+  for (const op of banner?.announcedOperators ?? []) {
+    if (op.acquisition === 'event' && !welfareOperators.some(row => row.name === op.name)) {
+      welfareOperators.push({ name: op.name, rarity: op.rarity, task: null, source: name });
+    }
+  }
+
+  return {
+    welfareOperators,
+    ...(banner?.announcedBannerName && { announcedBannerName: banner.announcedBannerName }),
+    ...(banner?.announcedEventName && { announcedEventName: banner.announcedEventName }),
+    ...(announcedOperators?.length && { announcedOperators }),
+    ...(banner?.announcedRates && banner.cn_window?.timingSource && {
+      announcementSource: banner.cn_window.timingSource,
+      announcedCnDate: cnDate,
+    }),
+  };
+}
+
+const eventContent = withContentPage<Props>("/events/[slug]", async ({ params }) => {
   const slug = params?.slug as string;
   const records = loadAllEventYears() as (ScheduleEvent & { activityId?: string })[];
   const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
@@ -1464,16 +1485,11 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
   const name = event.name;
   const linked = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
   const banner = linked && announcedFeaturedBanner(linked);
-  const announcedOperators = banner?.announcedOperators?.filter(op => !op.existing && !getAllOperators().some(record => record.name === op.name));
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
   const freeRewards = allFreeRewards(await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue());
   const welfareOperators = canonicalEventWelfare(eventWelfareOperators(withWelfareEventLinks(freeRewards, listings), `/events/${encodeURIComponent(event.name)}`), freeRewards, await communityOperators());
 
-  for (const op of banner?.announcedOperators ?? []) {
-    if (op.acquisition === 'event' && !welfareOperators.some(row => row.name === op.name)) {
-      welfareOperators.push({ name: op.name, rarity: op.rarity, task: null, source: event.name });
-    }
-  }
+  const announcement = eventAnnouncement(name, banner, welfareOperators, records.find(record => record.name === name)?.cn.dateRange ?? null);
 
   const allSkins = getAllSkins();
   const skins = eventSkins(event.name, allSkins, listings.map((e) => e.name), { confirmed, rotations });
@@ -1625,19 +1641,12 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(event.releaseTiming ? { releaseTiming: event.releaseTiming } : {}),
       ...(event.startAt && event.timingSource ? { sourcedStartAt: event.startAt } : {}),
       bannerName: banner?.name || null,
-      ...(banner?.announcedBannerName && { announcedBannerName: banner.announcedBannerName }),
-      ...(banner?.announcedEventName && { announcedEventName: banner.announcedEventName }),
-      ...(announcedOperators?.length && { announcedOperators }),
-      ...(banner?.announcedRates && banner.cn_window?.timingSource && {
-        announcementSource: banner.cn_window.timingSource,
-        announcedCnDate: records.find(record => record.name === name)?.cn.dateRange ?? null,
-      }),
+      ...announcement,
       ...(banner && { bannerType: banner.pull_type }),
       bannerImage: banner?.banner_image || null,
       lineupPending: banner && isLineupPending(banner) ? lineupPendingNote(banner) : null,
       albums: await eventAlbums(name),
       featuredOperators,
-      welfareOperators,
       rewardOperators,
       skins: await withSkinArtwork(skins),
       rewardStores,
@@ -1697,6 +1706,14 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
   // One exported before the News tab's official art has none: no board items, no pictures.
   // Each page keeps only its own lobby recordings, shops and regional windows.
   finalize: async (props) => {
+    if (props.isPredicted && props.bannerType === 'featured' && props.bannerName && props.lineupPending
+        && !props.featuredOperators.length && !props.announcedOperators && !props.announcementSource) {
+      const banner = await publishedAnnouncement(props.bannerName, props.name);
+      if (banner) {
+        const announcement = eventAnnouncement(props.name, banner, [...(props.welfareOperators ?? [])], banner.cn_date);
+        props = { ...props, ...announcement, featuredOperators: getFeaturedOperatorRates(banner), lineupPending: null };
+      }
+    }
     // A previously compiled release may include the Joint Operation lineup.
     // Keep its shared news. Rebuild any lounge from the actual event rewards.
     if (isJointOperation(props.bannerName)) {
@@ -1812,4 +1829,14 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(returningChibis ? { returningChibis } : {}),
     })), sales);
   },
-}), packEventPage);
+});
+
+// An older compiler published the original event only. Resolve its reviewed
+// alias to that same published page, never a deployment snapshot or a rerun.
+export const getStaticProps = withPageTransport<Props, ReturnType<typeof packEventPage>>(async context => {
+  const result = await eventContent(context);
+  const slug = context.params?.slug;
+  if (!('notFound' in result) || typeof slug !== 'string') return result;
+  const event = (loadAllEventYears() as ScheduleEvent[]).find(row => row.aliases?.includes(slug));
+  return event ? eventContent({ ...context, params: { slug: event.name } }) : result;
+}, packEventPage);

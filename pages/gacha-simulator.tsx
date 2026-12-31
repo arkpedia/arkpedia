@@ -1,3 +1,4 @@
+import { withPublishedAnnouncements } from '@/lib/gacha/announcementServer';
 import PageMeta from '@/components/layout/PageMeta';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
@@ -1336,10 +1337,13 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/gacha",
   // hook re-estimated CN-only dates on each request from this deployment's bundled
   // banners and events, which lag the release (411 banners against its 412).
 }, {
-  finalize: async props => withLightRegionalTable({
-    ...props,
-    howToObtainLookup: simulatorObtainFlags(projectedObtainFlags(props.banners, props.releaseLookup, props.howToObtainLookup)),
-    // Releases exported before lineup artwork still carry the featured operators.
-    fallbackArtwork: props.fallbackArtwork ?? buildBannerArtwork(props.banners, getAllOperators(), readBannerShopRows()),
-  }),
+  finalize: async released => {
+    const props = { ...released, banners: await withPublishedAnnouncements(released.banners) };
+    return withLightRegionalTable({
+      ...props,
+      howToObtainLookup: simulatorObtainFlags(projectedObtainFlags(props.banners, props.releaseLookup, props.howToObtainLookup)),
+      // Releases exported before lineup artwork still carry the featured operators.
+      fallbackArtwork: props.fallbackArtwork ?? buildBannerArtwork(props.banners, getAllOperators(), readBannerShopRows()),
+    });
+  },
 }), packSimulatorPage);
