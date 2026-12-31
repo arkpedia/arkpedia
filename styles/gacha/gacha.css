@@ -872,6 +872,14 @@
 @media (max-width: 800px) {
   .gacha-session .gacha-pity-stat:nth-child(-n+2) { flex-direction: row; align-items: center; justify-content: space-between; }
   .gacha-session .gacha-pity-stat:nth-child(-n+2) .gacha-pity-label { line-height: 1.1; }
+  /* Reserve the counter before wrapping its label. Splitting a two-digit count
+     onto two lines moved Reset and the pull actions whenever the count cleared. */
+  .gacha-session .gacha-pity-stat:nth-child(-n+2) .gacha-pity-value {
+    flex: none;
+    min-inline-size: 3ch;
+    text-align: end;
+    white-space: nowrap;
+  }
   .gacha-session .gacha-rarity-label { white-space: normal; }
   .gacha-result-caption { font-size: 11px; }
 }

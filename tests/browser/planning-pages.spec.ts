@@ -454,11 +454,18 @@ test.describe("/gacha-simulator", () => {
         for (let i = 0; i < 5; i += 1) { await ten.click(); await page.waitForTimeout(400); }
         const toggle = page.getByRole('button', { name: /Pull history/ });
         await toggle.click();
-        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+        // A featured pull adds another row below history. Scroll as far down as
+        // the toggle stays reachable, so Playwright cannot move it before pressing.
+        await toggle.evaluate(button => window.scrollTo({
+          top: window.scrollY + button.getBoundingClientRect().top - 100, behavior: 'instant',
+        }));
         await page.waitForTimeout(400);
+        await expect(toggle).toBeInViewport({ ratio: 1 });
+        const beforeClose = await page.evaluate(() => window.scrollY);
         await toggle.click();
         await page.waitForTimeout(700);
         const ys = [await page.evaluate(() => Math.round(window.scrollY))];
+        expect(Math.abs(ys[0] - beforeClose), 'closing history holds the press position').toBeLessThan(4);
         expect(ys[0], 'the history closed from low on the page').toBeGreaterThan(600);
         for (let i = 0; i < 25 && ys[ys.length - 1] > 0; i += 1) {
           await page.mouse.move(200, 400);
