@@ -106,9 +106,12 @@ function isComingSoon(days: number | null): boolean {
   return days !== null && days > 0 && days <= COMING_SOON_WINDOW_DAYS;
 }
 
-/** When Global gets the operator: its own date, else the calendar's forecast (releaseForecast). */
+/** Sort a CN projection by its calendar opening, not the end of its estimated day. */
 function expectedRelease(op: RosterOperator): number | undefined {
-  const at = operatorRelease(op)?.at ?? (op.releaseForecast ? Date.parse(op.releaseForecast) : NaN);
+  const release = operatorRelease(op);
+  const forecast = op.releaseForecast ? Date.parse(op.releaseForecast) : NaN;
+  if (release?.estimated && op.releaseTiming === 'cn-estimate' && Number.isFinite(forecast)) return forecast;
+  const at = release?.at ?? forecast;
   return Number.isFinite(at) ? at : undefined;
 }
 

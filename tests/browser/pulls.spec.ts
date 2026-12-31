@@ -114,6 +114,11 @@ test.describe('the Past events frame holds its Include setting', () => {
   test('a press on the setting ticks it, and anywhere else in the frame opens the popup', async ({ page }) => {
     const box = page.getByRole('checkbox', { name: 'Include past rewards in forecast' });
     const dialog = page.getByRole('dialog', { name: 'Past events' });
+    // On phones the forecast comes first. Raw mouse coordinates, unlike a
+    // locator click, cannot bring a control below the fold into view.
+    const frame = page.locator('#tab-past');
+    await frame.scrollIntoViewIfNeeded();
+    await expect(frame).toBeInViewport({ ratio: 1 });
     const p = await parts(page);
     const cy = (p.button!.top + p.button!.bottom) / 2;
     const check = async (open: boolean, ticked: boolean) => {

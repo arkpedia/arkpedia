@@ -79,6 +79,7 @@ import { availableBannerFreePulls, goalsAtBannerEnd, MAX_GOALS, PULL_PLAN_KEY, p
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import LockToggle from '@/components/ui/LockToggle';
 import { useLock } from '@/lib/ui/useLock';
+import { useHeldPlace } from '@/lib/ui/useHeldPlace';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from '@/components/pulls/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
@@ -247,6 +248,7 @@ export default function PullsPage({ pollBannerNames, paidPacks = [], scheduledEv
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [readoutsArmed, setReadoutsArmed] = useState(false);
+  const holdSetting = useHeldPlace();
   const arm = () => { if (!readoutsArmed) setReadoutsArmed(true); };
   const [packChoices, setPackChoices] = useState<PackChoices>({});
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
@@ -842,7 +844,12 @@ export default function PullsPage({ pollBannerNames, paidPacks = [], scheduledEv
         )}
       </section>
       </div>
-      <section className={`op-section section-rule ${workspace.overview}`} aria-labelledby="pull-resources-heading">
+      {/* On narrow screens the purchase summary expands above the settings. Keep
+          the edited checkbox under the reader's finger when the forecast changes. */}
+      <section className={`op-section section-rule ${workspace.overview}`} aria-labelledby="pull-resources-heading"
+        onChangeCapture={event => {
+          if (event.target instanceof HTMLInputElement && event.target.type === 'checkbox') holdSetting(event.target);
+        }}>
         <div className={workspace.walletHeading}>
           <h2 id="pull-resources-heading" tabIndex={-1} className={workspace.resourceHeading}>{text('wallet.title')}</h2>
           <div className={workspace.walletLock}><LockToggle what={text('wallet.lockWhat')} locked={walletLocked} onChange={setWalletLocked} /></div>

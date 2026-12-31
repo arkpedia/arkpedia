@@ -1,10 +1,11 @@
 import { getCanonicalSchedule, resolveScheduleBanners } from '@/lib/schedule/canonicalServer';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { parseBannerDate } from '@/lib/gacha/realGachaBanners';
+import { serverCalendarTime } from '@/lib/time/servers.mjs';
 import { normalizeEventName } from './operatorReleaseSchedule';
 import type { RosterOperator } from './operatorTypes';
 
-type ForecastOperator = Pick<RosterOperator, 'name' | 'isFuture' | 'releaseAt' | 'releaseEstimate' | 'obtain'>;
+type ForecastOperator = Pick<RosterOperator, 'name' | 'isFuture' | 'releaseAt' | 'releaseEstimate' | 'releaseTiming' | 'obtain'>;
 
 /**
  * When the roster's Show CN expects each unreleased operator on Global, for an operator with no
@@ -26,11 +27,16 @@ export function resolvedRosterForecasts(
   banners: readonly HeadhuntingBanner[],
   calendar: readonly { name: string; start: Date | number }[],
 ): Record<string, string> {
-  const wanted = new Set(operators.filter(op => op.isFuture && !op.releaseAt && !op.releaseEstimate).map(op => op.name));
+  // A CN projection on the operator is the calendar's day, not an independent
+  // Global date. Keep the matching opening instant for Show CN's sort.
+  const wanted = new Map(operators.filter(op => op.isFuture && !op.releaseAt && (!op.releaseEstimate || op.releaseTiming === 'cn-estimate'))
+    .map(op => [op.name, op.releaseEstimate]));
   if (!wanted.size) return {};
   const earliest = new Map<string, number>();
   const offer = (name: string, at: number | undefined) => {
     if (at === undefined || !Number.isFinite(at)) return;
+    const projectedDay = wanted.get(name);
+    if (projectedDay && projectedDay !== serverCalendarTime(new Date(at), 'en').toISOString().slice(0, 10)) return;
     const known = earliest.get(name);
     if (known === undefined || at < known) earliest.set(name, at);
   };
