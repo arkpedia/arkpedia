@@ -24,6 +24,8 @@ test('event farming keeps distant stages searchable and links to the matching dr
   await first.getByRole('link', { name: /Act or Die/ }).click();
   await expect(page).toHaveURL(/#stages$/);
   const panel = page.locator('#event-section-panel-stages');
+  await expect(page.locator('#event-section-tab-stages')).toHaveText('Materials');
+  await expect(panel.getByRole('heading', { name: 'Materials', exact: true })).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Integrated Device' })).toBeVisible();
   await expect(panel.locator('dt').filter({ hasText: 'AD-6' })).toHaveCount(1);
   await expect.poll(() => panel.evaluate(el =>

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { usePagePlayback } from '@/lib/music/pageAudioPlayback';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import AlbumCover from './AlbumCover';
@@ -46,6 +47,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
     currentTrack, upcomingTrack, nowPlayingCover, nowPlayingArtist, excludeCopyrighted, notice, togglePlay, nextTrack, prevTrack, toggleShuffle, cycleRepeat, setVolumeLevel, toggleMute,
     noAutoplay, toggleNoAutoplay, toggleFavorite, setExcludeCopyrighted, dismissNotice, undoClearQueue,
   } = useMusicPlayer();
+  const pagePlayback = usePagePlayback();
+  const emptyTitle = pagePlayback ? 'transport.noSelection' : 'transport.nothingPlaying';
   const wide = useMediaQuery('(min-width: 1000px)');
   const router = useRouter();
   const pageHref = useEditionHref();
@@ -111,7 +114,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
         </span>
         <span className="music-transport-song-text">
           <span className={`music-transport-song-title music-crossfade-text${fading ? ' fading' : ''}`}>
-            {videoId ? displayName : text(ready || !starting ? 'transport.nothingPlaying' : 'transport.loading')}
+            {videoId ? displayName : text(ready || !starting ? emptyTitle : 'transport.loading')}
           </span>
           <span className="music-transport-song-sub">
             {videoId ? (artist ?? (currentTrack?.game === 'endfield' ? currentTrack.album : MSR_LABEL)) : text(wide ? 'transport.chooseInLibrary' : 'transport.pickSong')}

@@ -22,9 +22,9 @@ function Play() {
   return <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11L13 8Z" /></svg>;
 }
 
-export default function EventIntroActions({ name, server, entrance, choices, musicId, onMusic }: {
+export default function EventIntroActions({ name, server, entrance, choices, musicId, onMusic, onReplay }: {
   name: string; server: string; entrance: EventEntrance | null; choices?: LobbyChoice[];
-  musicId: string | null; onMusic: (cid: string) => void;
+  musicId: string | null; onMusic: (cid: string) => void; onReplay?: () => void;
 }) {
   const controls = useContext(EventReplayContext);
   const text = useSiteText(EVENT_TEXT), chrome = useSiteText(CHROME_TEXT);
@@ -43,7 +43,7 @@ export default function EventIntroActions({ name, server, entrance, choices, mus
   const button = definition ? <><Play /><span>{action}</span></> : action;
   const play = (entry: EventEntrance) => {
     const opener = trigger.current?.querySelector('button');
-    if (opener) controls.replay(entry, opener);
+    if (opener) { onReplay?.(); controls.replay(entry, opener); }
   };
   const watch = (entry: EventEntrance) => ({
     onPointerEnter: () => controls.warm(entry),

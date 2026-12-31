@@ -33,7 +33,7 @@ export default function PullBannerRow({row,index=0,rules,expanded,onExpand,onAva
   const result=response?.key===key?response.result:undefined;
   const error=response?.key===key?response.error:undefined;
   const names=row.goal.targets?.map(t=>t.name).join(' · ') || row.banner?.sixStars.join(' · ') || text('row.selectGoals');
-  const label=bannerDisplayName(row.goal.banner);
+  const label=row.banner?.announcedBannerName ?? bannerDisplayName(row.goal.banner);
   const timing=pullTiming(row.banner);
   const date=formatDayMonth(row.goal.spendOn, locale);
   return <article className={styles.banner} data-expanded={expanded}>

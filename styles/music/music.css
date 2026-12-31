@@ -78,8 +78,9 @@
 .music-player:not(.collapsed):not(.music-player-offstage) { display: contents; }
 .music-widget-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .music-widget-artist { overflow: hidden; color: var(--text-dim); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.music-widget-background { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding-block: 8px; border-block: 1px solid var(--line-soft); }
-.music-widget-background > button { flex-shrink: 0; }
+.music-widget-background { display: flex; align-items: center; gap: 8px; min-width: 0; padding-block: 8px; border-block: 1px solid var(--line-soft); }
+.music-widget-background > button { flex: none; width: var(--control-h); height: var(--control-h); padding: 0; }
+.music-widget-background > .music-widget-text { margin-inline-end: auto; }
 
 /* Cross-fade between a song's title and its translated alt title, 5 seconds each
    (lib/music/useCrossFadeTitle.ts). */

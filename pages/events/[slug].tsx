@@ -9,6 +9,7 @@ import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
 import EventIntroActions from '@/components/events/EventIntroActions';
 import PageAudio from '@/components/music/PageAudio';
+import type { MusicCatalogueSong } from '@/lib/music/musicCatalogue';
 import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import { eventMusic, type PageMusicTable } from '@/lib/music/pageMusic';
 import PageMeta from '@/components/layout/PageMeta';
@@ -75,6 +76,10 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import Rarity from '@/components/ui/Rarity';
 import InfoPopover from '@/components/ui/InfoPopover';
+import { publishedAnnouncement } from '@/lib/gacha/announcementServer';
+import { announcedFeaturedBanner } from '@/lib/gacha/announcedBanner';
+import { getClassIconPath } from '@/lib/operators/classBranchIcons';
+import AnnouncedOperatorPreview from '@/components/operators/AnnouncedOperatorPreview';
 import { LazyOperatorPreview } from '@/components/operators/LazyOperatorPreview';
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import { allFreeRewards, canonicalEventWelfare, eventRewardOperators, eventWelfareOperators, withWelfareEventLinks, type EventWelfareOperator, type FreeReward } from '@/lib/pulls/freeRewards';
@@ -141,6 +146,11 @@ interface Props {
   releaseTiming?: ReleaseTiming;
   sourcedStartAt?: string;
   bannerName: string | null;
+  announcedOperators?: HeadhuntingBanner['announcedOperators'];
+  announcementSource?: string;
+  announcedEventName?: string;
+  announcedBannerName?: string;
+  announcedCnDate?: string | null;
   bannerType?: HeadhuntingBanner['pull_type'];
   bannerImage: string | null;
   /** The linked banner is out before its lineup is known (lineupSource 'pending'): what it says in
@@ -217,14 +227,14 @@ function Words({ text }: { text: string }) {
 
 /** An operator on the Operators tab: its icon, name and rarity, a button that opens the site's
  *  operator quick preview (the gacha simulator's pop-up). `children`: the lines under the name. */
-function OperatorTile({ name, rarity, size = 52, onPreview, children }: { name: string; rarity: number; size?: number; onPreview: (item: OperatorPreviewItem) => void; children?: ReactNode }) {
-  const icon = iconPathFor(name, rarity);
+function OperatorTile({ name, rarity, size = 52, onPreview, children, announcedClass }: { announcedClass?: string; name: string; rarity: number; size?: number; onPreview: (item: OperatorPreviewItem) => void; children?: ReactNode }) {
+  const icon = getClassIconPath(announcedClass) ?? iconPathFor(name, rarity);
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
   const shown = officialNames.operator(name);
   return <button type="button" className="btn-bare event-detail-featured-op" aria-haspopup="dialog" aria-label={text('lineup.preview', { operator: shown ?? name })}
     onClick={() => onPreview({ name, icon, rarity })}>
-    <Image src={icon} alt="" width={size} height={size} className={`tier-${rarity}`} />
+    <Image src={icon} alt={announcedClass ?? ''} width={size} height={size} className={`tier-${rarity}${announcedClass ? " event-class-icon" : ""}`} />
     <span lang={shown ? officialNames.lang : undefined}>{shown ?? name}</span>
     {children}
   </button>;
@@ -299,7 +309,7 @@ export default function EventDetailPage({
   isPredicted: globalPredicted,
   releaseTiming: globalTiming,
   sourcedStartAt,
-  bannerName, bannerType,
+  bannerName, bannerType, announcedOperators = [], announcementSource, announcedEventName, announcedBannerName, announcedCnDate,
   bannerImage,
   lineupPending,
   albums = [],
@@ -336,7 +346,7 @@ export default function EventDetailPage({
   const bannerWindow = bannerName ? schedule?.banners?.[bannerName] : undefined;
   const localBanner = bannerName && server !== 'en';
   const lineup = bannerWindow?.lineup;
-  const notice = localBanner && bannerNotice(bannerWindow);
+  const notice = localBanner ? bannerNotice(bannerWindow) : announcementSource;
   const featuredOperators = localBanner ? regionalEventBannerRates(bannerName, bannerWindow, bannerType) : globalFeatured;
   const ownBanner = bannerName ? serverBannerPresentation(bannerWindow, globalSchedule?.banners?.[bannerName], server, bannerName) : undefined;
   const localizedEvent = official.event(name);
@@ -367,6 +377,12 @@ export default function EventDetailPage({
   const lobby = eventMusic(name, pageMusic);
   const [pickedMusic, setPickedMusic] = useState<{ event: string; cid: string } | null>(null);
   const chosenCid = pickedMusic?.event === name && lobby?.choices?.some(choice => choice.cid === pickedMusic.cid) ? pickedMusic.cid : null;
+  const [pickedTrack, setPickedTrack] = useState<{ event: string; song: MusicCatalogueSong } | null>(null);
+  const eventTrack = pickedTrack?.event === name ? pickedTrack.song : null;
+  const eventMusicEnabled = useSiteSetting('eventMusic');
+  useEffect(() => {
+    setPickedTrack(previous => previous?.event === name && eventMusicEnabled ? previous : null);
+  }, [name, eventMusicEnabled]);
   const musicId = entrance?.musicCid ?? chosenCid ?? lobby?.videoId ?? lobby?.cid ?? null;
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
@@ -404,6 +420,7 @@ export default function EventDetailPage({
     medals: !!medals,
     skins: skins.length > 0,
     furniture: extras.furniture.length > 0,
+    music: albums.length > 0,
     packs: hasPacks,
     news: regionalNews === undefined || (hydrated ? hasEventNews(server, articles, news, board) : !!regionalNews),
     pvs: videos.length > 0,
@@ -499,7 +516,8 @@ export default function EventDetailPage({
     jumpCleanupRef.current?.();
     jumpCleanupRef.current = null;
     jumpTargetRef.current = next;
-    if (isSectionAfterSkins(next)) skinsLoadPausedRef.current = true;
+    const afterSkins = isSectionAfterSkins(next);
+    if (afterSkins) skinsLoadPausedRef.current = true;
     setJumpTarget(next);
     setActiveSection(next);
 
@@ -526,14 +544,20 @@ export default function EventDetailPage({
     const onDone = () => clearJumpLock();
     const completed = () => {
       clearJumpLock();
+      // The banner or furniture can finish loading during the long jump past Skins.
+      // Correct that shift only on a completed jump, never after the reader interrupts it.
+      if (afterSkins && behavior === 'smooth') {
+        const landed = targetTop();
+        if (Math.abs(landed - top) > 1) window.scrollTo({ top: landed, behavior: 'instant' });
+      }
       if (behavior === 'smooth') markSectionLanded(next);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isScrollInterruptionKey(event.key)) clearJumpLock();
     };
     // The animation preference, banner and localized names can change the height above
-    // Furniture and Stages on first load. Keep the heading clear of the sticky bar.
-    const settle = (next === 'stages' || next === 'furniture') && behavior === 'auto'
+    // Furniture, Materials and the sections below Skins. Keep headings clear of the sticky bar.
+    const settle = (next === 'stages' || next === 'furniture' || afterSkins) && behavior === 'auto'
       ? new ResizeObserver(() => window.scrollTo({ top: targetTop(), behavior: 'instant' }))
       : null;
     if (settle && contentRef.current) {
@@ -562,7 +586,7 @@ export default function EventDetailPage({
   }, [clearJumpLock, markSectionLanded]);
 
   const activeImage = shownImages[0];
-  const displayTitle = eventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');
+  const displayTitle = eventName ?? announcedEventName ?? eventTitle(name).replace(/\s+Rerun$/i, '');
   const { pack } = useContext(SiteTextContext);
   const eventKind = eventKindLabel(name, pack);
 
@@ -585,7 +609,7 @@ export default function EventDetailPage({
     setLink(eventLink('rewards', next, rewardTabs));
   }
 
-  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #packs, #news, #pvs)
+  /* Deep links (#banner, #furniture, #stages, #rewards, #rewards/packs, #skins, #music, #packs, #news, #pvs)
      select any reward sub-tab and jump smoothly to the target section. */
   useEffect(() => {
     const sectionKeys = sections.map((s) => s.key);
@@ -685,6 +709,8 @@ export default function EventDetailPage({
     return skins.filter((skin) => matchesSearch(`${skin.model || ''} ${skin.name} ${skin.series} ${(skin.searchAliases || []).join(' ')}`, query));
   }, [skins, skinQuery]);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
+  const announced = (operator: string) => announcedOperators.find(op => op.name === operator);
+  const announcedPreview = preview && announced(preview.name);
   const [previewSceneOpen, setPreviewSceneOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
   const visibleShops = regionalSkinCollections(outfitShops, schedule, server);
@@ -872,11 +898,11 @@ export default function EventDetailPage({
       <div className="event-detail-featured-ops">
         {operators.map(op => {
           const tile = (
-            <OperatorTile key={op.name} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
+            <OperatorTile key={op.name} name={op.name} rarity={op.rarity} announcedClass={announced(op.name)?.class} size={88} onPreview={setPreview}>
               {op.rarity >= 1 && op.rarity <= 6 && (
                 <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
               )}
-              <span className="event-detail-extra-how"><Words text={op.task ?? op.source} /></span>
+              <span className="event-detail-extra-how"><Words text={op.task ?? (op.source === name ? text('lineup.missions') : op.source)} /></span>
             </OperatorTile>
           );
           const chibi = pairRewardChibis && chibiByName.get(op.name.toLowerCase());
@@ -957,8 +983,8 @@ export default function EventDetailPage({
 
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={musicId} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
-      <PageMeta title={name} description={metaDescription} path={metaPath} image={metaImage}
+      <PageAudio selection={eventTrack} musicId={musicId} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
+      <PageMeta title={announcedEventName ?? name} description={metaDescription} path={metaPath} image={metaImage}
         jsonLd={eventJsonLd({ name, description: metaDescription, path: metaPath, image: metaPicture })} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
       {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined}
@@ -969,8 +995,8 @@ export default function EventDetailPage({
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
-        title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage ? displayTitle : name}
-        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: launchDate }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null]} />}
+        title={eventName ? <span lang={eventLang}>{eventName}</span> : activeImage || announcedEventName ? displayTitle : name}
+        sub={<MetaParts parts={[text(mode ? 'page.launch' : 'page.release', { date: launchDate }), qualifier(releaseTiming), announcedCnDate ? text('page.cnDate', { date: announcedCnDate }) : null, mode ? text('page.permanentMode') : null]} />}
       />
 
       <main className="event-detail-layout">
@@ -1000,14 +1026,14 @@ export default function EventDetailPage({
                   )}
                   {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : <div className="event-media-actions">
                     <EventIntroActions name={name} server={server} entrance={entrance} choices={lobby?.choices}
-                      musicId={musicId} onMusic={cid => setPickedMusic({ event: name, cid })} />
+                      musicId={eventTrack?.cid ?? musicId} onReplay={() => setPickedTrack(null)}
+                      onMusic={cid => { setPickedTrack(null); setPickedMusic({ event: name, cid }); }} />
                     {launchAction}
                   </div>}
                 </div>
               </div>
             </>
           )}
-          {albums.length > 0 && <EventAlbums albums={albums} />}
           {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>{text('page.empty')}</p>}
 
           {availableSections.overview && mode && (
@@ -1023,10 +1049,15 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass event-banner-card">
                 {bannerName ? <>
                   <div className="event-section-head">
-                    <h3 className="entity-title entity-title-name" lang={bannerTitleName ? ownBanner?.name ? ownBanner.lang : official.lang : undefined}>{bannerTitleName ?? bannerTitle.title}</h3>
+                    <h3 className="entity-title entity-title-name" lang={bannerTitleName ? ownBanner?.name ? ownBanner.lang : official.lang : undefined}>{bannerTitleName ?? announcedBannerName ?? bannerTitle.title}</h3>
                     {localBanner && bannerWindow && <span className="hint">{regionalRange(bannerWindow, server)}</span>}
                     <div className="event-banner-actions">
                       {allBannerChibis.length > 0 && animationToggle}
+                      {announcementSource && !localBanner && (
+                        <a className="ghost btn-sm" href={`/pull-planner?banner=${encodeURIComponent(bannerName)}`} target="_blank" rel="noopener noreferrer">
+                          {text('lineup.plan')}
+                        </a>
+                      )}
                       {notice && <a className="ghost btn-sm" href={notice} target="_blank" rel="noreferrer">{text('details.sourceLink')}</a>}
                       <a
                         className="ghost btn-sm"
@@ -1075,7 +1106,7 @@ export default function EventDetailPage({
                             </h4>
                             {renderLineupBody(
                               <div className="event-detail-featured-ops">
-                                {operators.map(op => <OperatorTile key={`${op.rarity}-${op.name}`} name={op.name} rarity={op.rarity} size={lineupTile} onPreview={setPreview}>
+                                {operators.map(op => <OperatorTile key={`${op.rarity}-${op.name}`} name={op.name} rarity={op.rarity} announcedClass={announced(op.name)?.class} size={lineupTile} onPreview={setPreview}>
                                   <span className="event-detail-featured-meta">
                                     <Rarity n={op.rarity} />
                                     {op.percent !== null && <><span aria-hidden="true">·</span><span className="event-detail-featured-pct">{+op.percent.toFixed(1)}%</span></>}
@@ -1110,7 +1141,7 @@ export default function EventDetailPage({
                   </>
                 )}
               </div>
-              {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}
+              {announcedPreview ? <AnnouncedOperatorPreview operator={announcedPreview} onClose={closePreview} /> : preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}
             </section>
           )}
 
@@ -1252,6 +1283,15 @@ export default function EventDetailPage({
             </section>
           )}
 
+          {availableSections.music && (
+            <section id="event-section-panel-music" data-event-section="music" className="op-section">
+              <div className="panel event-section-card artwork-glass">
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.music')}</h3></div>
+                <EventAlbums key={name} albums={albums} onSelect={song => setPickedTrack({ event: name, song })} />
+              </div>
+            </section>
+          )}
+
           {availableSections.packs && (
             <section id="event-section-panel-packs" data-event-section="packs" className="op-section">
               <div className="panel event-section-card artwork-glass">
@@ -1303,9 +1343,11 @@ export default function EventDetailPage({
    after an event ended dropped its page and every link to it hit a 404 while the
    record was still there. Only a record that is gone now leaves no page. */
 export const getStaticPaths: GetStaticPaths = async () => {
-  const listings = [...getEventCalendar(), ...(loadAllEventYears() as ScheduleEvent[]).flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
+  const records = loadAllEventYears() as ScheduleEvent[];
+  const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
   return {
-    paths: listings.map((e) => ({ params: { slug: e.name } })),
+    // Publish historical bookmarks in the immutable release as well as local ISR.
+    paths: [...new Set([...listings.map(e => e.name), ...records.flatMap(e => e.aliases ?? [])])].map(slug => ({ params: { slug } })),
     fallback: 'blocking',
   };
 };
@@ -1412,17 +1454,42 @@ function withLegacyLaunchTiming(props: Props): Props {
 
 EventDetailPage.restorePageProps = restoreEventPage;
 
-export const getStaticProps = withPageTransport(withContentPage<Props>("/events/[slug]", async ({ params }) => {
-  const name = params?.slug as string;
+function eventAnnouncement(name: string, banner: HeadhuntingBanner | null | undefined, welfareOperators: EventWelfareOperator[], cnDate: string | null) {
+  const announcedOperators = banner?.announcedOperators?.filter(op => !op.existing && !getAllOperators().some(record => record.name === op.name));
+  for (const op of banner?.announcedOperators ?? []) {
+    if (op.acquisition === 'event' && !welfareOperators.some(row => row.name === op.name)) {
+      welfareOperators.push({ name: op.name, rarity: op.rarity, task: null, source: name });
+    }
+  }
+
+  return {
+    welfareOperators,
+    ...(banner?.announcedBannerName && { announcedBannerName: banner.announcedBannerName }),
+    ...(banner?.announcedEventName && { announcedEventName: banner.announcedEventName }),
+    ...(announcedOperators?.length && { announcedOperators }),
+    ...(banner?.announcedRates && banner.cn_window?.timingSource && {
+      announcementSource: banner.cn_window.timingSource,
+      announcedCnDate: cnDate,
+    }),
+  };
+}
+
+const eventContent = withContentPage<Props>("/events/[slug]", async ({ params }) => {
+  const slug = params?.slug as string;
   const records = loadAllEventYears() as (ScheduleEvent & { activityId?: string })[];
   const listings = [...getEventCalendar(), ...records.flatMap(event => { const listing = permanentEventListing(scheduleModeRelease(event, PREDICTED_GAP_DAYS)); return listing ? [listing] : []; })];
-  const event = listings.find((e) => e.name === name);
+  const alias = records.find(record => record.aliases?.includes(slug));
+  const event = listings.find(e => e.name === slug) ?? listings.find(e => e.name === alias?.name);
   if (!event) return { notFound: true };
 
-  const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
+  const name = event.name;
+  const linked = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
+  const banner = linked && announcedFeaturedBanner(linked);
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
   const freeRewards = allFreeRewards(await (await import('@/lib/pulls/freeRewardCatalogue')).readFreeRewardCatalogue());
   const welfareOperators = canonicalEventWelfare(eventWelfareOperators(withWelfareEventLinks(freeRewards, listings), `/events/${encodeURIComponent(event.name)}`), freeRewards, await communityOperators());
+
+  const announcement = eventAnnouncement(name, banner, welfareOperators, records.find(record => record.name === name)?.cn.dateRange ?? null);
 
   const allSkins = getAllSkins();
   const skins = eventSkins(event.name, allSkins, listings.map((e) => e.name), { confirmed, rotations });
@@ -1574,12 +1641,12 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(event.releaseTiming ? { releaseTiming: event.releaseTiming } : {}),
       ...(event.startAt && event.timingSource ? { sourcedStartAt: event.startAt } : {}),
       bannerName: banner?.name || null,
+      ...announcement,
       ...(banner && { bannerType: banner.pull_type }),
       bannerImage: banner?.banner_image || null,
       lineupPending: banner && isLineupPending(banner) ? lineupPendingNote(banner) : null,
       albums: await eventAlbums(name),
       featuredOperators,
-      welfareOperators,
       rewardOperators,
       skins: await withSkinArtwork(skins),
       rewardStores,
@@ -1639,6 +1706,14 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
   // One exported before the News tab's official art has none: no board items, no pictures.
   // Each page keeps only its own lobby recordings, shops and regional windows.
   finalize: async (props) => {
+    if (props.isPredicted && props.bannerType === 'featured' && props.bannerName && props.lineupPending
+        && !props.featuredOperators.length && !props.announcedOperators && !props.announcementSource) {
+      const banner = await publishedAnnouncement(props.bannerName, props.name);
+      if (banner) {
+        const announcement = eventAnnouncement(props.name, banner, [...(props.welfareOperators ?? [])], banner.cn_date);
+        props = { ...props, ...announcement, featuredOperators: getFeaturedOperatorRates(banner), lineupPending: null };
+      }
+    }
     // A previously compiled release may include the Joint Operation lineup.
     // Keep its shared news. Rebuild any lounge from the actual event rewards.
     if (isJointOperation(props.bannerName)) {
@@ -1743,7 +1818,8 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       : undefined);
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
       ...withIcons,
-      albums: withIcons.albums ?? await eventAlbums(withIcons.name),
+      albums: withIcons.albums?.every(album => album.trackIds)
+        ? withIcons.albums : await eventAlbums(withIcons.name),
       medals: withIcons.medals === undefined ? await eventMedals(withIcons.name) : withIcons.medals,
       farming: await (await import('@/lib/farming/eventStageDrops')).eventFarmingWindow(
         props.name, (props as { __contentRelease?: { release: string } }).__contentRelease?.release,
@@ -1753,4 +1829,14 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(returningChibis ? { returningChibis } : {}),
     })), sales);
   },
-}), packEventPage);
+});
+
+// An older compiler published the original event only. Resolve its reviewed
+// alias to that same published page, never a deployment snapshot or a rerun.
+export const getStaticProps = withPageTransport<Props, ReturnType<typeof packEventPage>>(async context => {
+  const result = await eventContent(context);
+  const slug = context.params?.slug;
+  if (!('notFound' in result) || typeof slug !== 'string') return result;
+  const event = (loadAllEventYears() as ScheduleEvent[]).find(row => row.aliases?.includes(slug));
+  return event ? eventContent({ ...context, params: { slug: event.name } }) : result;
+}, packEventPage);

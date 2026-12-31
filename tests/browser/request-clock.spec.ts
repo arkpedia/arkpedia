@@ -21,6 +21,7 @@ test('switching imported accounts keeps the header clock and supply rotation on 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/stages/supplies');
+  await waitForHydration(page, 10_000);
   const clock = page.locator('.site-nav-clock:visible').first();
   for (const server of ['jp', 'kr', 'en', 'jp']) {
     await page.evaluate(server => {
@@ -32,7 +33,11 @@ test('switching imported accounts keeps the header clock and supply rotation on 
     if (inDrawer) await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click();
     await expect(clock).toContainText(server.toUpperCase());
     await expect(clock).toContainText(server === 'en' ? '12:00' : '04:00');
-    if (inDrawer) await page.keyboard.press('Escape');
+    if (inDrawer) {
+      await page.keyboard.press('Escape');
+      // The clock stays visible during the drawer's closing transition.
+      await expect(page.locator('.mobile-nav-drawer')).toBeHidden();
+    }
     await expect(page.getByRole('button', { name: server === 'en' ? 'Sunday, today' : 'Monday, today', exact: true })).toHaveAttribute('aria-pressed', 'true');
   }
   expect(errors).toEqual([]);

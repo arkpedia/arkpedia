@@ -1,6 +1,8 @@
 import {expect,test,type Page} from '@playwright/test';
 import fs from 'node:fs/promises';
-import {readOnly} from './census-routes';
+import {fixturePageProps,readOnly} from './census-routes';
+import type {UpcomingBanner} from '../../lib/pulls/pulls';
+import type {BannerOdds} from '../../lib/pulls/probability';
 import {setBannerChoice,type Ballot,type PollBanner,type PullPollResults} from '../../lib/polls/pull-poll';
 import {PULL_POLL_SUBMISSION} from '../../lib/polls/pull-poll-submission';
 import type {OwnedOperatorChoices} from '../../lib/polls/pull-poll-owned';
@@ -30,10 +32,8 @@ async function dismissSubmissionSuccess(page:Page){
 const firstBanner=(page:Page)=>page.getByRole('article').first();
 const expand=async(page:Page)=>{const banner=firstBanner(page),button=banner.getByRole('button',{name:/^Potentials for/});if(await button.getAttribute('aria-expanded')==='false')await button.click();return banner;};
 const potential=(page:Page,n:number)=>firstBanner(page).getByRole('group',{name:/^Potential for/}).first().getByRole('button',{name:new RegExp(`^Potential ${n} for`)});
-/* The two tests that name a banner (Deterministic Chaos, Aphrissa, Pedro) read the
-   poll at an instant when it is upcoming: the poll lists the banners still to come by the
-   reader's clock, and on the real one it ends on 2027-01-07, after which those tests found no
-   such banner. Its record stays in the data, so the instant holds through later data pins. */
+/* The poll uses the browser clock. Pin the historic seven-banner window for
+   the complete share and for the tests that select Deterministic Chaos. */
 const DETERMINISTIC_CHAOS_UPCOMING = new Date('2026-12-15T12:00:00Z');
 /* playwright.config.ts seeds the privacy choice at the run's real time, and a choice saved after
    the page's clock does not count (lib/privacy/preferences.ts): once a run is later than the pinned
@@ -43,6 +43,28 @@ async function pinClock(page:Page){
   const time=DETERMINISTIC_CHAOS_UPCOMING.getTime();
   await page.addInitScript(savedAt=>localStorage.setItem('arkpedia:privacy:v1',JSON.stringify({version:1,analytics:false,externalMedia:false,externalMediaChosen:true,savedAt})),time-3600000);
   await page.clock.install({time:DETERMINISTIC_CHAOS_UPCOMING});
+}
+// The planner server drops closed rows before the browser clock can take
+// effect. Restore the matching schedule and odds for the pinned browser date
+// only when the server has already passed this banner's December 31 close.
+async function pinPlannerBanner(page:Page){
+  await fixturePageProps(page,'/pull-planner',(props:{scheduledBanners:UpcomingBanner[];bannerOdds:Record<string,BannerOdds>})=>{
+    const name='Deterministic Chaos';
+    if(props.scheduledBanners.some(b=>b.name===name))return;
+    const poolId='SINGLE_75_0_1';
+    props.scheduledBanners.unshift({
+      name,poolId,category:'standard',start:'2026-12-17',end:'2026-12-31',days:14,
+      startAt:'2026-12-17T15:00:00.000Z',endAt:'2026-12-31T11:00:00.000Z',
+      event:'[Story Collection] Bolívar Diagnosed',cnAct:'act21mini',image:'/headhunting-banner-images/%5BLimited-Time%5D%20Deterministic%20Chaos.webp',
+      sixStars:['Aphrissa'],alsoRatedUp:[],ruleType:'SINGLE',rerun:false,op:18,opSource:'cn',inBacklog:false,
+      hasShop:true,freeDaily:0,freeTicket:0,freePulls:0,wishActId:null,wishDays:0,wishOrundum:0,
+    });
+    props.bannerOdds[name]={id:poolId,type:'single',sources:['https://ak.hypergryph.com/news/2023033352'],operators:[
+      {name:'Aphrissa',rarity:6,kind:'featured',share:.5,icon:'/six-star-icons/Aphrissa%20-%20Base.webp'},
+      {name:'Pedro',rarity:5,kind:'featured',share:.25,icon:'/five-star-icons/Pedro%20-%20Base.webp'},
+      {name:'Cairn',rarity:5,kind:'featured',share:.25,icon:'/five-star-icons/Cairn%20-%20Base.webp'},
+    ]};
+  });
 }
 test('share image retains decoded artwork and remains downloadable when another image never settles',async({page})=>{
   test.setTimeout(45000);
@@ -126,6 +148,7 @@ for(const theme of ['dark','light'])test(`higher potentials round-trip through t
   try{
     await setup(planner,theme);
     await pinClock(planner);
+    await pinPlannerBanner(planner);
     await planner.goto('/pull-planner',{waitUntil:'domcontentloaded'});
     await planner.getByRole('button',{name:/^Edit .*Deterministic Chaos/}).click();
     const copies=planner.getByRole('combobox',{name:'Copies wanted of Aphrissa',exact:true});
@@ -162,7 +185,7 @@ test('conflicting submissions refresh in place and keep the local draft',async({
 });
 
 for(const theme of ['dark','light'])test(`one share PNG includes every answered banner (${theme})`,async({page},info)=>{
-  test.setTimeout(45000);await setup(page,theme);await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});const banners=page.getByRole('article');await expect.poll(()=>banners.count()).toBeGreaterThanOrEqual(7);
+  test.setTimeout(45000);await setup(page,theme);await pinClock(page);await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});const banners=page.getByRole('article');await expect.poll(()=>banners.count()).toBeGreaterThanOrEqual(7);
   for(let i=0;i<7;i++)await banners.nth(i).getByRole('button',{name:i===1?'Maybe':'Pull',exact:true}).click();await expand(page);await potential(page,6).click();
   const maybeBanner=banners.nth(1);
   const maybePotentials=maybeBanner.getByRole('button',{name:/^Potentials for/});

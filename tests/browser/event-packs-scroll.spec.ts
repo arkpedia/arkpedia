@@ -21,6 +21,7 @@ async function stubLongSkinsEvent(page: Page) {
       const data = JSON.parse(json);
       data.props.pageProps = restoreEventPage(unpackPageProps(data.props.pageProps));
       data.props.pageProps.skins = syntheticSkins(48);
+      data.props.pageProps.albums = [{ id: '9369', cover: null, title: 'Test OST' }];
       data.props.pageProps.outfitShops = [];
       data.props.pageProps.extras = {
         ...(data.props.pageProps.extras ?? { packs: [], furniture: [], notices: [], news: [], board: [] }),
@@ -99,4 +100,28 @@ test('deep-linking #packs lands on Packs without triggering lazy skin batches', 
   await page.waitForTimeout(600);
   await expect(skinItems).toHaveCount(12);
   await expect(packsPanel).toBeInViewport();
+});
+
+test('Music stays between Skins and Packs when jumping or opening #music', async ({ page }) => {
+  await stubLongSkinsEvent(page);
+  await page.goto(`/events/${encodeURIComponent(EVENT)}`);
+  const tab = page.locator('#event-section-tab-skins + #event-section-tab-music');
+  const panel = page.locator('#event-section-panel-skins + #event-section-panel-music');
+  await expect(page.locator('#event-section-tab-music + #event-section-tab-packs')).toBeVisible();
+  await expect(page.locator('#event-section-panel-music + #event-section-panel-packs')).toBeVisible();
+  // Wait for the long-list fixture to replace the server's original outfits before jumping.
+  await expect(page.getByRole('button', { name: /Operator 12 — Test Outfit 12/ })).toBeVisible();
+  await tab.click();
+  await expect(page).toHaveURL(/#music$/);
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await expect(tab).toHaveAttribute('aria-current', 'true');
+    await expect(panel.getByRole('link', { name: /Test OST/ })).toHaveAttribute('href', '/music/discover?facet=album%3A9369');
+    await expect(panel).toBeInViewport();
+    await expect.poll(() => panel.evaluate(el => {
+      const gap = el.getBoundingClientRect().top - document.querySelector('.event-detail-sticky-nav')!.getBoundingClientRect().bottom;
+      return gap >= 0 && gap < 24;
+    })).toBe(true);
+    await expect(page.locator('.event-detail-skin-item')).toHaveCount(12);
+  }
 });

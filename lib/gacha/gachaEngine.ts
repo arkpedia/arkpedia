@@ -173,10 +173,15 @@ function pickSixStar(banner: BannerConfig, state: GachaState, rand: number): { i
   return { item: picked.item, isFeatured: picked.tag === 'featured', isRateUp: picked.tag === 'rateUp' };
 }
 
+export function featuredFourShare(banner: BannerConfig): number {
+  if (!banner.fourStarFeatured?.length) return 0;
+  return banner.fourStarShare ?? (banner.type === 'trio' ? .45 : .5);
+}
+
 function pickFourStar(banner: BannerConfig, rand: number): { item: GachaItem; isFeatured: boolean } {
   const feat = banner.fourStarFeatured;
   if (feat && feat.length > 0) {
-    const share = banner.type === 'trio' ? 0.45 : 0.5;
+    const share = featuredFourShare(banner);
     if (rand < share) return { item: pickFromPool(feat, rand / share), isFeatured: true };
     return { item: pickFromPool(banner.fourStarPool, (rand - share) / (1 - share)), isFeatured: false };
   }

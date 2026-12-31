@@ -172,7 +172,7 @@ export function regionalBanners<T extends HeadhuntingBanner>(banners: readonly T
       global_date: time ? regionalRange(time, server) : null, global_window: time,
       globalScheduleStatus: time ? time.status === 'announced' ? 'announced' : 'datamined' : undefined,
       global_date_estimated: !!time?.approximate, globalForecastWithdrawn: false, globalLineupPending: false,
-      cn_date: null, cn_window: undefined, cnPoolId: undefined, announcedLineup: undefined,
+      cn_date: null, cn_window: undefined, cnPoolId: undefined, announcedLineup: undefined, announcedOperators: undefined, announcedRates: undefined, announcedBannerName: undefined,
       lineupSource: lineup?.lineupSource === 'archive' ? 'wiki' : lineup?.lineupSource ?? 'pending', banner_image: bannerArt(time),
       six_stars: lineup?.six_stars ?? [], five_stars: lineup?.five_stars ?? [],
       four_stars: lineup?.four_stars ?? [], rate_up_six_stars: lineup?.rate_up_six_stars ?? [],

@@ -648,6 +648,7 @@
 .gacha-featured-section > .gacha-content-group { min-width: 0; }
 /* The control border frames the chip; the rarity frames the portrait inside it (no glow). */
 .gacha-featured-chip-6 { --gacha-rarity-border: var(--rarity-6); }
+.gacha-featured-chip-4 { --gacha-rarity-border: var(--rarity-4); }
 .gacha-featured-chip-5 { --gacha-rarity-border: var(--rarity-5); }
 
 /* The rate in the chip's rarity colour: it was teal on every chip, 5-star included. */
@@ -657,6 +658,7 @@
   color: var(--text-dim);
 }
 .gacha-featured-chip-6 .gacha-featured-percent { color: var(--rarity-6); }
+.gacha-featured-chip-4 .gacha-featured-percent { color: var(--rarity-4); }
 .gacha-featured-chip-5 .gacha-featured-percent { color: var(--rarity-5); }
 /* Beside the percent, and quieter than it. Unstyled, "Obtained: 0" came out as
    11px Inter at full text brightness -- the loudest thing in a chip whose actual

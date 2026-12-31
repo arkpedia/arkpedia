@@ -45,6 +45,10 @@ export const GACHA_TEXT = defineText('gacha', 'Gacha Simulator', {
   'lineup.announced': 'Announced rate-up: {groups}. Lineup to be confirmed.',
   'lineup.six': '{names} (6★)',
   'lineup.rateUpSix': '{names} (6★, increased chance)',
+  'lineup.eventOnly': 'CN announcement · Available from event missions only.',
+  'lineup.cnFeatured': 'CN announcement · Featured on this banner.',
+  'lineup.close': 'Close',
+  'lineup.four': '{names} (4★)',
   'lineup.five': '{names} (5★)',
   'lineup.returning': 'Increased chance within the off-banner 6★ pool.',
 

@@ -52,7 +52,8 @@ export interface BannerConfig {
   // standard pool. The 300-pull guarantee must only ever grant the true
   // Limited one, never the one that returns to standard.
   limitedExclusiveSixStar?: GachaItem;
-  fourStarFeatured?: GachaItem[]; // if set, these share 50% of the 4-star pool; everyone else shares the other 50%
+  fourStarFeatured?: GachaItem[];
+  fourStarShare?: number; // fraction of 4★ rolls shared by the featured group
   fourStarPool: GachaItem[]; // "everyone else" when fourStarFeatured is set, otherwise the full 4-star pool
   threeStarPool: GachaItem[];
 }

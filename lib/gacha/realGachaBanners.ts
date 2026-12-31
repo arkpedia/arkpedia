@@ -1,3 +1,4 @@
+import { announcedFourShare } from './announcedBanner';
 import type { RegionalSchedule } from '@/lib/time/regional';
 import { serverDate, type GameServer } from '@/lib/time/servers.mjs';
 import { parseGameWindow } from '@/lib/schedule/gameWindow';
@@ -287,12 +288,13 @@ export function buildRealBannerConfig(
   }
 
   return {
-    label: banner.name, description: '', type, sixStarGuarantee: sixStarGuarantee(banner, type),
+    label: banner.announcedBannerName ?? banner.name, description: '', type, sixStarGuarantee: sixStarGuarantee(banner, type),
     sixStarFeatured, fiveStarFeatured, otherSixStarPool, otherFiveStarPool,
     ...(type === 'limited' ? {
       rateUpSixStars,
       limitedExclusiveSixStar: sixStarFeatured.find(op => howToObtainLookup[op.name]?.Limited === 'Yes') ?? sixStarFeatured[0],
     } : {}),
+    fourStarShare: announcedFourShare(banner),
     fourStarFeatured: fourStarFeatured.length ? fourStarFeatured : undefined,
     fourStarPool: eligible(pools.four, fourStarFeatured), threeStarPool: eligible(pools.three),
   };

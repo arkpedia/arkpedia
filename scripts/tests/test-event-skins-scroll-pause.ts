@@ -8,9 +8,9 @@ import {
   type EventSectionKey,
 } from '../../lib/events/eventSections';
 
-test('sections after skins are exactly packs, news, and pvs', () => {
+test('sections after skins are exactly music, packs, news, and pvs', () => {
   const after = EVENT_SECTIONS.map((s) => s.key).filter((key) => isSectionAfterSkins(key));
-  assert.deepEqual(after, ['packs', 'news', 'pvs']);
+  assert.deepEqual(after, ['music', 'packs', 'news', 'pvs']);
 
   const beforeOrAt: (EventSectionKey | null)[] = [null, 'overview', 'banner', 'furniture', 'rewards', 'skins'];
   for (const key of beforeOrAt) {
@@ -23,13 +23,15 @@ test('skins LoadOnScroll pauses while jumping to or viewing sections after skins
   assert.equal(shouldPauseSkinsLoadOnScroll('rewards', null), false);
   assert.equal(shouldPauseSkinsLoadOnScroll('skins', null), false);
 
-  // Clicking Packs / News / PVs from above skins pauses immediately during the smooth scroll.
+  // Clicking Music / Packs / News / PVs from above skins pauses immediately during the smooth scroll.
+  assert.equal(shouldPauseSkinsLoadOnScroll('banner', 'music'), true);
   assert.equal(shouldPauseSkinsLoadOnScroll('banner', 'packs'), true);
   assert.equal(shouldPauseSkinsLoadOnScroll('skins', 'news'), true);
   assert.equal(shouldPauseSkinsLoadOnScroll('overview', 'pvs'), true);
 
-  // Staying on Packs / News / PVs after the jump finishes keeps skins paused so the top
-  // rootMargin sentinel cannot append batches above Packs and push it down.
+  // Staying on Music / Packs / News / PVs after the jump finishes keeps skins paused so the top
+  // rootMargin sentinel cannot append batches above Music and push it down.
+  assert.equal(shouldPauseSkinsLoadOnScroll('music', null), true);
   assert.equal(shouldPauseSkinsLoadOnScroll('packs', null), true);
   assert.equal(shouldPauseSkinsLoadOnScroll('news', null), true);
   assert.equal(shouldPauseSkinsLoadOnScroll('pvs', null), true);

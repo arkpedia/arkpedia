@@ -368,6 +368,9 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.banners[].globalScheduleStatus': 'optional imported timing confidence; bannerTimingLabel compares it safely and retains the legacy label when absent',
     '.banners[].aliases': 'optional former banner names used by historical links; the deep-link resolver uses optional chaining when absent',
     '.banners[].globalLineupPending': 'optional metadata on newly restored special banner forecasts; older releases omitted these banners altogether, so existing Global banners remain confirmed',
+    '.banners[].announcedBannerName': 'optional English title on a reviewed notice; defaults to the published banner title',
+    '.banners[].announcedOperators': 'optional previews for operators without client records; prior notices stay pending without a matching source',
+    '.banners[].announcedRates': 'only verified notices supply rate overrides; the existing pool rules apply otherwise',
     '.banners[].announcedLineup': "the rate-ups an official CN announcement names (applyAnnouncements, new on 2026-10-04), on a banner only while an operator it names has no record yet; HeadhuntingBanner has it optional, and lineupPendingNote reads its absence as 'Lineup to be confirmed.', as the page said before",
   },
   '/operators': {
