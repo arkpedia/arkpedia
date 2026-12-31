@@ -13,7 +13,7 @@ from arkpedia-data's `importer/`.
 
 SD's `sync-chibis.yml` discovers new operators, outfits and base models daily at 16:23 UTC. It reads the native skin table and model tree from one upstream commit, imports complete files, validates the full manifest, and publishes them together. The website's scheduled content release waits for this SD job before its revision probe and reports failed or stale syncs through the shared asset report. Missing original battle files remain pending and retry on later runs; existing skin/facing coverage is retained.
 
-This stage adopts published SD coverage; it does not substitute upstream artwork. The operator page props carry the pinned URLs through `arkpedia-data`, so later SD catalogue updates need a content release rather than an application redeploy. The 19:57 UTC content schedule and GitHub's scheduling delays determine adoption after the upstream model dump is available; a failed or late sync leaves the previous artwork usable.
+This stage adopts published SD coverage; it does not substitute upstream artwork. The operator page props carry the pinned URLs through `arkpedia-data`, so later SD catalogue updates need a content release rather than an application redeploy. A successful import of new pins requests a content release immediately. A failed or late sync leaves the previous artwork usable.
 
 ## Guide videos
 
@@ -131,17 +131,17 @@ enemy with no record or no `enemies-index.json` row.
 
 ### Doing it on a schedule
 
-The import runs nightly at 16:17 UTC and leaves its records on the `imports` branch.
-`.github/workflows/prepare-content.yml` compiles that branch merged with data main at
-19:57 UTC (the schedule and the gates are in [runtime content](runtime-content.md)).
-Unchanged upstream revisions and an unchanged `imports` head skip expensive work. The
-compile runs only the steps that stay here, then publishes a release to `arkpedia-data`.
-It is the only workflow here that runs `stages:refresh` or `assets:update`
-(`scripts/tests/test-workflow-files.ts` holds that).
+The daily import is scheduled at 16:37 UTC. After a game patch, arkpedia-data's
+client-version dispatcher also starts an import with `reason: patch`. A successful
+import that changes the records on `imports` immediately requests a check from
+[the content watcher](runtime-content.md#automatic-shared-editorial-updates).
+The watcher also checks twice an hour.
 
-After a game patch the import does not wait for the night: arkpedia-data's client-version
-dispatcher starts it with `reason: patch`, and the content watcher
-(`scripts/content/editorial-watch.mjs`) has that import compiled as soon as it sees it.
+`.github/workflows/prepare-content.yml` compiles the imported records merged with
+data main, runs the steps that stay here and publishes to `arkpedia-data`.
+It also checks daily at 19:57 UTC and can reuse unchanged inputs on that run.
+Only this workflow runs `stages:refresh` or `assets:update`
+(`scripts/tests/test-workflow-files.ts` enforces this).
 
 The app keeps no records of its own. `data/` and the `public/*.json` records are not
 committed here: Check, the browser specs, every build and local dev fill them from the live

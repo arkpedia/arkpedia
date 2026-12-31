@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Public data is polled with this repository's own token; no cross-repository secret. */
+/** A notification only wakes the watcher. Read public data with this repository's own token. */
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { closeAlert, openAlert } from './alert-issue.mjs';
@@ -54,21 +54,17 @@ function reportUnpublished(comparison, dryRun) {
   if (plan.open) console.log(`Unpublished editorial edits: ${openAlert({ repo, alert: UNPUBLISHED_ALERT, title: UNPUBLISHED_TITLE, body: plan.body, rewrite: true })}.`);
   else closeAlert({ repo, alert: UNPUBLISHED_ALERT, title: UNPUBLISHED_TITLE, comment: 'Every editorial commit is in data main.' });
 }
-/*
- * arkpedia-data's import (its import.yml) leaves its records on the `imports` branch, which the
- * nightly compile reads at 19:57. An import started after a game patch (its client-version
- * dispatcher) says so in its commit, "Import game records (<day>, patch)", and is compiled as
- * soon as this watcher sees it, so the patch's tables do not wait for the night. A compile
- * publishes the branch's head into data main, which then reads as identical or behind.
- */
-export const PATCH_IMPORT = /^Import game records \([^)]*, patch\)$/;
+// import.yml marks successful, changed full imports "ready" and patch or selected-stage
+// imports "patch". Only inspect the newest commit, including on a fallback poll.
+const READY_IMPORT = /^Import game records \(\d{4}-\d{2}-\d{2}, (?:patch|ready)\)$/;
 export function importsPlan(comparison, busy = false) {
   if (!comparison || ['identical', 'behind'].includes(comparison.status)) return { request: false, reason: 'Every import is in data main.' };
-  const commits = comparison.commits ?? [];
-  const subject = String(commits.at(-1)?.commit?.message ?? '').split('\n')[0];
-  if (!PATCH_IMPORT.test(subject)) return { request: false, reason: 'The imports branch waits for the nightly compile.' };
-  if (busy) return { request: false, reason: 'A patch import is waiting, but a main preparation is already queued or running.' };
-  return { request: true, reason: 'A patch import is not in data main yet.' };
+  const subject = String(comparison.commits?.at(-1)?.commit?.message ?? '').split('\n')[0];
+  if (!['ahead', 'diverged'].includes(comparison.status) || !READY_IMPORT.test(subject)) {
+    return { request: false, reason: 'No marked import is waiting for early preparation.' };
+  }
+  if (busy) return { request: false, reason: 'An import is waiting, but a main preparation is already queued or running.' };
+  return { request: true, reason: 'A new import is ready for compilation.' };
 }
 export function devPlan(comparison, busy = false) {
   if (busy) return { request: false, reason: 'A preparation is already queued or running.' };
@@ -105,9 +101,9 @@ export function watch({ mode = 'poll', editorialBranch = process.env.ARKPEDIA_ED
     let imports = null;
     try { imports = compare(main, 'imports'); }
     catch (error) { if (!String(error.stderr ?? error.message).includes('HTTP 404')) throw error; }
-    const patch = importsPlan(imports, mainBusy);
-    console.log(patch.reason);
-    if (patch.request) dispatch('main', 'imports', dryRun, true, true);
+    const importPlan = importsPlan(imports, mainBusy);
+    console.log(importPlan.reason);
+    if (importPlan.request) dispatch('main', 'imports', dryRun, true, true);
     return;
   }
   if (mainBusy) { console.log('Waiting for main preparation before refreshing dev.'); return; }
