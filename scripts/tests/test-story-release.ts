@@ -65,6 +65,17 @@ test('Story artwork resolution stays inside its page, including marks used in un
   }
 });
 
+test('the Story catalogue rejects a redirect without following it on Workers', { skip: !packagedStory }, async t => {
+  const redirected = new Response('redirect', { status: 302, headers: { Location: 'https://other.invalid/catalogue' } });
+  const request = t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    assert.equal(init?.redirect, 'manual', 'Workers only support follow or manual');
+    return redirected;
+  });
+  await assert.rejects(storyCatalogueMap(), /Story catalogue unavailable: story-catalogue\/story-map\.json/);
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(redirected.bodyUsed, true);
+});
+
 test('the Story catalogue rejects an unpinned body before parsing it', { skip: !packagedStory }, async t => {
   const request = t.mock.method(globalThis, 'fetch', async () => new Response('untrusted'));
   await assert.rejects(storyCatalogueMap(), /Mismatched Story catalogue/);

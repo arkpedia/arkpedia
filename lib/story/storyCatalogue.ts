@@ -21,8 +21,12 @@ export const storyCatalogueDigests = {
   'story-reader/native-sections.json': 'd212a9fe7b7310d4866917f1b6914026abcdc170ad4375763c0bd15b9b353b11',
 };
 async function read<T>(file: keyof typeof storyCatalogueDigests): Promise<T> {
-  const response = await fetchAsset(storyReleaseUrl(file), { signal: AbortSignal.timeout(15000), redirect: 'error' });
-  if (!response.ok) throw new Error('Story catalogue unavailable: ' + file);
+  // Workers support manual and follow. Treat redirects as failures at the pinned URL.
+  const response = await fetchAsset(storyReleaseUrl(file), { signal: AbortSignal.timeout(15000), redirect: 'manual' });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error('Story catalogue unavailable: ' + file);
+  }
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (await storySha256(bytes) !== storyCatalogueDigests[file]) throw new Error('Mismatched Story catalogue: ' + file);
   return JSON.parse(new TextDecoder().decode(bytes));
