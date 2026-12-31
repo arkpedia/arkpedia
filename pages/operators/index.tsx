@@ -53,10 +53,11 @@ import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteTex
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import {
-  compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue,
+  compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue, rosterReleaseDate,
   rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type BirthdayWords, type RosterOperator, type RosterSort,
 } from '@/lib/operators/rosterSort';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
+import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { useClassWord } from '@/components/operators/classStrings';
 
 interface Props {
@@ -225,6 +226,7 @@ export default function OperatorsIndex(props: Props) {
   // filters and links keep the English name.
   const official = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  const qualifier = useTimingQualifier();
   const accountText = useSiteText(ACCOUNT_TEXT);
   const obtainOptions = [
     ...(hasObtain ? OBTAIN_METHODS.map(method => ({ value: method.key, label: text(`obtain.${method.key}`) })) : []),
@@ -709,6 +711,7 @@ export default function OperatorsIndex(props: Props) {
                   const comingSoon = !upcoming && isComingSoon(days);
                   const recentlyReleased = !upcoming && isDebutAvailable(op, clock);
                   const sorted = birthdayToday !== undefined ? rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)
+                    : sortField === 'releaseDate' ? rosterReleaseDate(op, siteServer, locale, showUnreleased && isUnreleased(op, days), qualifier) ?? text('roster.unknown')
                     : statSort ? rosterStatText(op, statSort, text)
                     : profileSort ? op.bio?.[profileSort]?.label ?? text('roster.unknown')
                     : communitySort && rankings?.roster ? (() => {

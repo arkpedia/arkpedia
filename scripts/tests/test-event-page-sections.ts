@@ -219,3 +219,16 @@ test('the reward note is worded from its kind, and an older release\'s English s
   assert.equal(note('CN rewards · Global dates and rewards await confirmation'), 'CN rewards · Global rewards await confirmation');
   assert.equal(note(null), undefined);
 });
+
+test('albums link directly to Discover and events with no matches have no album links', () => {
+  assert.doesNotMatch(page({}), /music\/discover\?facet=/);
+  const html = page({ albums: [
+    { id: '9369', cover: null, title: 'OST album' },
+    { id: '0227', cover: null, title: 'EP album', operator: 'Clementia' },
+  ] });
+  assert.match(html, /href="\/music\/discover\?facet=album%3A9369"/);
+  assert.match(html, /href="\/music\/discover\?facet=album%3A0227"/);
+  assert.match(html, /Event OST/);
+  assert.match(html, /Operator EP/);
+  assert.match(html, /Clementia/);
+});

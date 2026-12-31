@@ -1,0 +1,28 @@
+.albums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.albums .album {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 145px;
+  min-width: 0;
+  max-width: 250px;
+  padding: 6px 10px 6px 6px;
+}
+.cover {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+}
+.caption {
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
