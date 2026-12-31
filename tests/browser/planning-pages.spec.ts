@@ -289,10 +289,17 @@ test.describe('/planner operators', () => {
     await page.addInitScript((state) => { try { localStorage.setItem('plannerState', state); } catch {} }, JSON.stringify({ selectedNames: ['Executor'], builderStates: { Executor: STATE } }));
     await page.goto("/operator-planner");
     await page.getByRole('tab', { name: /Executor/ }).first().click();
-    const portrait = page.locator('.simple-portrait').first();
-    await expect(portrait.locator('img')).toBeVisible();
-    const { frameTop, imgTop } = await portrait.evaluate((el) => ({ frameTop: el.getBoundingClientRect().top, imgTop: el.querySelector('img')!.getBoundingClientRect().top }));
-    expect(imgTop, 'the image is not enlarged up past the frame').toBeGreaterThanOrEqual(frameTop - 1);
+    const portrait = page.locator('.simple-portrait');
+    // Check the foreground portrait and the separate scene behind it.
+    for (const selector of ['.simple-portrait-art img', '.simple-portrait-backdrop']) {
+      const image = portrait.locator(selector);
+      await expect(image).toBeVisible();
+      const { frameTop, imgTop } = await image.evaluate(img => ({
+        frameTop: img.closest('.simple-portrait')!.getBoundingClientRect().top,
+        imgTop: img.getBoundingClientRect().top,
+      }));
+      expect(imgTop, `${selector} is not enlarged up past the frame`).toBeGreaterThanOrEqual(frameTop - 1);
+    }
   });
 });
 
