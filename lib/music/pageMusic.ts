@@ -18,9 +18,10 @@ const menuChoices: Record<string, LobbyChoice[]> = {
   '048708': [{ cid: '048708', variant: 'day' }, { cid: '306816', variant: 'night' }],
   '953948': [{ cid: '953948', variant: 'vocal' }, { cid: '779452', variant: 'instrumental' }],
 };
+export const eventMusicKey = (value: string) => eventTitle(value).replace(/\s*(?:[-–:]\s*)?\(?rerun\)?$/i, '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export function eventMusic(name: string, table: PageMusicTable) {
-  const key = (value: string) => eventTitle(value).replace(/\s*(?:[-–:]\s*)?\(?rerun\)?$/i, '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-  const event = table.find(row => row.names.some(alias => key(alias) === key(name)));
+  const key = eventMusicKey(name);
+  const event = table.find(row => row.names.some(alias => eventMusicKey(alias) === key));
   if (!event?.cid || event.choices || !Object.hasOwn(menuChoices, event.cid)) return event;
   return { ...event, choices: menuChoices[event.cid] };
 }

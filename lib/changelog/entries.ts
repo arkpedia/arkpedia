@@ -43,6 +43,19 @@ export interface ChangelogEntry {
 // When adding a release, update only the affected editions in latest.ts.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-31T08:36:00Z',
+    added: [{
+      title: 'Event OSTs and Operator EPs',
+      detail: 'Event pages now link to soundtrack albums and Operator EPs when available.',
+      href: '/schedule',
+    }],
+    changed: [{
+      title: 'Operator release dates',
+      detail: 'Sort by Release date to see the date under each operator.',
+      href: '/operators?sort=releaseDate',
+    }],
+  },
+  {
     at: '2026-12-30T16:10:00Z',
     changed: [{
       title: 'Chibi and furniture animations pause offscreen',

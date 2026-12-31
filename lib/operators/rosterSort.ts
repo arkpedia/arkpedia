@@ -3,7 +3,9 @@ import type { RosterModuleType } from './rosterFilters';
 import type { RosterRanking } from '@/lib/community/rankings';
 import { parseBirthdayText, type Birthday } from '@/lib/schedule/scheduleDates';
 import { formatShortDate } from '@/lib/i18n/dateFormat';
-import { DAY_MS } from '@/lib/time/servers.mjs';
+import { operatorRelease } from './operatorAvailability';
+import type { ReleaseTiming } from '@/lib/time/releaseTiming';
+import { DAY_MS, SERVER_TIME, type GameServer } from '@/lib/time/servers.mjs';
 import { STAT_KEYS, getBaseStats, type OperatorStats, type StatKey } from './operatorStats';
 import type { RosterCombatBonuses } from './rosterCombatStats';
 
@@ -64,12 +66,25 @@ export interface RosterMetadata extends RosterModules {
   combatBonuses: RosterCombatBonuses | null;
   globalModules: RosterModules;
   /** Show CN's sort key for an unreleased operator with no Global date on record: the calendar's
-   *  forecast Global start (lib/operators/rosterReleaseForecast.ts). Never shown as a date. Kept
+   *  forecast Global start (lib/operators/rosterReleaseForecast.ts), labelled as an estimate. Kept
    *  here, not on operatorTypes' RosterOperator, which arkpedia-data's importer shares. */
   releaseForecast?: string;
 }
 
 export type RosterOperator = OperatorSummary & Partial<RosterMetadata>;
+
+/** Date-only releases become available at the following midnight. Show the recorded day,
+ * not that availability boundary. Show CN alone sorts undated debuts by forecast. */
+export function rosterReleaseDate(op: RosterOperator, server: GameServer, locale: string, useForecast: boolean,
+  qualifier: (timing: ReleaseTiming) => string | null): string | null {
+  const release = operatorRelease(op);
+  const at = release?.dayStart ?? (useForecast && op.releaseForecast ? Date.parse(op.releaseForecast) : NaN);
+  if (!Number.isFinite(at)) return null;
+  const timing = release ? op.releaseTiming ?? (release.estimated ? 'estimated' : 'confirmed') : 'estimated';
+  const date = formatShortDate(at, locale, { timeZone: SERVER_TIME[server].timeZone });
+  const label = qualifier(timing);
+  return label ? `${label} · ${date}` : date;
+}
 
 export function rosterStats(stats: OperatorStats | null | undefined): (number | null)[] | null {
   const phase = stats?.phases.at(-1);

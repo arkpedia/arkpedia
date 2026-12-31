@@ -4,7 +4,8 @@ import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { regionalLimitedNote, rosterForServer } from '../../lib/operators/regionalRoster';
 import { regionalRosters } from '../../lib/operators/regionalRosterServer';
 import { isDebutAvailable, operatorRelease } from '../../lib/operators/operatorAvailability';
-import type { RosterOperator } from '../../lib/operators/rosterSort';
+import { rosterReleaseDate, type RosterOperator } from '../../lib/operators/rosterSort';
+import { timingQualifier } from '../../lib/time/releaseTiming';
 import type { RegionalBannerWindow, RegionalSchedules } from '../../lib/time/regional';
 
 const banner: HeadhuntingBanner = {
@@ -59,4 +60,18 @@ test('missing, old, datamined and approximate regional rows never borrow a Globa
     assert.deepEqual(regionalLimitedNote(info, now - 1, 'jp')?.until, { kind: 'release', days: 1 });
     assert.equal(regionalLimitedNote({ type, appearances: ['2026/01/01', '2026/07/15'] }, now, 'kr')?.until?.kind, 'scheduledRerun');
   }
+});
+
+test('roster release labels use the selected server calendar, recorded day and qualified forecasts', () => {
+  const local = rosterForServer(props, 'jp').operators;
+  assert.equal(rosterReleaseDate(local[1], 'jp', 'en-GB', false, timingQualifier), '13 Jul 2026');
+  assert.equal(rosterReleaseDate(local[0], 'jp', 'en-GB', true, timingQualifier), null);
+  const label = (op: Partial<RosterOperator>, forecast = false) =>
+    rosterReleaseDate({ ...operators[0], releaseAt: undefined, characterInfo: null, ...op }, 'en', 'en-GB', forecast, timingQualifier);
+  assert.equal(label({ characterInfo: { 'Release Date': '2020/01/16' } }), '16 Jan 2020');
+  assert.equal(label({ releaseAt: '2026-07-12T05:00:00Z', releaseTiming: 'datamined' }), 'Datamined · 11 Jul 2026');
+  assert.equal(label({ releaseEstimate: '2027-01-03', releaseTiming: 'cn-estimate' }), 'CN-based estimate · 3 Jan 2027');
+  assert.equal(label({}), null);
+  assert.equal(label({}, true), 'Estimated · 17 Jan 2027');
+  assert.equal(label({ releaseForecast: 'invalid' }, true), null);
 });

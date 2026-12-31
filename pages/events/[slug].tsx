@@ -93,6 +93,8 @@ import type BannerLounge from '@/components/events/EventBannerChibiLounge';
 import type { ChibiFacings } from '@/lib/operators/chibi';
 import { readDataTable } from '@/lib/content/dataTable';
 import { RewardSummaryCard } from '@/components/events/RewardSummary';
+import EventAlbums from '@/components/events/EventAlbums';
+import { eventAlbums, type EventAlbum } from '@/lib/events/eventAlbums';
 import { EventVideos } from '@/components/events/EventVideos';
 import EventModeOverview from '@/components/events/EventModeOverview';
 import { placedEventVideos } from '@/lib/dashboard/readerVideoPlacements';
@@ -144,6 +146,7 @@ interface Props {
   /** The linked banner is out before its lineup is known (lineupSource 'pending'): what it says in
    *  the lineup's place. `true` from a release compiled before it carried the note's text. */
   lineupPending: string | boolean | null;
+  albums?: EventAlbum[];
   featuredOperators: FeaturedOperatorRate[];
   /** The welfare operators this event gives (the Reward Tracker's rows, lib/pulls/freeRewards.ts
    *  eventWelfareOperators). Absent from a release compiled before them. */
@@ -299,6 +302,7 @@ export default function EventDetailPage({
   bannerName, bannerType,
   bannerImage,
   lineupPending,
+  albums = [],
   featuredOperators: globalFeatured,
   welfareOperators = [],
   rewardOperators = [],
@@ -1003,6 +1007,7 @@ export default function EventDetailPage({
               </div>
             </>
           )}
+          {albums.length > 0 && <EventAlbums albums={albums} />}
           {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>{text('page.empty')}</p>}
 
           {availableSections.overview && mode && (
@@ -1572,6 +1577,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       ...(banner && { bannerType: banner.pull_type }),
       bannerImage: banner?.banner_image || null,
       lineupPending: banner && isLineupPending(banner) ? lineupPendingNote(banner) : null,
+      albums: await eventAlbums(name),
       featuredOperators,
       welfareOperators,
       rewardOperators,
@@ -1737,6 +1743,7 @@ export const getStaticProps = withPageTransport(withContentPage<Props>("/events/
       : undefined);
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
       ...withIcons,
+      albums: withIcons.albums ?? await eventAlbums(withIcons.name),
       medals: withIcons.medals === undefined ? await eventMedals(withIcons.name) : withIcons.medals,
       farming: await (await import('@/lib/farming/eventStageDrops')).eventFarmingWindow(
         props.name, (props as { __contentRelease?: { release: string } }).__contentRelease?.release,
