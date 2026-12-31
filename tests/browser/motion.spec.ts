@@ -954,11 +954,15 @@ test.describe('LIVE badges blink', () => {
       await readOnly(page);
       await page.goto('/support');
       await page.waitForLoadState('load');
-      const width = await page.evaluate(() => {
+      const width = await page.evaluate(async () => {
         const badge = document.createElement('span');
         badge.className = 'badge-live';
         badge.textContent = 'Live now';
         document.querySelector('main')!.appendChild(badge);
+        // The new badge can be the first user of this face. Trigger layout
+        // then measure both contexts with the requested font settled.
+        badge.getBoundingClientRect();
+        await document.fonts.ready;
         const dot = getComputedStyle(badge, '::before');
         return { badge: badge.getBoundingClientRect().width, dot: `${dot.width} ${dot.height}` };
       });
