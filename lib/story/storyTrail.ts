@@ -18,7 +18,7 @@ interface Visit {
   };
   chapter?: { id: string; scroll: number; expanded: number[]; page: number };
   person?: { id: string; section: string; expandedName?: string | null; query: string; portraits: boolean; open: boolean; scroll: number };
-  pair?: { a: string; b: string; count: number; scroll: number };
+  pair?: { a: string; b: string; count: number; scroll: number; episode: string };
 }
 
 // Pages Router gives each push a fresh key, retained on replace and pop.
@@ -103,14 +103,14 @@ export function useStoryTrail() {
 
 /** Capture the outgoing view before React unmounts it, including on a
  * browser history traversal. No storage writes or new entries per line. */
-export function useStoryDeparture(save: (visit: Visit) => void) {
+export function useStoryDeparture(save: (visit: Visit, destination: string) => void) {
   const router = useRouter();
   useClientLayoutEffect(() => {
     const key = entryKey();
     if (!key) return;
-    const leave = () => {
+    const leave = (destination: string) => {
       const visit = entries.get(key);
-      if (visit) save(visit);
+      if (visit) save(visit, destination);
     };
     router.events.on('beforeHistoryChange', leave);
     return () => router.events.off('beforeHistoryChange', leave);

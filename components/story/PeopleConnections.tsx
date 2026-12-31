@@ -22,7 +22,7 @@ import styles from './People.module.css';
 function ChapterEvidence({ chapter, a, b, redirects }: { chapter: string; a: string; b: string; redirects?: StoryPeople['redirects'] }) {
   const t = useSiteText(STORY_TEXT);
   const stats = useStoryStats(chapter);
-  if (!stats) return <p role="status">{t(stats === null ? 'people.unavailable' : 'people.loadingEpisodes')}</p>;
+  if (!stats) return <p role="status" aria-busy={stats === undefined}>{t(stats === null ? 'people.unavailable' : 'people.loadingEpisodes')}</p>;
   const rows = exchanges(stats, a, b, redirects);
   if (!rows.length) return null;
   return <section className={styles.evidence}>
@@ -51,15 +51,22 @@ function Evidence({ people, pair: { a, b, count }, close }: { people: StoryPeopl
     const saved = currentVisit()?.pair;
     const list = evidence.current;
     const body = list?.parentElement;
-    if (!list || !body || !saved?.scroll || a.id !== saved.a || b.id !== saved.b) return;
+    if (!list || !body || !saved || a.id !== saved.a || b.id !== saved.b) return;
     const restore = () => {
-      if (!list.querySelector('[role="status"]')) {
-        body.scrollTop = saved.scroll;
-        observer.disconnect();
-      }
+      if (list.querySelector('[aria-busy="true"]')) return;
+      observer.disconnect();
+      body.scrollTop = saved.scroll;
+      // Other chapters may have arrived after the reader picked a link.
+      // Keep that episode in view even if the earlier rows grew in the meantime.
+      const episode = [...list.querySelectorAll('a')].find(link => link.getAttribute('href') === saved.episode);
+      if (!episode) return;
+      const row = episode.getBoundingClientRect();
+      const bounds = body.getBoundingClientRect();
+      if (row.top < bounds.top) body.scrollTop += row.top - bounds.top;
+      else if (row.bottom > bounds.bottom) body.scrollTop += row.bottom - bounds.bottom;
     };
     const observer = new MutationObserver(restore);
-    observer.observe(list, { childList: true, subtree: true });
+    observer.observe(list, { childList: true, subtree: true, attributeFilter: ['aria-busy'] });
     restore();
     return () => observer.disconnect();
   }, [a, b]);
@@ -204,8 +211,8 @@ export default function PeopleConnections(props: Props) {
     const a = props.speakers.get(previous.a), b = props.speakers.get(previous.b);
     if (a && b) return { a, b, count: previous.count };
   });
-  useStoryDeparture(visit => {
-    visit.pair = pair && { a: pair.a.id, b: pair.b.id, count: pair.count,
+  useStoryDeparture((visit, episode) => {
+    visit.pair = pair && { a: pair.a.id, b: pair.b.id, count: pair.count, episode,
       scroll: document.querySelector('.' + styles.exchangeDialog + ' .account-dialog-body')?.scrollTop ?? 0 };
   });
   const trigger = useRef<Element | null>(null);
