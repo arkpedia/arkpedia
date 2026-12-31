@@ -1,6 +1,6 @@
 # Automatic catalogue releases
 
-`Prepare content release` runs daily at 19:57 UTC and can be dispatched manually. The pipeline starts from the latest public `arkpedia-data/main`, imports new records, publishes any missing media, rebuilds derived data, validates the complete catalogue, and pushes the compiled release directly to data main. The existing data repository validation workflow publishes the runtime pointer. No website rebuild is needed for a content-only release.
+A successful import with changes immediately requests a [watcher check](runtime-content.md#automatic-shared-editorial-updates) for `Prepare content release`. The daily 19:57 UTC check and manual dispatch remain available. Preparation merges imported records with public `arkpedia-data/main`, rebuilds derived data, validates the complete catalogue and pushes the compiled release directly to data main. The existing data repository validation workflow publishes the runtime pointer. No website rebuild is needed for a content-only release.
 
 ## Sources and identity
 

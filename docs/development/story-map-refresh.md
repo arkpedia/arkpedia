@@ -1,10 +1,9 @@
 # Story map refresh (Admin → Maintenance)
 
 The Story page draws the community Canva story map from `data/story-map.json`. arkpedia-data's
-nightly import reads the board at about 16:37 UTC, and the application compiles it at 19:57 UTC.
-**Refresh story map** on Admin's Maintenance tab runs that import now, for the story map alone,
-and **Compile & release** lets an admin trigger `prepare-content.yml` manually instead of waiting
-for the scheduled editorial watcher.
+daily import is scheduled for 16:37 UTC. **Refresh story map** on Admin's Maintenance tab runs
+that import now for the story map alone. When either import succeeds with changes, it immediately
+requests a [watcher check](runtime-content.md#automatic-shared-editorial-updates).
 
 ## What it does
 
@@ -16,8 +15,9 @@ for the scheduled editorial watcher.
    last published, and an import still waiting to be compiled is kept, not dropped (see
    arkpedia-data `docs/importer.md`).
 2. **Compile.** The run's commit on `imports` says "patch", so the editorial watcher
-   (`scripts/content/editorial-watch.mjs`) starts a main content preparation when its scheduled
-   workflow runs. While the commit is waiting for the watcher, the tab shows **Waiting to
+   (`scripts/content/editorial-watch.mjs`) requests a main content preparation when the queue
+   is clear. The twice-hourly checks and 19:57 UTC preparation remain as fallbacks.
+   While the commit is waiting for the watcher, the tab shows **Waiting to
    compile**. An admin can click **Compile & release** (`POST /api/dashboard/story-map-refresh`
    with `{ "action": "compile" }`) at any time when no import or compile is running to dispatch
    `arkpedia/arkpedia`'s `prepare-content.yml` on `main` immediately with `data_ref: imports`,

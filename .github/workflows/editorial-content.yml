@@ -44,8 +44,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy/resume-pilot-content.mjs "$(git rev-parse HEAD)"
-      # The deterministic watcher regressions run in Check's npm test; this
-      # ten-minute poll only needs to inspect current source and dispatch work.
+      # A successful import dispatches this workflow without inputs. Scheduled checks
+      # and post-publication callbacks use the same source and busy checks.
       - name: Start preparations for changed shared source
         env:
           GH_TOKEN: ${{ github.token }}
