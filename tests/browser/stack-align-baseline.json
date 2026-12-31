@@ -6,22 +6,6 @@
       "why": "a picture card: the text keeps --card-inset from the flush thumbnail (/community, /community/videos). Required: the Check builds those pages from tests/fixtures/youtube-feeds.xml (ARKPEDIA_YOUTUBE_FEED_FIXTURE), not the live feeds, which returned 404 for every channel on 2026-09-27"
     },
     {
-      "parent": "a.card.roster-card",
-      "child": "p.op-name",
-      "why": "a picture card: the name keeps --card-inset from the flush portrait (/operators, /obtain-method)"
-    },
-    {
-      "parent": "a.card.roster-card",
-      "child": "p.hint.roster-class-branch",
-      "why": "a picture card: the class line keeps --card-inset from the flush portrait (/operators, /obtain-method)"
-    },
-    {
-      "parent": "a.card.roster-card",
-      "child": "p.hint.roster-release-tag",
-      "why": "a picture card: the release tag keeps --card-inset from the flush portrait (/operators); optional: it shows only while an operator is inside a \"Now Available\" window",
-      "optional": true
-    },
-    {
       "parent": "button.btn-bare.skin-plan-view",
       "child": "span.skin-plan-card-text",
       "why": "a picture card: the artwork button's caption keeps --card-inset from the flush art (/skin-planner, and the Pull Planner's Outfits panel)"
