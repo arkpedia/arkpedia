@@ -16,5 +16,6 @@ export const EVENT_ALBUM_FILE = '_tables/event-albums.json';
 let cached: EventAlbumIndex | undefined;
 export async function eventAlbums(name: string) {
   cached ??= await readShippedFile<EventAlbumIndex>(`public/${EVENT_ALBUM_FILE}`, EVENT_ALBUM_FILE);
-  return cached[eventMusicKey(name)] ?? [];
+  // A rerun with its own debut carries a scoped list in addition to the launch entry.
+  return cached[name] ?? cached[eventMusicKey(name)] ?? [];
 }

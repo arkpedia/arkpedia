@@ -26,3 +26,12 @@ test('event albums include the whole OST, credited debut and free EPs, never ret
   assert.equal(index[eventMusicKey('Contingency Contract Wild Scales')].some(album => album.operator), false, 'returning banner');
   for (const list of Object.values(index)) assert.equal(new Set(list.map(album => album.id)).size, list.length);
 });
+
+test('staggered debuts and rerun-only premieres stay with the correct event', () => {
+  const index = buildEventAlbums(getAllAlbums());
+  const albums = (name: string) => index[name] ?? index[eventMusicKey(name)] ?? [];
+  assert.deepEqual(albums('Partial Necrosis').map(a => [a.id, a.operator]), [['5112', 'Blaze']]);
+  assert.ok(albums('[Rerun] Heart of Surging Flame Rerun').some(a => a.id === '7789' && a.operator === 'Thorns'));
+  assert.ok(albums('[Side Story] Heart of Surging Flame').every(a => !a.operator));
+  assert.ok(albums('Duel Channel: Green Grassville').every(a => !a.operator));
+});

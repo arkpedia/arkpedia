@@ -7,6 +7,7 @@ import { eventMusic, eventMusicKey } from '@/lib/music/pageMusic';
 import { pageMusicTable } from '@/lib/music/pageMusicServer';
 import { getAllOperators } from '@/lib/operators/operators';
 import { eventWelfareOperators, withWelfareEventLinks, type FreeReward } from '@/lib/pulls/freeRewards';
+import { parseGameWindow } from '@/lib/schedule/gameWindow';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import type { EventAlbumIndex, EventAlbum } from './eventAlbums';
 import { isRerun } from './eventName.mjs';
@@ -16,14 +17,30 @@ import type { EventRewardsFile } from './tableRewards';
 const titleKey = (name: string) => eventMusicKey(name).normalize('NFD').replace(/\p{M}/gu, '');
 const albumKey = (name: string) => titleKey(name.replace(/(?<![a-z])ost$/i, ''));
 
-/** The event and a banner can share a Global opening day by coincidence. In the absence
- * of an explicit link, require the original CN openings to agree too. */
-function debutOperators(event: ScheduleEvent, banners: HeadhuntingBanner[]) {
-  const banner = getBannerForEvent(event.name, confirmedGlobalRange(event.global), banners);
-  if (!banner || isRerun(banner.name) || !['featured', 'limited'].includes(banner.pull_type)) return [];
+function debutOperators(event: ScheduleEvent, banners: HeadhuntingBanner[], releases: Map<string, string>) {
+  const day = confirmedGlobalRange(event.global)?.slice(0, 10);
   const cn = event.cn?.dateRange?.slice(0, 10);
-  if (!banner.linked_event && (!cn || cn !== banner.cn_date?.slice(0, 10))) return [];
-  return splitEventBannerRates(getFeaturedOperatorRates(banner)).featured.map(op => op.name);
+  let banner = getBannerForEvent(event.name, confirmedGlobalRange(event.global), banners);
+  const rerun = isRerun(event.name);
+  // A new operator can debut on an event rerun (Thorns). Require both opening days
+  // and the operator's own debut, without associating a returning pool with the event.
+  if (!banner && rerun && cn && day) {
+    const matches = banners.filter(b => !b.linked_event && !b.global_date_estimated
+      && ['featured', 'limited'].includes(b.pull_type) && !isRerun(b.name)
+      && b.global_date?.startsWith(day) && b.cn_date?.startsWith(cn));
+    if (matches.length === 1) banner = matches[0];
+  }
+  if (!banner || isRerun(banner.name) || !['featured', 'limited'].includes(banner.pull_type)) return [];
+  const names = splitEventBannerRates(getFeaturedOperatorRates(banner)).featured.map(op => op.name);
+  if (!rerun && (banner.linked_event || (cn && cn === banner.cn_date?.slice(0, 10)))) return names;
+  // Global launches can coincide by accident. For a staggered CN opening (Blaze),
+  // require the entire CN banner within the event as well as an exact Global debut.
+  if (!rerun) {
+    const story = parseGameWindow(event.cn?.dateRange, {}, 'cn');
+    const pool = parseGameWindow(banner.cn_date, {}, 'cn');
+    if (!story || !pool || pool.start < story.start || pool.end > story.end) return [];
+  }
+  return day ? names.filter(name => releases.get(name) === day) : [];
 }
 
 export function buildEventAlbums(albums: readonly RawAlbum[]): EventAlbumIndex {
@@ -52,10 +69,19 @@ export function buildEventAlbums(albums: readonly RawAlbum[]): EventAlbumIndex {
     }
   }
 
+  function addEps(links: Map<string, EventAlbum>, lineup: string[]) {
+    for (const operator of lineup) {
+      for (const album of eps.get(foldCharacterName(operator)) ?? []) {
+        if (!links.has(album.id)) links.set(album.id, { ...album, operator });
+      }
+    }
+  }
+
   const stores = readDataTable<EventStoresFile>('event-stores.json').events;
   const rewards = readDataTable<EventRewardsFile>('event-rewards.json').events;
   const banners = readDataTable<HeadhuntingBanner[]>('headhunting_banners.json');
   const operators = getAllOperators();
+  const releases = new Map(operators.map(op => [op.name, op.characterInfo?.['Release Date'] ?? '']));
   const events = loadAllEventYears() as ScheduleEvent[];
   const welfareRewards = withWelfareEventLinks(readDataTable<{ rewards: FreeReward[] }>('free-rewards.json').rewards, events);
   const lobbies = pageMusicTable();
@@ -79,7 +105,7 @@ export function buildEventAlbums(albums: readonly RawAlbum[]): EventAlbumIndex {
     }
     const compilation = lobby?.cid && cc.get(lobby.cid);
     if (compilation) links.set(compilation.id, compilation);
-    const lineup = debutOperators(event, banners);
+    const lineup = debutOperators(event, banners, releases);
     lineup.push(...eventWelfareOperators(welfareRewards, `/events/${encodeURIComponent(name)}`).map(op => op.name));
     for (const op of operators) {
       const welfare = typeof op.howToObtain === 'object' && op.howToObtain?.Welfare;
@@ -90,18 +116,22 @@ export function buildEventAlbums(albums: readonly RawAlbum[]): EventAlbumIndex {
     for (const group of rewards[name]?.groups ?? []) {
       if (group.kind === 'missions') for (const item of group.items) if (item.kind === 'operator') lineup.push(item.name);
     }
-    for (const operator of lineup) {
-      for (const album of eps.get(foldCharacterName(operator)) ?? []) {
-        if (!links.has(album.id)) links.set(album.id, { ...album, operator });
-      }
-    }
+    addEps(links, lineup);
     if (links.size) result[eventMusicKey(name)] = [...links.values()];
   }
   // Some reruns omit the original subtitle, e.g. Ideal City: Endless Carnival.
-  for (const { name } of events) {
-    if (!isRerun(name) || result[eventMusicKey(name)]) continue;
-    const original = eventMusic(name, lobbies)?.names.map(alias => result[eventMusicKey(alias)]).find(Boolean);
-    if (original) result[eventMusicKey(name)] = original;
+  for (const event of events) {
+    const { name } = event;
+    if (!isRerun(name)) continue;
+    const key = eventMusicKey(name);
+    const original = result[key] ?? eventMusic(name, lobbies)?.names.map(alias => result[eventMusicKey(alias)]).find(Boolean);
+    if (original) result[key] = original;
+    const lineup = debutOperators(event, banners, releases);
+    if (lineup.length) {
+      const links = new Map(original?.map(album => [album.id, album]));
+      addEps(links, lineup);
+      if (links.size > (original?.length ?? 0)) result[name] = [...links.values()];
+    }
   }
   return result;
 }
