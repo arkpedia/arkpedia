@@ -3,6 +3,7 @@ import { confirmedGlobalRange, getBannerForEvent, type HeadhuntingBanner } from 
 import { getFeaturedOperatorRates, splitEventBannerRates } from '@/lib/gacha/eventBannerRates';
 import { albumCoverPath, type RawAlbum } from '@/lib/music/albumsData';
 import { foldCharacterName } from '@/lib/music/albumsDataServer';
+import { msrTrackId } from '@/lib/music/trackId';
 import { eventMusic, eventMusicKey } from '@/lib/music/pageMusic';
 import { pageMusicTable } from '@/lib/music/pageMusicServer';
 import { getAllOperators } from '@/lib/operators/operators';
@@ -49,7 +50,8 @@ export function buildEventAlbums(albums: readonly RawAlbum[]): EventAlbumIndex {
   const cc = new Map<string, EventAlbum>();
   for (const album of albums) {
     if (album.game || !album.songs?.length) continue;
-    const link = { id: album.albumId, title: (album.albumAltName || album.albumName).trim(), cover: albumCoverPath(album) };
+    const trackIds = album.songs.map(song => song.videoId || msrTrackId(song.songId));
+    const link = { id: album.albumId, title: (album.albumAltName || album.albumName).trim(), cover: albumCoverPath(album), trackIds };
     const categories = album.albumCategory ?? [];
     if (categories.includes('Operator EP')) {
       for (const name of album.characters ?? []) {

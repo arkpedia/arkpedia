@@ -222,8 +222,8 @@ test('the reward note is worded from its kind, and an older release\'s English s
 
 test('Music is a section only on events with albums, after Operators and with direct Discover links', () => {
   const albums = [
-    { id: '9369', cover: null, title: 'OST album' },
-    { id: '0227', cover: null, title: 'EP album', operator: 'Clementia' },
+    { id: '9369', cover: null, title: 'OST album', trackIds: ['msr:461108', 'msr:232216'] },
+    { id: '0227', cover: null, title: 'EP album', operator: 'Clementia', trackIds: ['msr:953934'] },
   ];
   const banner = { bannerName: 'Test Pool #1' };
   assert.doesNotMatch(column(page(banner)), /event-section-(tab|panel)-music|music\/discover\?facet=/);
@@ -233,8 +233,8 @@ test('Music is a section only on events with albums, after Operators and with di
   assert.match(before, /id="event-section-panel-banner"/);
   assert.doesNotMatch(before, /music\/discover\?facet=/);
   assert.match(music, /data-event-section="music".*>Music<\/h3>/);
-  assert.match(music, /href="\/music\/discover\?facet=album%3A9369".*>OST album<.*Event OST/);
-  assert.match(music, /href="\/music\/discover\?facet=album%3A0227".*>EP album<.*Operator EP.*Clementia/);
+  assert.match(music, /Choose a track from OST album.*>OST album<.*Event OST.*href="\/music\/discover\?facet=album%3A9369"/);
+  assert.match(music, /Play EP album.*>EP album<.*Operator EP.*Clementia.*href="\/music\/discover\?facet=album%3A0227"/);
 });
 
 test('Music alone has a heading and no empty hint or redundant jump navigation', () => {
