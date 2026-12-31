@@ -100,8 +100,8 @@ function operatorWindows(op: DebutOperator, schedule: DebutSchedule) {
   }
   for (const banner of index.byName.get(op.name) ?? []) offer(banner.linked_event, banner);
   const welfare = typeof op.howToObtain === 'object' && op.howToObtain ? op.howToObtain.Welfare : null;
-  const location = typeof welfare === 'object' && welfare ? welfare['Unlock Location'] : op.obtain?.welfare?.note;
-  if (location) offer(location);
+  const unlockLocation = typeof welfare === 'object' && welfare ? welfare['Unlock Location'] : op.obtain?.welfare?.note;
+  if (unlockLocation) offer(unlockLocation);
   return {
     debut: debuts.sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0],
     forecast: forecasts.sort((a, b) => a.releaseEstimate.localeCompare(b.releaseEstimate))[0],
