@@ -188,25 +188,29 @@
 /* The per-operator view is components/ui/Tabs (.tabs / .tab, arkpedia-theme.css): only
    its place is this file's. On a phone it scrolls sideways like every Tabs strip. */
 .simple-operator-tabs { margin-bottom:12px; }
-/* One card, the shared .panel (styles/core/arkpedia-theme.css: its ground, edge and depth),
-   the art on the same ground: the art column was a well of page ground (--bg) beside it. */
-.simple-dossier { display:grid; grid-template-columns:minmax(200px,30%) minmax(0,1fr); overflow:hidden; }
-/* Fill the column when costs grow taller; only the art canvas has a fixed height. */
-.simple-portrait { min-width:0; }
+/* The portrait band and the build controls share the dossier's content edge. */
+.simple-dossier {
+  --dossier-inset: 20px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dossier-inset);
+  padding: var(--dossier-inset);
+  overflow: hidden;
+}
 /* A dedicated canvas keeps the full art independent of material-list height. As a button
    (it opens the operator preview) it fills the column, and draws the teal edge of a picture
    on hover and keyboard focus; it does not lift, it is the pane's art (rule 23). */
-.simple-portrait-art { position:relative; height:420px; }
+.simple-portrait-art { position:relative; }
 button.simple-portrait-art { display:block; width:100%; padding:0; border:0; border-radius:var(--radius-frame); cursor:pointer; }
 /* The edge is drawn over the art, so the art keeps its whole frame (planner-portrait.spec). */
 button.simple-portrait-art::after { content:''; position:absolute; inset:0; border:1px solid transparent; border-radius:inherit; pointer-events:none; }
 button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visible::after { border-color:var(--teal); }
 .simple-portrait-art > img { object-fit:contain; object-position:center; }
-.simple-portrait-caption { padding:12px 20px 18px; }
 /* The operator's name heads the dossier: an .entity-title (shared.css), 22px. */
 .simple-portrait-caption h2 { line-height:1.05; margin:6px 0 0; }
 .simple-portrait-caption > span { color:var(--text-dim); font-size:13px; }
-.simple-dossier-content { padding:20px; min-width:0; }
+.simple-dossier-content { min-width:0; }
 .simple-build-overview { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
 .simple-build-summary { display:flex; align-items:center; gap:10px; flex-shrink:0; }
 /* Three lines (label, level, action), 84px on every width: a literal 44px floor under
@@ -244,15 +248,6 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .simple-wizard .state-block { padding:12px; }
 
 @media(max-width:640px) {
-  .simple-dossier { grid-template-columns:1fr; }
-  .simple-portrait { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:center; }
-  .simple-portrait-art { height:200px; }
-  .simple-portrait-caption { padding:0 0 0 12px; }
-  /* Stacked, the portrait band takes the content's inset too, so the art, the name
-     and the build below it start on one edge (the content was 16px in from the
-     full-bleed band above it). */
-  .simple-dossier { padding:16px; row-gap:16px; }
-  .simple-dossier-content { padding:0; }
   .simple-build-summary { gap:12px; }
   .simple-build-summary b { font-size:22px; }
   .simple-materials { gap:8px 12px; }
@@ -1847,10 +1842,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .simple-queue > h2, .simple-tab-order, .simple-tab-label small { display: none; }
 .simple-queue > button { margin-bottom: 12px; }
 .simple-detail { min-width: 0; }
-.simple-detail .simple-dossier { display: block; position: relative; }
 .simple-detail .simple-portrait {
   position: relative; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 216px;
-  isolation: isolate; overflow: hidden; background: var(--scrim-ground); border-bottom: 1px solid var(--line);
+  isolation: isolate; overflow: hidden; background: var(--scrim-ground); border-radius: var(--radius-frame);
 }
 /* Fade only the E2 artwork. The solid caption ground stays the same
    with a bright illustration, missing artwork or the light theme. */
@@ -1897,10 +1891,10 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   .simple-queue { min-width: 0; border-radius: var(--radius-frame); padding: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow-panel); }
   .simple-queue > h2 { display: block; margin: 0 0 var(--heading-gap); }
   .simple-queue > button { margin: 12px 0 0; width: 100%; }
-  .simple-queue .simple-operator-tabs { flex-flow: column nowrap; gap: 6px; margin: 0; max-height: max(360px, 55vh); overflow: auto; scrollbar-width: thin; }
-  .simple-queue .simple-operator-tabs .tab { flex: none; justify-content: flex-start; text-align: left; min-width: 0; width: 100%; height: auto; gap: 9px; padding: 8px; border: 1px solid var(--card-border); border-radius: var(--radius); letter-spacing: 0; font: 600 13px/1.3 var(--font-body); text-transform: none; white-space: normal; }
-  .simple-queue .simple-operator-tabs .tab:is([aria-selected=true], :hover, :focus-visible) { border-color: var(--teal); background: var(--teal-dim); }
-  .simple-queue .simple-operator-tabs .tab::after, .simple-queue .tabs-indicator { display: none; }
+  /* Leave room for the remove target beyond the tab's underline. */
+  .simple-queue .simple-operator-tabs { flex-flow: column nowrap; gap: 6px; margin: 0; padding-inline-end: 10px; max-height: max(360px, 55vh); overflow: auto; scrollbar-width: thin; }
+  .simple-queue .simple-operator-tabs .tab { flex: none; justify-content: flex-start; text-align: left; min-width: 0; width: 100%; height: auto; gap: 9px; padding-block: 8px; letter-spacing: 0; font: 600 13px/1.3 var(--font-body); text-transform: none; white-space: normal; }
+  .simple-queue .simple-operator-tabs .tab:focus-visible { outline-offset: -2px; }
   .simple-queue .simple-operator-tabs .tab img { width: 44px; height: 44px; }
   .simple-queue .simple-operator-tabs .tab-remove { margin-left: auto; }
   .simple-tab-label { min-width: 0; overflow-wrap: anywhere; }
@@ -1908,8 +1902,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   .simple-tab-order { display: block; font: 12px/1 var(--font-mono); color: var(--text-faint); }
 }
 @media (max-width: 700px) {
-  .simple-detail .simple-dossier { padding: 0; }
-  .simple-detail .simple-dossier-content { padding: 12px; }
+  .simple-dossier { --dossier-inset: 12px; }
   .simple-detail .simple-portrait { grid-template-columns: minmax(0, 1fr) 40%; }
   .simple-detail .simple-portrait-caption { padding: 14px; }
   .simple-detail .simple-portrait-art { height: 110px; width: 100%; max-width: 123px; }
