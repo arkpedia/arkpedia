@@ -26,6 +26,8 @@ async function fixtureEventEp(page: Page) {
   await fixturePageProps(page, pathname, credit);
   await page.route(url => url.pathname.startsWith('/_next/data/')
     && decodeURIComponent(url.pathname).endsWith(decodeURIComponent(pathname) + '.json'), async route => {
+    // Production Next also sends a bodyless HEAD for background revalidation.
+    if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();
     const data = await response.json();
     credit(data.pageProps);
