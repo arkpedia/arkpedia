@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { simulatorObtainFlags, projectedObtainFlags, type bundledSimulatorCatalogue } from '../../lib/gacha/catalogueServer';
+import { announcedFeaturedBanner } from '../../lib/gacha/announcedBanner';
 import { globalBannerPreview, waitsForGlobal } from '../../lib/gacha/bannerSchedule';
 import { isLineupPending } from '../../lib/gacha/bannerLineup';
 import { fiveStarWeightedPool, simulatorPullable, sixStarWeightedPool } from '../../lib/gacha/gachaEngine';
@@ -66,24 +67,46 @@ export function checkBannerLineups(source: HeadhuntingBanner[], page: Catalogue,
 
   for (const banner of page.banners) {
     const source = sources.get(banner.name)!;
-    const expected = globalBannerPreview(source);
+    const expected = announcedFeaturedBanner(globalBannerPreview(source));
+    const planned = scheduled.get(banner.name);
+    const provisional = source.lineupSource === 'pending' && expected.lineupSource === 'announcement';
+    if (provisional) {
+      assert.equal(banner.lineupSource, 'announcement', banner.name + ' projected lineup');
+      assert.deepEqual(banner.announcedLineup, source.announcedLineup, banner.name + ' CN announcement');
+      assert.deepEqual(banner.announcedRates, source.announcedRates, banner.name + ' announced rates');
+      const featured = (ops: HeadhuntingBanner['announcedOperators']) => ops?.filter(op => op.acquisition === 'featured');
+      assert.deepEqual(featured(banner.announcedOperators), featured(source.announcedOperators), banner.name + ' featured operator details');
+      if (planned) {
+        const odds = plan.bannerOdds[banner.name];
+        const notice = source.cn_window?.timingSource;
+        assert(notice && odds?.type === 'single' && odds.sources.includes(notice), banner.name + ' unverified forecast odds');
+        assert.deepEqual(odds.operators.map(op => op.name), [...expected.six_stars, ...expected.five_stars], banner.name + ' forecast targets');
+      }
+    }
     assert.equal(banner.pull_type, source.pull_type, banner.name + ' mechanic');
     if (source.pull_type === 'unknown') {
       assert(['NORM_EN_4_1_2', 'NORM_EN_3_3_1'].includes(source.globalPoolId ?? ''), banner.name + ' unreviewed mechanic');
     }
-    for (const [tier, key] of Object.entries(tiers) as [keyof typeof tiers, keyof typeof pools][]) {
+    for (const [tier, key] of Object.entries(tiers) as [keyof typeof tiers, typeof tiers[keyof typeof tiers]][]) {
       const lineup = banner[tier] ?? [];
       assert.deepEqual(lineup, expected[tier] ?? [], banner.name + ' ' + tier);
       assert.equal(new Set(lineup).size, lineup.length, banner.name + ' duplicate ' + tier);
       for (const name of lineup) {
         const label = banner.name + ' ' + tier + ' ' + name;
+        // A verified, unreleased operator has no client row yet. Check their
+        // announced rarity and keep all catalogue checks for returning operators.
+        const announced = provisional && source.announcedOperators?.find(op => op.name === name && op.acquisition === 'featured');
+        if (announced && !announced.existing && !methods.has(name)) {
+          assert.equal(announced.rarity, { six: 6, five: 5, four: 4 }[key], label + ' announced rarity');
+          assert(!flags[name] && !releaseLookup[name], label + ' unverified obtain method or debut');
+          continue;
+        }
         assert(pools[key].some(op => op.name === name), label + ' missing or wrong rarity');
         assert(['Standard Headhunting', 'Kernel Headhunting', 'Limited'].some(k => flags[name]?.[k] === 'Yes'), label + ' missing headhunting method');
         const release = parseOperatorDate(releaseLookup[name]);
         assert(release && release <= parseBannerWindow(banner)!.start, label + ' before release');
       }
     }
-    const planned = scheduled.get(banner.name);
     if (!source.globalForecastWithdrawn) assert(planned, banner.name + ' missing from planner');
     if (planned) {
       assert.deepEqual(planned.sixStars, expected.six_stars, banner.name + ' planner lineup');

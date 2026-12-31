@@ -3,6 +3,8 @@ import test from 'node:test';
 import { announcedFeaturedBanner } from '../../lib/gacha/announcedBanner';
 import { withPublishedAnnouncements } from '../../lib/gacha/announcementServer';
 import { bundledSimulatorCatalogue } from '../../lib/gacha/catalogueServer';
+import { getBannerOdds } from '../../lib/pulls/bannerOdds';
+import { checkBannerLineups } from '../content/check-banner-lineups';
 import { plannerLineups } from '../../lib/pulls/certificatePoolsServer';
 import { getFeaturedOperatorRates } from '../../lib/gacha/eventBannerRates';
 import { createInitialState } from '../../lib/gacha/gachaTypes';
@@ -87,4 +89,22 @@ test('legacy exports keep their own forecast and use only a complete matching CN
     assert.equal((await withPublishedAnnouncements([other], lookup))[0], other);
   }
   assert.equal((await withPublishedAnnouncements([old], async () => undefined))[0], old);
+});
+
+test('the publication gate verifies the projected lineup, returning operators and odds', () => {
+  const raw = { ...source, announcedOperators: source.announcedOperators!.map(op => op.existing ? { ...op, name: 'Spuria' } : op) };
+  const banner = { ...announcedFeaturedBanner(raw), global_date: '2027/06/21–2027/07/05', global_date_estimated: true };
+  const page = { ...bundledSimulatorCatalogue(), banners: [banner] };
+  const methods = new Map(Object.entries(page.howToObtainLookup));
+  const scheduledBanners = getPullSchedule([raw]);
+  const plan = { scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners, page) };
+  const verify = (changes: Partial<HeadhuntingBanner> = {}) =>
+    checkBannerLineups([raw], { ...page, banners: [{ ...banner, ...changes }] }, plan, methods);
+  assert.equal(verify().playable, 1);
+  assert.throws(() => verify({ announcedRates: { ...raw.announcedRates!, four: .5 } }), /announced rates/);
+  assert.throws(() => verify({ five_stars: ['Five', 'Free'] }), /five_stars/);
+  assert.throws(() => verify({ four_stars: [] }), /four_stars/);
+  assert.throws(() => checkBannerLineups([raw], page, { scheduledBanners, bannerOdds: {} }, methods), /unverified forecast odds/);
+  const pools = { ...page.pools, five: page.pools.five.filter(op => op.name !== 'Spuria') };
+  assert.throws(() => checkBannerLineups([raw], { ...page, pools }, plan, methods), /Spuria missing or wrong rarity/);
 });
