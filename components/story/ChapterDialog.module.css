@@ -43,8 +43,10 @@ dialog.dialog {
 /* Keep the trigger and the other actions in place as related links expand. */
 .dialog :global(.story-chapter-top):has(.actions > details),
 .actions:has(> details) { align-items: flex-start; }
+.stages summary, .stages a:hover, .stages a[data-story-match] {
+  color: color-mix(in srgb, var(--link) 60%, var(--ink));
+}
 .stages summary {
-  color: var(--link);
   cursor: pointer;
   min-height: var(--control-h);
   line-height: var(--control-h);
@@ -69,8 +71,7 @@ dialog.dialog {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .stages a:hover, .stages a[data-story-match] {
-  color: var(--link);
-  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  background: color-mix(in srgb, var(--accent) 17%, var(--paper));
 }
 .synopsis { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 0 12px; }
 .synopsis summary { padding: 8px 0; cursor: pointer; }
