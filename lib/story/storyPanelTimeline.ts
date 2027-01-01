@@ -286,7 +286,7 @@ function makePlayer({ scene, children, roots }:Timeline, images:Images, drawers:
   const values = scene.nodes.map(():Record<string,number> => ({}));
   const projections = scene.nodes.map(() => Array<number>(8));
   const entries = scene.entries.map(index => scene.clips[index]);
-  const length = entries.reduce((sum, clip) => sum + clip.length, 0);
+  let selected = entries[0];
   const maskBudget = { pixels:8_000_000 };
   let bufferBudget = 12_000_000;
   const scratch = document.createElement('canvas').getContext('2d');
@@ -440,7 +440,14 @@ function makePlayer({ scene, children, roots }:Timeline, images:Images, drawers:
     ctx.restore();
   }
 
-  return (ctx:CanvasRenderingContext2D, fraction:number, playback?:number, moving = playback != null) => {
+  return (ctx:CanvasRenderingContext2D, fraction:number, playback?:number, moving = playback != null, entryIndex = 0) => {
+    // Each AVG display scrubs a single entry. Reset properties on a clip
+    // switch so a later entry cannot affect a backward seek.
+    check(index(entryIndex, entries.length));
+    if (selected !== entries[entryIndex]) {
+      for (const { node, prop } of selected.tracks) delete values[node][prop];
+      selected = entries[entryIndex];
+    }
     // Software WebGL can spend more than one frame copying each texture.
     // Reduce moving surfaces only after repeated over-budget frames.
     // Static seeks and reduced motion always use full resolution.
@@ -455,14 +462,9 @@ function makePlayer({ scene, children, roots }:Timeline, images:Images, drawers:
       ctx.canvas.height = surfaceWidth*9/16;
     }
     sampler.resolution(surfaceWidth);
-    const seconds = length * unit(fraction);
+    const seconds = selected.length * unit(fraction);
     live = playback ?? seconds;
-    let remaining = seconds;
-    for (const entry of entries) {
-      sample(entry, Math.min(remaining, entry.length));
-      remaining -= entry.length;
-      if (remaining <= 0) break;
-    }
+    sample(selected, seconds);
     for (const {clip} of scene.autoplay) sample(scene.clips[clip], live % scene.clips[clip].length);
     ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
     for (const root of roots) paint(ctx, root, 1280, 720);

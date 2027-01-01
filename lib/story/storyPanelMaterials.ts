@@ -68,9 +68,12 @@ export function storyMaterialPlan(material:StoryMaterial) {
     if (f._Dissolve !== 0) for (const n of [1,2] as const) {
       const key = '_Dissolve' + n + '_';
       const texture = textures[key + 'Tex'];
-      if (texture) masks.push({ texture, invert:!!f[key + 'Invert'], threshold:f[key + 'Threshold'] ?? 0,
+      // An RGB-controlled wipe spans the material's threshold to fully
+      // hidden (1). Adding a unit to a negative threshold leaks the layer.
+      const threshold = f[key + 'Threshold'] ?? 0;
+      if (texture) masks.push({ texture, invert:!!f[key + 'Invert'], threshold,
         distort:!!f[key + 'Distortion'],
-        softness:f[key + 'Smoothness'] ?? 1, channel:control ? n : undefined,
+        softness:f[key + 'Smoothness'] ?? 1, channel:control ? n : undefined, influence:1 - threshold,
         dx:speed[2*n-2], dy:speed[2*n-1] });
     }
     if (f._Mask !== 0 && textures._Mask_Tex) masks.push({ texture:textures._Mask_Tex, invert:!!f._Mask_Invert });

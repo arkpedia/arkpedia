@@ -17,6 +17,7 @@ export const storyIllustrations = [
 export const motionLimits = { film:32_000_000, document:4_000_000, texture:16_000_000, pixels:10_000_000 };
 type Entry = { bytes:number; sha256:string };
 type Film = Entry & { codec:'vp9' | 'h264' };
+type FilmProgress = (percent:number) => void;
 type Illustration = { document:Entry; textures:Entry[] };
 export type StoryMotionInventory = {
   version:1; storyRevision:string; repository:'arkpedia-image-assets'; assetRevision:string;
@@ -98,7 +99,7 @@ function movieEnvelope(bytes:number, invalid:(message:string) => Error) {
 // Verify the original bytes before attaching a decoder. No whole-file
 // base64 string, decoded ArrayBuffer or unverified object URL is needed.
 async function verifiedFile(url:string, name:string, type:'application/json'|'image/png'|'video/mp4',
-  entry:Entry, signal:AbortSignal, cache:'default'|'reload' = 'default'):Promise<File> {
+  entry:Entry, signal:AbortSignal, onProgress?:FilmProgress, cache:'default'|'reload' = 'default'):Promise<File> {
   const { sha256 } = await import('@noble/hashes/sha2.js');
   signal.throwIfAborted();
   const controller = new AbortController();
@@ -112,13 +113,14 @@ async function verifiedFile(url:string, name:string, type:'application/json'|'im
   let timeout = setTimeout(stop, 90_000);
   signal.addEventListener('abort', stop, { once:true });
   try {
+    onProgress?.(0);
     const response = await fetchAsset(url, { signal:controller.signal, mode:'cors', credentials:'omit', cache, redirect:'error' });
     const film = type === 'video/mp4';
     const mime = film ? 'application/json' : type;
     if (response.status !== 200 || response.redirected || !response.body) throw new Error('Unavailable Story media');
     if (response.headers.get('content-type')?.split(';')[0].trim() !== mime) throw invalid('Wrong Story media type');
     const hash = sha256.create();
-    let bytes = 0;
+    let bytes = 0, percent = 0;
     const input = film ? response.body.pipeThrough(movieEnvelope(entry.bytes, invalid)) : response.body;
     const stream = input.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
       transform(chunk, output) {
@@ -128,6 +130,11 @@ async function verifiedFile(url:string, name:string, type:'application/json'|'im
         clearTimeout(timeout);
         timeout = setTimeout(stop, 90_000);
         hash.update(chunk);
+        // Count decoded bytes once per whole percent. Reserve 100 for a verified file.
+        if (onProgress && !controller.signal.aborted) {
+          const next = Math.min(99, Math.floor(bytes * 100 / entry.bytes));
+          if (next !== percent) { percent = next; onProgress(next); }
+        }
         output.enqueue(chunk);
       },
     }));
@@ -135,6 +142,7 @@ async function verifiedFile(url:string, name:string, type:'application/json'|'im
     controller.signal.throwIfAborted();
     if (bytes !== entry.bytes || Array.from(hash.digest(), b => b.toString(16).padStart(2, '0')).join('') !== entry.sha256)
       throw invalid('Invalid Story media');
+    onProgress?.(100);
     return new File([blob], name, { type });
   } catch (error) {
     // A cached 200 can contain stale or damaged bytes. Bypass that entry
@@ -145,7 +153,7 @@ async function verifiedFile(url:string, name:string, type:'application/json'|'im
     clearTimeout(timeout);
     signal.removeEventListener('abort', stop);
   }
-  return verifiedFile(url, name, type, entry, signal, 'reload');
+  return verifiedFile(url, name, type, entry, signal, onProgress, 'reload');
 }
 
 export function storyMotionPackage(inventory:StoryMotionInventory | null) {
@@ -167,7 +175,7 @@ export function storyMotionPackage(inventory:StoryMotionInventory | null) {
       const name = storyFilms[key];
       return {
         codec:film.codec,
-        load:(signal:AbortSignal) => verifiedFile(path('videos/' + name + '.json'), name, 'video/mp4', film, signal),
+        load:(signal:AbortSignal, onProgress?:FilmProgress) => verifiedFile(path('videos/' + name + '.json'), name, 'video/mp4', film, signal, onProgress),
       };
     },
     illustration(key:Art) {

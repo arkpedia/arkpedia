@@ -9,7 +9,7 @@ const unit = (value:number) => Math.min(1, Math.max(0, value));
 export const fractureTimeline:StoryTimeline = {
   art:'act49side_02', closed:false, looping:false, close() {},
   draw(ctx, entry, playback) {
-    const seconds = entry * entrySeconds.act49side_02!;
+    const seconds = entry * entrySeconds.act49side_02[0];
     if (ctx.canvas.width !== 1280) {
       ctx.canvas.width = 1280;
       ctx.canvas.height = 720;

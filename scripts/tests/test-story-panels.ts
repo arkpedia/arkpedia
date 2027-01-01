@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sampleStoryKeyArt, storyFracture } from '../../lib/story/storyKeyArt';
+import { sampleStoryKeyArt, storyFracture, storyKeyArtCover } from '../../lib/story/storyKeyArt';
 import { storyClientHandoff } from '../../lib/story/storyClient';
 import { maskOpacity, storyMaterialPlan } from '../../lib/story/storyPanelMaterials';
 import { parseStoryTimeline, projectStoryLayer, sampleStoryTrack } from '../../lib/story/storyPanelTimeline';
@@ -65,6 +65,27 @@ test('dissolve direction, softness and mask rotation use the active property tab
   ]);
 });
 
+test('a fully closed warning screen stays hidden even when the wipe starts below zero', () => {
+  const { masks:[wipe] } = storyMaterialPlan({
+    textures:{ _Dissolve1_Tex:{ tex:10, scale:[1,2], offset:[0,0] } },
+    floats:{ _Dissolve:1, _Dissolve1_Threshold:-1, _Dissolve1_Smoothness:1, _RgbCtrl:1 },
+  });
+  assert.equal(wipe.channel,1);
+  const opacity = (green:number) => maskOpacity(.5, wipe.threshold! + green * wipe.influence!, wipe.softness!);
+  assert.equal(opacity(1),0);
+  assert.equal(opacity(.5),.5);
+  assert.equal(opacity(0),1);
+});
+
+test('TR-28 fractions stay within the requested entry, before the next character appears', () => {
+  const display = { animeKv:'act4mainss_01', start:0, entryFrom:.3, entryTo:.6, duration:1 } as const;
+  assert.equal(sampleStoryKeyArt(display, 0).seconds, 8.583333 * .3);
+  assert.equal(sampleStoryKeyArt(display).seconds, 8.583333 * .6);
+  assert.equal(sampleStoryKeyArt({ ...display, entryTo:1 }).seconds, 8.583333);
+  assert.equal(sampleStoryKeyArt({ ...display, entryIndex:1 }).seconds, 2 * .6);
+  assert.equal(sampleStoryKeyArt({ ...display, entryIndex:2 }).seconds, undefined);
+});
+
 test('named and anonymous camera updates preserve the independent entry duration', () => {
   for (const named of [false, true]) {
     const [frame] = storyPictures([{kind:'narration', text:'Test', cues:[
@@ -80,10 +101,21 @@ test('named and anonymous camera updates preserve the independent entry duration
     assert.equal(panel.yFrom, 80);
     assert.equal(panel.zoomFrom, 1.2);
     assert.equal(panel.zoom, .9);
+    assert.equal(storyKeyArtCover(panel), 1 / .9);
     assert.equal(sampleStoryKeyArt(panel, 2.5).entry, .1);
     assert.equal(sampleStoryKeyArt(panel, 5).seconds, 20.166666 * .2);
     assert.equal(sampleStoryKeyArt(panel).entry, .2);
   }
+});
+
+test('moving illustrations cover the limiting camera endpoint without resizing static art or fades', () => {
+  const pan = { kind:'panel', group:'display', id:'1', animeKv:'act3mainss_01',
+    xFrom:-50, yFrom:-30, zoomFrom:1.05, xTo:0, yTo:0, zoom:1, moveTime:20, zoomTime:20 } as const;
+  assert.equal(storyKeyArtCover(pan), (1 + 60 / 720) / 1.05);
+  assert.equal(storyKeyArtCover({ ...pan, xFrom:200 }), (1 + 400 / 1280) / 1.05);
+  assert.equal(storyKeyArtCover({ ...pan, animeKv:undefined }), undefined);
+  assert.equal(storyKeyArtCover({ ...pan, moveTime:0, zoomTime:0 }), undefined);
+  assert.equal(storyKeyArtCover({ ...pan, xFrom:0, yFrom:0, zoomFrom:1, opacityFrom:1, opacity:0 }), undefined);
 });
 
 test('blocking intervals on one holder keep their separate clocks and settle to the second endpoint', () => {

@@ -123,6 +123,7 @@ test('a forward turn presents the cutscene at its beat and a seek cancels it', a
 });
 
 test('opening metadata preserves the first frame and a seek restores the stationary camera endpoint', async ({ page }) => {
+  await storyMotionFixture(page, true);
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.goto(reader('act28side', 1, 0));
   const warp = page.locator('[data-story-warp="chiyu01"]');
@@ -134,6 +135,53 @@ test('opening metadata preserves the first frame and a seek restores the station
   await expect(art).toHaveAttribute('src', /66_i27\.png$/);
   await expect(art).toHaveCSS('scale', '0.9');
   await expect(art).toHaveCSS('animation-name', 'none');
+});
+
+test('moving illustrations keep the underlying still covered through both camera paths and reduced-motion seeks', async ({ page }) => {
+  test.skip(privateMedia, 'Release media paths only');
+  await storyMotionFixture(page);
+  for (const [part, line, duration, from, to] of [[1,2,30,1.2,.9], [13,236,20,1.05,1]]) {
+    await page.emulateMedia({ reducedMotion:'no-preference' });
+    const previous = part === 1 ? 0 : line - 1;
+    await page.goto(reader('main_16', part, previous));
+    await expect(page.locator('[data-line="' + previous + '"]').first()).toHaveCount(1);
+    if (part === 1) await page.locator('[data-reader-choice="0"] [data-answer="0"]').press('Enter');
+    else await page.keyboard.press('ArrowRight');
+    const surface = page.locator('[data-story-key-art="act3mainss_01"] ' + (motionFiles ? 'canvas' : 'img'));
+    await expect(surface).toHaveCount(1, { timeout:15000 });
+    for (const viewport of [{ width:920, height:560 }, { width:390, height:844 }]) {
+      await page.setViewportSize(viewport);
+      const samples = await surface.evaluate((el, seconds) => {
+        const panel = el.parentElement!.getBoundingClientRect();
+        const moves = el.getAnimations().filter(m => m.effect?.getTiming().duration === seconds * 1000);
+        return [0,.5,.9999].map(f => {
+          for (const motion of moves) {
+            motion.pause();
+            motion.currentTime = (motion.effect!.getTiming().delay ?? 0) + f * seconds * 1000;
+          }
+          const box = el.getBoundingClientRect();
+          return { scale:Number(getComputedStyle(el).scale), moves:moves.length,
+            gap:Math.max(box.left-panel.left, panel.right-box.right, box.top-panel.top, panel.bottom-box.bottom) };
+        });
+      }, duration);
+      expect(samples[0].moves).toBe(2);
+      expect(samples[0].scale).toBeCloseTo(from);
+      expect(samples[2].scale).toBeCloseTo(to);
+      for (const sample of samples) expect(sample.gap).toBeLessThan(.5);
+    }
+    await page.emulateMedia({ reducedMotion:'reduce' });
+    const seek = page.getByRole('slider', { name:'Jump to line' });
+    await seek.fill(String(previous + 1));
+    await seek.fill(String(line + 1));
+    await expect(surface).toHaveCSS('animation-name','none');
+    await expect(surface).toHaveCSS('scale',String(to));
+    const panel = (await surface.locator('..').boundingBox())!;
+    const box = (await surface.boundingBox())!;
+    expect(box.x).toBeLessThanOrEqual(panel.x);
+    expect(box.y).toBeLessThanOrEqual(panel.y);
+    expect(box.x + box.width).toBeGreaterThanOrEqual(panel.x + panel.width);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(panel.y + panel.height);
+  }
 });
 
 test('tutorial and home details only leave the scene on request', async ({ page }) => {
@@ -280,6 +328,7 @@ test('a reduced-motion seek settles released TA-11 art without a local picker', 
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.goto(reader('act49side',22,35));
   const panel = page.locator('[data-story-key-art="act49side_02"]');
+  await expect(panel).not.toHaveAttribute('data-panel-camera');
   const main = 'illustrations/act49side_02/act49side_02[ui]';
   await expect.poll(() => requests).toContain(main + '.json');
   if (motionFiles) {
@@ -294,6 +343,39 @@ test('a reduced-motion seek settles released TA-11 art without a local picker', 
   await expect(page.locator('input[type=file], [data-story-trigger="art"]')).toHaveCount(0);
   await page.getByRole('slider', { name:'Jump to line' }).fill('69');
   await expect(panel).toHaveCount(0);
+});
+
+test('TR-28 stays on the first console entry and the warnings only appear on the error', async ({ page }) => {
+  test.skip(privateMedia, 'Release media paths only');
+  await storyMotionFixture(page);
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.goto(reader('main_17', 2, 96));
+  const seek = page.getByRole('slider', { name:'Jump to line' });
+  const panel = page.locator('[data-story-key-art="act4mainss_01"]');
+  for (const [line, fraction, still] of [
+    [97, .3, '73_i03_1.png'], [108, .6, 'kv_01.png'], [114, .8, '73_i03_2.png'], [115, 1, 'kv_02.png'],
+  ] as const) {
+    await seek.fill(String(line));
+    if (!motionFiles) {
+      const image = line === 97 ? page.locator('[data-story-backdrop] img').last() : panel.locator('img');
+      await expect(image).toHaveAttribute('src', new RegExp('/' + still.replace('.', '[.]') + '$'));
+      continue;
+    }
+    const canvas = panel.locator('canvas');
+    await expect(canvas).toHaveAttribute('data-entry', String(fraction), { timeout:15000 });
+    expect(Number(await canvas.getAttribute('data-clock'))).toBeCloseTo(8.583333 * fraction);
+    const red = await canvas.evaluate((el:HTMLCanvasElement) => {
+      const pixels = el.getContext('2d')!.getImageData(0,0,el.width,el.height).data;
+      let warnings = 0;
+      for (let i=0; i<pixels.length; i+=4*17) {
+        const r = pixels[i];
+        if (r > 44 && r > 1.35 * pixels[i+1] && r > 1.25 * pixels[i+2]) warnings++;
+      }
+      return warnings * 4 * 17 / pixels.length;
+    });
+    if (line === 97) expect(red).toBeLessThan(.01);
+    else expect(red).toBeGreaterThan(.3);
+  }
 });
 
 test('unsupported video codecs show the description without fetching a film', async ({ page }) => {

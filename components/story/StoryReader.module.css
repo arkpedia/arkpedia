@@ -128,6 +128,18 @@
     transform-origin: left center;
   }
 }
+/* Centre the complete camera path on the same unit used for its offsets.
+ * One extra pixel per edge absorbs subpixel rounding at the widest shot. */
+.panel[data-panel-camera] > :is(img, canvas) {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(1280 * var(--stage-unit) * var(--panel-cover) + 2px);
+  height: calc(720 * var(--stage-unit) * var(--panel-cover) + 2px);
+  max-width: none;
+  transform: translate(-50%, -50%);
+  transform-origin: top left;
+}
 .panel:is([data-story-panel="cutin"], [data-story-panel="interlude"]) {
   right: auto;
   bottom: auto;

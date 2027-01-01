@@ -40,6 +40,7 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
   const local = process.env.NODE_ENV === 'development' && privateStoryFilms();
   const [file, setFile] = useState(() => local ? selections.get(film) : undefined);
   const [picked, setPicked] = useState<string>();
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState(false);
   const source = useMemo(() => storyFilmSource(film), [film]);
   const src = !file && typeof source === 'string' ? source : picked;
@@ -52,7 +53,7 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
       if (!video.current?.canPlayType('video/mp4; codecs="' + codec + ', mp4a.40.2"')) {
         throw new Error('Unsupported Story film');
       }
-      const blob = await movie.load(controller.signal);
+      const blob = await movie.load(controller.signal, setProgress);
       if (controller.signal.aborted) return;
       url = URL.createObjectURL(blob);
       setPicked(url);
@@ -119,7 +120,10 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
           if (time && time < node.duration) node.currentTime = time;
         }}
         onEnded={() => { positions.delete(film); close(); }} />}
-      {!src && !error && !local && <p role="status">{t('reader.video.loading')}</p>}
+      {!src && !error && !local && <p>
+        <span role="status">{t('reader.video.loading')}</span>{' '}
+        <span role="progressbar" aria-label={t('reader.trigger.video')} aria-valuenow={progress}>{progress}%</span>
+      </p>}
       {error && <>
         <p data-story-film-caption={film}>{t(`reader.film.${film}`)}</p>
         <p role="alert">{t(local ? 'reader.video.error' : 'reader.video.unavailable')}</p>

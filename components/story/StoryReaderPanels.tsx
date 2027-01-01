@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type CSSProperties } from 'rea
 import { SequenceContext, SequenceFrame } from './StoryReaderPanelSequence';
 import { ContentImg } from '@/components/content/ContentImage';
 import { sceneImage, type StoryFrame } from '@/lib/story/nativeStory';
-import { storyFracture, storyKeyArt } from '@/lib/story/storyKeyArt';
+import { storyFracture, storyKeyArt, storyKeyArtCover } from '@/lib/story/storyKeyArt';
 import { fractureTimeline } from '@/lib/story/storyFracture';
 import { particleTiming } from '@/lib/story/storyMotifs';
 import { easing } from '@/lib/story/storyViewTimeline';
@@ -123,6 +123,7 @@ function Panel({ panel, revision, index, turn, itemFocus }: Playback & { panel:S
     return units(a) + ' ' + units(-b);
   };
   const ambient = atmosphere(motif);
+  const cover = storyKeyArtCover(panel);
   const timing = ambient && motif ? particleTiming('ambient', motif) : undefined;
   const lifetime = timing ? timing.duration - (timing.delay ?? 0) : 0;
   const properties = {
@@ -146,6 +147,7 @@ function Panel({ panel, revision, index, turn, itemFocus }: Playback & { panel:S
     '--panel-start':offset(panel.xFrom, panel.yFrom),
     '--panel-rotation':(panel.rotation ?? 0) + 'deg',
     '--panel-rotation-start':(panel.rotationFrom ?? 0) + 'deg',
+    '--panel-cover':cover,
     '--panel-scale':panel.zoom ?? panel.zoomFrom ?? 1,
     '--panel-scale-start':panel.zoomFrom ?? 1,
     '--panel-alpha-start':panel.opacityFrom ?? 0,
@@ -162,6 +164,7 @@ function Panel({ panel, revision, index, turn, itemFocus }: Playback & { panel:S
   return <div ref={mask} className={styles.panel} style={properties}
     data-story-focus={group === 'cgitem' ? itemFocus.get(panel.id) : undefined}
     data-story-panel={group} data-story-key-art={panel.animeKv} data-panel-id={panel.id} data-panel-shape={shape}
+    data-panel-camera={cover ? true : undefined}
     data-story-fracture={local === fractureTimeline || undefined}
     data-panel-plane={panel.plane} data-panel-layer={panel.layer} data-timer-clear={panel.timerExit && true}
     data-story-lens-end={group === 'cgitem' ? end : undefined}

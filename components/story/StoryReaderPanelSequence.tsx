@@ -87,7 +87,7 @@ export function SequenceFrame({ player, panel, play, started, onFailure }: {
       // 16.7 ms. Allow rounding without skipping every other refresh.
       if (!waiting && (!active || stamp - previous >= 16)) {
         try {
-          const time = player.draw(ctx, entry, elapsed == null ? undefined : Math.max(0, elapsed - panel.start), active);
+          const time = player.draw(ctx, entry, elapsed == null ? undefined : Math.max(0, elapsed - panel.start), active, panel.entryIndex);
           node.dataset.entry = String(entry);
           node.dataset.clock = String(time.live);
           previous = stamp;

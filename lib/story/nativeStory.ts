@@ -83,7 +83,7 @@ export interface StoryPanelCue {
   shapeScaleYFrom?: number; shapeScaleY?: number;
   spriteX?: number; spriteY?: number; spriteDirection?: 'lin' | 'rin';
   animeKv?: 'act47side_01' | 'act49side_01' | 'act49side_02' | 'act3mainss_01' | 'act3mainss_02' | 'act4mainss_01';
-  entryFrom?: number; entryTo?: number;
+  entryIndex?: number; entryFrom?: number; entryTo?: number;
   slot?: StorySlot; sprite?: string; bg?: string; motif?: string;
   x?: number; y?: number; width?: number; height?: number;
   xFrom?: number; yFrom?: number; xTo?: number; yTo?: number;

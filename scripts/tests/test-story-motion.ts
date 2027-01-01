@@ -184,7 +184,9 @@ test('a corrupt cached film or texture gets one fresh integrity check at the sam
       headers:{ 'Content-Type':png ? 'image/png' : 'application/json' },
     });
   });
-  assert.equal(await (await available.film('ss01')!.load(signal)).text(), payload);
+  const progress:number[] = [];
+  assert.equal(await (await available.film('ss01')!.load(signal, value => progress.push(value))).text(), payload);
+  assert.deepEqual(progress, [0,99,0,99,100]);
   assert.equal(await (await available.illustration('act3mainss_01')!.texture(1,signal)).text(), payload);
   assert.equal(requests.length,4);
   assert.equal(requests[0],requests[1]);
@@ -206,15 +208,18 @@ test('progress can exceed 90 seconds, but a stalled film aborts without another 
       init.signal!.addEventListener('abort', () => sink.error(init.signal!.reason), { once:true });
     },
   }), { headers:{ 'content-type':'application/json' } }));
-  const loading = movie.load(signal);
+  const progress:number[] = [];
+  const loading = movie.load(signal, value => progress.push(value));
   await flush();
   for (let i = 0; i < 3; i++) {
     t.mock.timers.tick(60_000);
     writer!.enqueue(Buffer.from(encoded.slice(i*65539, i === 2 ? undefined : (i+1)*65539)));
     await flush();
   }
+  assert.deepEqual(progress, [0,33,66,99]);
   writer!.close();
   assert.equal((await loading).size,bytes.length);
+  assert.equal(progress.at(-1),100);
   const stalled = assert.rejects(movie.load(signal), { name:'AbortError' });
   await flush();
   writer!.enqueue(Buffer.from(encoded.slice(0,65539)));
