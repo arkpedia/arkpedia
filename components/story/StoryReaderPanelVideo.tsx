@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useSiteSetting } from '@/lib/settings/useSiteSetting';
@@ -34,6 +34,7 @@ export function StoryFilmCaption({ cue, timed }:{ cue:StoryFilmCue; timed:boolea
 
 export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer) {
   const t = useSiteText(STORY_TEXT);
+  const description = useId();
   const contentUrl = useContentUrl();
   const input = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -140,8 +141,9 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
   if (!source && !local) return null;
   return <div ref={body} className={styles.film} data-story-film-player={film} role="region" aria-label={stage} tabIndex={-1}>
     <strong className="visually-hidden">{stage}</strong>
+    {!error && src && <span id={description} hidden>{t(`reader.film.${film}`)}</span>}
     {!error && (src || !local) && <video key={src} ref={video} hidden={!src} controls playsInline muted preload="metadata" src={src && contentUrl(src)}
-      tabIndex={0} aria-label={stage} onError={() => setError(true)}
+      tabIndex={0} aria-label={stage} aria-describedby={src ? description : undefined} onError={() => setError(true)}
       onLoadedMetadata={({ currentTarget:node }) => {
         const time = positions.get(film);
         if (time && time < node.duration) node.currentTime = time;

@@ -154,7 +154,10 @@ dialog.reading[open] {
 .stats thead th { color: var(--utility-muted); }
 .stats tbody th { font-weight: 500; }
 .stats tfoot :is(th, td) { border-bottom: 0; font-weight: 700; }
-.words td { white-space: nowrap; }
+/* Keep column labels and amounts intact as the read count grows. The
+   category column can wrap at spaces, including on a 320px screen. */
+.words :is(td, thead th) { white-space: nowrap; }
+.words th { overflow-wrap: normal; }
 @media (max-width: 390px) {
   .longest li { flex-direction: column; }
   .pace { font-size: 12px; }
@@ -164,6 +167,7 @@ dialog.reading[open] {
 }
 @media (max-height: 650px) {
   dialog.reading[open] { --dialog-top: 8px; }
+  .views { margin-bottom: 6px; }
   .reading .stats { margin-bottom: 2px; }
   .reading .stats :is(th, td) { padding-block: 3px; }
 }
@@ -173,7 +177,6 @@ dialog.reading[open] {
     --utility-space: 10px;
     max-width: calc(100vw - var(--dialog-gutter));
   }
-  .words :is(td, th + th) { padding-inline-start: 4px; }
-  .words th { overflow-wrap: anywhere; }
+  .words :is(td, th + th) { padding-inline-start: 7px; }
   .words caption { padding-bottom: 4px; }
 }

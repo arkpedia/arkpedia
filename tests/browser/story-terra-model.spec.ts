@@ -127,12 +127,13 @@ test('the enlarged model stays clear of the region, controls and art tray after 
   await expect(page.locator('[data-terra-references] img:visible').first()).toBeVisible();
   for (let i = 0; i < 8; i++) await lens.press('ArrowRight');
   await expect.poll(() => model.getAttribute('data-yaw')).toBe(String(Math.PI));
-  // At 320px the 390px frame reserves 46px for controls and 136px for
-  // illustrated notes. The 208px lens contains a 94% (195.52px) canvas.
+  // Targets for an unobstructed map viewport. At 320px the 390px scene
+  // reserves 46px for controls and 136px for notes, leaving a 208px lens
+  // with a 94% (195.52px) canvas.
   const sizes = isMobile ? [[320, 568, 195.5], [390, 844, 348], [568, 320, 145], [667, 375, 201]]
     : [[560, 575, 221], [768, 1024, 637], [886, 560, 299], [1360, 840, 550], [1920, 1080, 756]];
-  for (const [width, height, minimum] of sizes) {
-    await page.setViewportSize({ width, height });
+  const siteBar = page.locator('.story-site-header nav:visible');
+  const checkCanvas = async (width: number, height: number, minimum: number) => {
     await expect.poll(() => model.evaluate((el, minimum) => {
       const scene = el.closest('[data-model-lens]')!;
       const controls = scene.querySelectorAll('[data-region], [data-terra-references], [role="group"], button:not([data-inspect])');
@@ -144,13 +145,28 @@ test('the enlarged model stays clear of the region, controls and art tray after 
       });
     }, minimum), { message: 'Lens size and clearances at ' + width + '×' + height }).toBe(true);
     await expect(model).toBeInViewport({ ratio: .999 });
+  };
+  for (const [width, height, minimum] of sizes) {
+    await page.setViewportSize({ width, height });
+    const header = (await siteBar.boundingBox())!.height;
+    // Only height-limited lenses lose space to the fixed site bar. Keep
+    // the original minima at width-limited sizes, even with the bar.
+    const widthLimited = width === 390 || width === 560;
+    await checkCanvas(width, height, widthLimited ? minimum : minimum - header * .94);
+    if (widthLimited) continue;
+    // Restore the full map height without hiding any controls.
+    const fullHeight = height + Math.ceil(header);
+    await page.setViewportSize({ width, height: fullHeight });
+    await checkCanvas(width, fullHeight, minimum);
+    if (width === 320) await expect.poll(async () => (await lens.boundingBox())!.width).toBeGreaterThanOrEqual(208);
   }
   if (isMobile) {
     // Check that a user can still reach every detail on the smallest screen.
     await page.setViewportSize({ width: 320, height: 568 });
     await lens.press('0');
     await expect(model).toHaveAttribute('data-yaw', '0');
-    await expect.poll(async () => (await lens.boundingBox())!.width).toBeGreaterThanOrEqual(208);
+    const header = (await siteBar.boundingBox())!.height;
+    await expect.poll(async () => (await lens.boundingBox())!.width).toBeGreaterThanOrEqual(208 - header);
     for (const [id, art] of [['1', 'bg_deserttownd.png'], ['2', 'avg_ac18_1.png'], ['0', 'bg_srgmarket.png']]) {
       const pin = page.locator('[data-model-anchor="' + id + '"]');
       await expect(pin).toBeVisible();

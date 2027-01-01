@@ -88,6 +88,44 @@ test('Script alignment follows deliberate turns and preserves a free scroll thro
   await expect(page.locator('[data-reader-dialogue] img')).toBeVisible();
 });
 
+test('narrow Script speaker links keep a separate touch target with or without portraits', async ({ page }) => {
+  await page.setViewportSize({ width:320, height:568 });
+  await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
+    fontSize:16, mode:'script', mangaMode:'page',
+  })), READER_SETTINGS_KEY);
+  await page.goto(base + '#line-63');
+  const speaker = page.locator('#line-63 a[title="View Amiya in People"]');
+  await expect(speaker).toHaveAttribute('href', /char_002_amiya/);
+  for (const portraits of [true, false]) {
+    if (!portraits) {
+      const settings = await options(page);
+      await settings.getByRole('checkbox', { name:'Show speaker portraits in Script' }).uncheck();
+      await page.keyboard.press('Escape');
+    }
+    await expect(speaker.locator('img')).toHaveCount(portraits ? 1 : 0);
+    for (let step = 0; step < 6; step++) {
+      if (step) await button(page, portraits ? 'Increase text size' : 'Decrease text size').click();
+      await aligned(page, 0);
+      await expect(speaker).toBeInViewport({ ratio:1 });
+      const targets = await speaker.evaluate(link => {
+        const pane = link.closest('article')!;
+        const box = link.getBoundingClientRect();
+        return {
+          fits:pane.scrollWidth <= pane.clientWidth,
+          links:Array.from(pane.querySelectorAll('a[title]')).every(node => {
+            const rect = node.getBoundingClientRect();
+            return rect.width >= 24 && rect.height >= 24 && node.scrollWidth <= node.clientWidth + 1;
+          }),
+          // Both edges must hit People, even above a full-row jump button.
+          edges:[box.top + 1, box.bottom - 1].every(y => link.contains(document.elementFromPoint(box.x + box.width / 2, y))),
+        };
+      });
+      expect(targets).toEqual({ fits:true, links:true, edges:true });
+    }
+  }
+  await expect(page).toHaveURL(/#line-63$/);
+});
+
 test('inline illustrations mount only near the viewport, and picture modes retain controls and the line', async ({ page }) => {
   const art = ['images/bg_0_am.png', 'images/avg_0_2.png', 'backgrounds/bg_indoor_1.png'];
   await fixture(page, Array.from({ length:720 }, (_, i) => ({ kind:'narration', text:'Script line ' + i,

@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { motionFiles, storyMotionFixture } from './storyMotionFixture';
+import { mockStoryReferences } from './storyReferenceFixture';
+import catalogue from '../../config/story-catalogue-supplement.json';
 import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 
 const reader = (chapter:string, part:number, line:number) =>
@@ -22,6 +24,8 @@ async function inScene(page:Page, player:Locator, video?:Locator) {
   const control = (await skip.boundingBox())!;
   expect(control.x + control.width).toBeLessThan(bounds!.x + bounds!.width / 2);
   if (video) {
+    await expect(video).toHaveAccessibleName(/\S/);
+    await expect(video).toHaveAccessibleDescription(/\S/);
     await expect(video).toHaveCSS('object-fit', 'contain');
     expect(await video.boundingBox()).toEqual(bounds);
     expect(await video.evaluate((v:HTMLVideoElement) => v.paused && v.muted && v.controls && v.playsInline)).toBe(true);
@@ -121,6 +125,7 @@ test('the 14-22 opening film is selectable without adding a transcript or changi
     else await expect(player.locator('[data-story-film-caption="02"]')).toContainText('Amiya');
     expect(requests).toEqual(['videos/02.mp4.json']);
   }
+  if (privateMedia || motionFiles) await inScene(page, player, player.locator('video'));
   await page.keyboard.press('Escape');
   await expect(player).toHaveCount(0);
   const next = page.getByRole('link', { name:/Continue to 14-22/ });
@@ -423,6 +428,49 @@ test('TA-11 draws both fallback impacts, holds on seek and clears for the next C
   await page.getByRole('slider', { name:'Jump to line' }).fill('69');
   await expect(painting).toHaveCount(0);
   await expect(page.locator('[data-story-key-art="act49side_01"] img')).toHaveAttribute('src', /70_i16_1\.png$/);
+});
+
+test('TA-11 keeps its still and navigation after a rejected illustration fetch', async ({ page, baseURL, isMobile }) => {
+  test.skip(privateMedia, 'Release media paths only');
+  await mockStoryReferences(page, baseURL!, isMobile);
+  await page.route(/\/story-reader\/act49side(?:\/22)?\.json$/, route => {
+    const local = process.env.STORY_READER_FIXTURE_DIR;
+    const headers = { 'Access-Control-Allow-Origin':'*' };
+    const episode = route.request().url().endsWith('/22.json');
+    if (local) return route.fulfill({ headers, contentType:'application/json',
+      path:join(local, episode ? 'act49side/22.json' : 'act49side.json') });
+    // Keep the same cue and line addresses in CI without a local script package.
+    if (!episode) return route.fulfill({ headers, json:{
+      title:'TA-11', url:'', revision:catalogue.source, artRevision:catalogue.artRevision, minutes:1, cast:[], pairs:[],
+      sections:[{ index:22, code:'TA-11', title:'TA-11', tag:'', minutes:1, cast:[], pairs:[], path:'obt/sample' }],
+    } });
+    return route.fulfill({ headers, json:Array.from({ length:70 }, (_, i) => ({
+      kind:'narration', text:'Line ' + i, cues:i === 68 ? [{ kind:'panel', group:'display', id:'2', plane:'cgover',
+        animeKv:'act49side_01', entryFrom:0, entryTo:.3 }] : [],
+    })) });
+  });
+  // Exercise the browser's rejected fetch, distinct from the HTTP 404 above.
+  // Observe uncaught exceptions directly without suppressing browser diagnostics.
+  await page.addInitScript(() => {
+    const failures:string[] = [];
+    Object.assign(window, { readerFailures:failures });
+    window.addEventListener('error', event => failures.push(event.message));
+    window.addEventListener('unhandledrejection', event => failures.push(String(event.reason)));
+  });
+  const rejected:string[] = [];
+  page.on('requestfailed', request => rejected.push(decodeURIComponent(request.url())));
+  await page.route('**/story-motion/illustrations/**', route => route.abort('failed'));
+  await page.goto(reader('act49side', 22, 39));
+  await expect(page.locator('[data-line="39"]').first()).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-line="40"]').first()).toBeVisible();
+  await expect.poll(() => rejected.some(url => url.endsWith('/act49side_01/act49side_01[ui].json'))).toBe(true);
+  await page.getByRole('slider', { name:'Jump to line' }).fill('69');
+  const still = page.locator('[data-story-key-art="act49side_01"] img');
+  await expect(still).toHaveAttribute('src', /70_i16_1\.png$/);
+  await expect(still).toBeVisible();
+  await expect(page).toHaveURL(/#line-68$/);
+  expect(await page.evaluate(() => (window as typeof window & { readerFailures:string[] }).readerFailures)).toEqual([]);
 });
 
 test('a reduced-motion seek settles released TA-11 art without a local picker', async ({ page }) => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { StoryPeople } from '../../lib/story/nativeStory';
 
 test.skip(process.env.NEXT_PUBLIC_LOCAL_TERRA_ART !== '1', 'Requires the local Terra atlas and dialogue index');
 test.beforeEach(async ({ page }) => {
@@ -140,13 +141,30 @@ test('speaking roles load on demand, recover from an error and retain a distinct
   await trigger(page).click();
   expect(attempts).toBe(0);
   await toggle(page, 'Character appearances').click();
+  const retry = page.waitForResponse(response => response.url().includes('/story-reader/people.json') && response.ok());
   await panel(page).getByRole('button', { name: /Retry/ }).click();
+  const people: StoryPeople = await (await retry).json();
+  // The original People package has 30 mapped Amiya journeys. The local
+  // recompile adds her 36 lines in Relaunch Anchor. Operator records are
+  // absent from both maps even though their dialogue is in the index.
+  const stories = [
+    ...Array.from({ length: 18 }, (_, i) => 'main_' + i),
+    'act3d0', 'act13side', 'act25side', 'act33side', 'act36side',
+    'act6d5', 'act10d5', 'act15d5', 'act8mini', 'act9mini', 'act16mini', 'act18mini',
+  ];
+  if (people.chapters.char_002_amiya.includes('sandbox_2')) {
+    expect(people.journeys.char_002_amiya.find(row => row.chapter === 'sandbox_2'))
+      .toMatchObject({ lines: 36, firstPart: 0, firstLine: 1 });
+    stories.push('sandbox_2');
+  }
   await panel(page).getByRole('searchbox').fill('Amiya');
   const amiya = panel(page).locator('[data-layer-person="char_002_amiya"]');
-  await expect(amiya).toContainText('30 stories');
+  await expect(amiya).toContainText(stories.length + ' stories');
   await amiya.click();
   await expect(page.locator('[data-landmark="lungmen"]')).toHaveAccessibleDescription(/Amiya speaks/);
-  await expect(panel(page).locator('[data-layer-jump]')).toHaveCount(30);
+  const routes = panel(page).locator('[data-layer-jump]');
+  await expect(routes).toHaveCount(stories.length);
+  expect(await routes.evaluateAll(links => links.map(link => link.getAttribute('data-layer-jump')).sort())).toEqual(stories.sort());
   await jump(page, 'main_5').click();
   await expect(page.locator('[data-node][aria-current]')).toHaveAccessibleDescription(/Amiya speaks/);
   expect(attempts).toBe(2);

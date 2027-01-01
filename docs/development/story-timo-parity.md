@@ -137,7 +137,7 @@ branch, restores a bookmark or calculates the end of a wait.
 | Themes and help | 17 themes, side blur and three compact-bar variants. | Site, dark, light, sepia and high contrast. [Display checks](../../tests/browser/story-reader-display.spec.ts) cover optional blurred sides outside 16:9 and a Colour, Grey or hidden Focus strip. Open shortcut help with **?** or from settings. The precise Timo layouts and named palettes differ or remain unverified. |
 | Doctor name | Editable name, default Doctor. | Only script placeholders are replaced, including replies and log. Literal references stay intact. The name stays local. Manual copying includes displayed text. [Marker evidence](story-timo-commands.md#doctor-names-and-translated-scripts) covers the source exceptions. |
 | Glossary | First in each story, only new and every mention. Approximately 140 terms and a discovered-location map reported. | [Term tests](../../tests/browser/story-reader-terms.spec.ts) cover those modes plus Off, hover, tap and keyboard. Only revealed text in the active Scene or Script row and intentionally opened Script definitions count. Scrolling and the log do not add discoveries. The [local dictionary](../../lib/story/storyTermsData.json) has 59 topics and 332 spellings across five languages with English definitions. All 59 occur in each edition. After nine discoveries, search filters encountered terms by name or alias. No matching discovery map. |
-| Sound | Mute, master 70%, music 55%, effects 70% in the observed settings. | [Master and lane controls](../../lib/story/storyAudioPreferences.ts) preserve existing levels at 100% master. Film gain uses the higher enabled, scaled lane. Fresh film controls open muted. Checks used command metadata and synthetic silence. No soundtrack retrieval, reconstruction, mix comparison or voice sync measurement. |
+| Sound | Mute, master 70%, music 55%, effects 70% in the observed settings. | [Master and lane controls](../../lib/story/storyAudioPreferences.ts) preserve existing levels at 100% master. Film gain uses the higher enabled, scaled lane. Audio checks used command metadata and synthetic silence. Supplied films played muted. No soundtrack retrieval, reconstruction, mix comparison or voice sync measurement. |
 
 ## Scene behavior and script exceptions
 
@@ -191,7 +191,7 @@ no dialogue row or line slider. The film also plays between parts 38 and
 opening watched during playback. Skip leaves it unread and offers replay
 or Continue to `part=41#line-0`. Manual marking remains independent.
 
-**Optimized local build `t1KxWbVFm5QAS8sqSbcvy`.** All 28 inline checks
+**Seeking and fallback on local build `t1KxWbVFm5QAS8sqSbcvy`.** All 28 inline checks
 passed. Desktop Chromium and mobile WebKit each exercised seven entries
 (six films including both 14-22 paths), first with the [supplied
 package](../../config/story-motion.json) and separately with HTTP 404
@@ -200,6 +200,26 @@ responses. The player filled the Scene without opening a dialog. In all
 briefly, sought to 0.7 seconds before the end and received one native
 `ended` event. All 14 missing-film cases showed a description without a
 video. Skip returned to the expected line or continuation.
+
+**Continuous playback on optimized local builds.** Desktop Chromium passed
+7/7 paths on `9mPKqUerMsW0SGVmj-lOx`. Emulated mobile WebKit 27.2 passed
+7/7 on `l1r3wRYd4YpwEo89L9w_9`. Both played all six supplied films,
+including both 14-22 routes, muted at 1× from start to finish without
+seeking. Each run fired one native `ended` event and returned to the
+expected line or continuation.
+
+An earlier parallel run stalled at TR-24 and showed a gap in SS-8 frame
+reports. Neither issue recurred with a fresh WebKit process per path.
+These checks establish playback and navigation only. Frame reports cannot
+establish dropped frames, exact game timing or physical device performance.
+
+**Film descriptions and touch targets.** Each [video](../../tests/browser/story-panel-actions.spec.ts)
+uses its stage as its accessible name and a brief scene summary as its
+description. The player supplies no timed captions. At 320 px wide, new
+tests check [Script speaker links](../../tests/browser/story-script-settings.spec.ts)
+for a 24×24 px minimum touch target with or without portraits and
+[reading statistics](../../tests/browser/story-reading-stats.spec.ts)
+for unbroken column headings and amounts.
 
 Separate silent clips exercised native play, pause, scrub, volume, mute,
 keyboard focus, rotation, rewind and replay. The **private #535** column
@@ -217,7 +237,7 @@ from the script clock. Neither measures Timo's frame or sound timing.
 | [17-18 After](https://arknights.timo.beer/main/chapter-17/17-18-after) | `main_17/21`, first-choice path, 396 → 397, +5.7 s | Before the welcome, replay and resume | Reached 4.69 s and continued at 397 of 398. |
 | [TA-11 Before](https://arknights.timo.beer/side/first-of-a-thousand-autumns/ta-11-before) | `act49side/22`, after 82, +3 s | Closing film, skip to part 24 | Reached 5.63 s and continued at part 24, line 1 of 260. |
 
-**Illustrations.** On the same optimized local build, [fixture
+**Illustrations.** On optimized local build `t1KxWbVFm5QAS8sqSbcvy`, [fixture
 routing](../../tests/browser/storyMotionFixture.ts) supplied the approved
 art to both engines. Each passed all 15 canvas checks across 11 positions.
 The checks sampled rendered frames, including the two long camera moves
@@ -244,7 +264,7 @@ Visual inspection cannot establish that each track ran correctly.
 | Input and accessibility | [Navigation](../../tests/browser/story-reader-navigation.spec.ts), [terms](../../tests/browser/story-reader-terms.spec.ts) and [language](../../tests/browser/story-reader-language.spec.ts) checks covered keyboard and touch, dark and light, narrow screens, rotation, large type, reduced motion, focus, regional text and error recovery. | Browser emulation cannot establish physical-device sleep, hardware memory pressure or a human screen-reader experience. |
 | Packaging | The [offline build](story-timo-catalogue.md#offline-build-from-local-commits) passed cold and warm checks. The optimized local build `mgwQEVuNpeNGX3etp00Di` passed the deployment trace audit on 112 files. | Trace checks assess packaging. They do not exercise a hosted browser session. |
 | Performance | Development samples on `act25side/23` with 816 rows, 713 initially visible, every term marked, Backdrop and pictures and English comparison enabled. Opening Script took 83–200 ms, browsing from #813 to #659 took 30–40 ms and switching to Japanese took 274–494 ms. | One sample each at Chromium 1440×900, 320×568 and WebKit 390×844 with blank images. No comparative Timo speed claim or production percentile. |
-| Loading | The list mounts 48 cards per batch. History and search results grow by 24. Cross-story search uses two workers and 12 sections per explicit batch. On the optimized local player both engines waited for all 11,901,783 transfer bytes before opening the verified 8,925,926-byte film. | Slow connections can delay first play. Skip remains available. Missing or malformed media retains a description, still or fallback effect. No separate 2K/60 fps, frame export or alternate render was verified. |
+| Loading | The list mounts 48 cards per batch. History and search results grow by 24. Cross-story search uses two workers and 12 sections per explicit batch. On local build `t1KxWbVFm5QAS8sqSbcvy` both engines waited for all 11,901,783 transfer bytes before opening the verified 8,925,926-byte film. | Slow connections can delay first play. Skip remains available. Missing or malformed media retains a description, still or fallback effect. No separate 2K/60 fps, frame export or alternate render was verified. |
 
 For a local replay, set `DATA` to the data checkout containing the commits
 in the pins. Set `STORY_READER_FIXTURE_DIR` and `STORY_MOTION_FIXTURE_DIR`

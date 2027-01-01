@@ -53,7 +53,7 @@ export default function StoryReadingStats({ entries, sections, children }: {
       </div>
       <p className={styles.estimate} role="status">
         {full === undefined ? t('stats.invalidSpeed') : days === undefined ? t('stats.invalidDay') :
-          <><strong>{days ? t('stats.remaining', { days }) : t('stats.complete')}</strong> · {t('stats.all', { time: duration(full) })}</>}
+          <><strong>{days ? t('stats.remaining', { days, shown: number.format(days) }) : t('stats.complete')}</strong> · {t('stats.all', { time: duration(full) })}</>}
       </p>
       <table className={`${styles.stats} ${styles.words}`}>
         <caption>{t('stats.source')}</caption>

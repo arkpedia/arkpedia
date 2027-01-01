@@ -207,7 +207,7 @@ export const STORY_TEXT = defineText('story', 'Story', {
   'stats.invalidDay': 'Enter 1 to 1,440 minutes per day.',
   'stats.duration': '{hours}h {minutes}m',
   'stats.minutes': '{minutes}m',
-  'stats.remaining': '{days, plural, one {# day left} other {# days left}}',
+  'stats.remaining': '{days, plural, one {{shown} day left} other {{shown} days left}}',
   'stats.all': '{time} total',
   'stats.complete': 'All scripts read',
   'library.noStats': 'No titles have progress tracking yet.',
