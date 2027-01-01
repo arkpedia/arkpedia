@@ -149,6 +149,14 @@ isolate loads all of it before it answers. On 2026-10-23 it was 36.6 MB (6.5 MB 
   `lib/content/release.ts`, not `lib/content/server.ts`, whose `withContentPage` loads tables.
 - **libcurl.js**, the account import's 2 MB WebAssembly transport. Only the browser runs it, and the
   server build ignores it (`next.config.js`).
+- **Story Reader playback.** The server renders the reader shell and retains the episode index.
+  After hydration, the browser loads a selected episode's effects, particle schedules and
+  animated panel renderer. The server rules in `next.config.js` exclude the dynamic
+  `./storyEffectData` directory while preserving the separate `./storyEffectData.json` index.
+  The Integrated Strategies page likewise renders its header and prepares its props on the
+  server, then mounts its planner in the browser. Run
+  `node --test scripts/tests/test-story-worker-bundle.mjs` to check both webpack graphs
+  when changing these imports.
 - **data/operator-voice-lines.json** (4.2 MB) is read from `data/` when first asked for
   (`lib/operators/operatorVoices.ts`). Only code that has already read an operator's record from
   `data/` asks for it.

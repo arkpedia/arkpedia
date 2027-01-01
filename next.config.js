@@ -86,6 +86,11 @@ const nextConfig = {
     }));
     // CCB is client-only. Keep its calculator and board out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /\/ccb\/BattleplanLoader$/ }));
+    // The IS page renders the header and supplies the props. Its planner uses ssr: false.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/components\/is-planner\/Planner$/,
+      contextRegExp: /pages[\\/]game-modes$/,
+    }));
     // Admin is drawn in the browser only (components/dashboard/CampaignDashboardClient.tsx),
     // and so are the views it loads on demand: they use the authenticated API after opening.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
@@ -110,6 +115,17 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^(?:\.\/(TerraEnvironment|TerraModel|TerraMotion|terraIntroRender)|@\/components\/story\/PeopleConnections)$/,
       contextRegExp: /(?:components|pages)[\\/]story$/,
+    }));
+    // The reader loads one episode after hydration. Exclude its dynamic import
+    // context and the particle schedules, but keep the storyEffectData.json index.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^\.\/(?:storyEffectData\/?|storyParticleEmissions\.json)$/,
+      contextRegExp: /lib[\\/]story$/,
+    }));
+    // Only browser effects and the local sequence picker start the panel renderer.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/lib\/story\/storyPanelTimeline$/,
+      contextRegExp: /components[\\/]story$/,
     }));
     return config;
   },
