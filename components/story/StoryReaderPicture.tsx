@@ -39,21 +39,33 @@ function compactCanvas(img: HTMLImageElement) {
   if (naturalHeight === naturalWidth && (naturalWidth === 512 || naturalWidth === 256)
       && img.src.includes('/avg_npc_')) return naturalWidth;
 }
-// Keep a solid silhouette below the fading colour layer. Both use the same
-// decoded PNG, so transparent hair and costume edges never fill the frame.
-function PaintedImage({ mask, ...props }: ContentImgProps & { mask?: Mask }) {
-  if (!mask || !mask[0] && !mask[1]) return <ContentImg {...props} />;
+function portraitMask(mask?:Mask) {
+  if (!mask || !mask[0] && !mask[1]) return;
   const start = clamp(mask[0], 0, 1);
   const end = clamp(mask[1], start, 1);
   // Portraits are square, but object-fit can leave space below the PNG on
   // narrow screens. Measure mask stops against the painted height.
   const stop = (value: number) => 'min(' + 100 * value + '%, calc(var(--portrait-width) * ' + value + '))';
+  return 'linear-gradient(transparent ' + stop(start) + ', black ' + stop(end) + ')';
+}
+
+// Keep a solid silhouette below the fading colour layer. Both use the same
+// decoded PNG, so transparent hair and costume edges never fill the frame.
+function PaintedImage({ src, mask, slot, enter, out, close, padded, compact, onLoad, onAnimationEnd, onError }:
+  Pick<ContentImgProps, 'onLoad' | 'onAnimationEnd' | 'onError'> & {
+    src:string; mask?:Mask; slot?:StorySlot; enter?:boolean; out?:'swap'|'leave';
+    close?:boolean; padded?:boolean; compact?:number;
+  }) {
+  const maskImage = portraitMask(mask);
+  const paint = <ContentImg src={src} alt="" data-slot={slot} data-story-enter={enter} data-story-out={out}
+    data-close-portrait={close} data-padded-portrait={padded} data-story-compact={compact}
+    style={maskImage ? { maskImage } : undefined} onLoad={onLoad} onAnimationEnd={onAnimationEnd} onError={onError} />;
+  if (!maskImage) return paint;
   return <>
-    <ContentImg {...props} data-slot={undefined} data-story-silhouette=""
-      onLoad={undefined} onAnimationEnd={undefined} onError={event => { event.currentTarget.hidden = true; }} />
-    <ContentImg {...props} style={{
-      maskImage: 'linear-gradient(transparent ' + stop(start) + ', black ' + stop(end) + ')',
-    }} />
+    <ContentImg src={src} alt="" data-story-silhouette="" data-story-enter={enter} data-story-out={out}
+      data-close-portrait={close} data-padded-portrait={padded} data-story-compact={compact}
+      onError={event => { event.currentTarget.hidden = true; }} />
+    {paint}
   </>;
 }
 
@@ -124,11 +136,11 @@ function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
     data-story-entry={turn && track?.enter || undefined} data-story-exit={turn && track?.exit || undefined}
     data-dim={dim || undefined} data-story-actor={timeline && action?.action || undefined}
     data-story-track={timeline ? track?.actions.length : undefined} style={properties}>
-    {image && <PaintedImage key={mount} src={image} mask={mask} alt="" data-slot={slot}
-      data-story-enter={automatic && entering || undefined}
-      data-close-portrait={slot && closePortrait(decoded?.src ?? image)}
-      data-padded-portrait={slot && paddedPortrait(decoded?.src ?? image)}
-      data-story-compact={slot && decoded?.compact}
+    {image && <PaintedImage key={mount} src={image} mask={mask} slot={slot}
+      enter={automatic && entering || undefined}
+      close={slot && closePortrait(decoded?.src ?? image)}
+      padded={slot && paddedPortrait(decoded?.src ?? image)}
+      compact={slot && decoded?.compact}
       onAnimationEnd={() => setEntering(false)}
       onLoad={event => {
         setEntering(!!automatic && !!slot && !loaded);
@@ -140,11 +152,11 @@ function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
         setLoaded(undefined);
         setFailed(old => new Set(old).add(image));
       }} />}
-    {previous && previous.src !== image && <PaintedImage src={previous.src} mask={previous.mask} alt=""
-      data-story-out={image ? 'swap' : 'leave'}
-      data-close-portrait={slot && closePortrait(previous.src)}
-      data-padded-portrait={slot && paddedPortrait(previous.src)}
-      data-story-compact={slot && previous.compact}
+    {previous && previous.src !== image && <PaintedImage src={previous.src} mask={previous.mask}
+      out={image ? 'swap' : 'leave'}
+      close={slot && closePortrait(previous.src)}
+      padded={slot && paddedPortrait(previous.src)}
+      compact={slot && previous.compact}
       onError={event => { event.currentTarget.hidden = true; }} />}
   </div>;
 }

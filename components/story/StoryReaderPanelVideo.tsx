@@ -7,7 +7,7 @@ import { privateStoryFilms, storyFilms, storyFilmSource, type StoryFilm, type St
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { STORY_TEXT } from './strings';
 import styles from './StoryReaderPanelVideo.module.css';
-import reader from './StoryReader.module.css';
+import readerStyles from './StoryReader.module.css';
 
 // A choice and playback position belong to this film on this page only.
 // Object URLs exist only while the matching player is open.
@@ -163,7 +163,7 @@ export function StoryFilmPresentation({ cue, stage, timed, finish, tail = 0, sus
     }
   }, [cue.at, phase, timed, tail, closing]);
   return <>
-    {!closing && <div className={reader.trigger}>
+    {!closing && <div className={readerStyles.trigger}>
       <button type="button" className="btn-bare" aria-haspopup="dialog" onClick={() => setPhase('open')}>
         <span data-story-trigger="video">{t('reader.trigger.video')}</span>
       </button>

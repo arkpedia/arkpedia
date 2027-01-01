@@ -1,11 +1,11 @@
 import pin from '../../config/story-supplement.json';
-import reader from '../../.cache/story-supplement/reader.json';
 import type { StoryJourney, StoryNameUse, StoryPeople, StoryStats } from './nativeStory';
 import type { NpcEntry } from './npcArchive';
 import { tally } from './nativeStoryStats';
 import { appearanceStamp } from './sharedAppearanceIndex';
 import { supplementedReader } from './storyRelease';
 
+const { reader } = pin;
 type Visit = typeof reader.visits[number];
 const visits = new Map(reader.visits.map(row => [row.id, row]));
 const { title, chapter } = reader;

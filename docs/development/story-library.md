@@ -27,8 +27,12 @@ after matching the original cast and checking each speaker's prior counts.
 The Sharp and Stormeye archive entries use the same visits. The shared
 appearance index still addresses the original unfiltered cast.
 
-The helper keeps derived metadata in `.cache/story-supplement/`. It writes
-no game records into the source or content export. A replacement Story
+The helper caches verified downloads and the combined date tables under
+`.cache/story-supplement/`. The Worker and browser share the compact
+reader projection in `config/story-supplement.json`. Every pull reconstructs
+it from the verified chapter and manifest and rejects any mismatch before
+writing files. This keeps local cache files out of the deployed reader.
+The helper writes no game records into the source or content export. A replacement Story
 package should include the chapter in its reader, People and NPC files.
 When changing the package pin, compare them to the complete import and
 remove the compatibility files after verifying the seven bookmarks.

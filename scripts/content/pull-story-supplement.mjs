@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fetchAsset } from '../../lib/assets/githubRetry.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -74,8 +75,10 @@ export async function pullStorySupplement(root = process.cwd(), fetchImpl = glob
     }
     return { id, source, name, lines, firstLine, firstPart: first.index, before };
   });
-  pending.set(path.join(directory, 'reader.json'),
-    JSON.stringify({ chapter, title, revision, artRevision, redirects, pairs, visits }) + '\n');
+  // The Worker and browser share these compatibility offsets. Keep them on
+  // the immutable pin and check them against the entire verified chapter.
+  const reader = { chapter, title, revision, artRevision, redirects, pairs, visits };
+  if (!isDeepStrictEqual(pin.reader, reader)) throw Error('Mismatched Story reader projection');
   pending.set(path.join(directory, 'dates.json'), JSON.stringify({ releases, manga }) + '\n');
   for (const [file, bytes] of pending) {
     if (fs.existsSync(file) && fs.readFileSync(file).equals(Buffer.from(bytes))) continue;

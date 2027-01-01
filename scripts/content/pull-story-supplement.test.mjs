@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { build } from 'esbuild';
 import { pullStorySupplement } from './pull-story-supplement.mjs';
 
 const hash = text => createHash('sha256').update(text).digest('hex');
@@ -24,12 +26,14 @@ function fixture(t) {
     input[folder + 'sandbox_2/' + index + '.json'] = JSON.stringify([{ text: String(index) }]);
     return { index, path: 'obt/sandboxperm/sandbox_2/sandbox_2_' + index, cast: [] };
   });
-  input[folder + 'sandbox_2.json'] = JSON.stringify({ sections, cast: [], revision, artRevision: revision });
+  const metadata = { title: 'Chapter', revision, artRevision: revision, redirects: {}, pairs: [] };
+  input[folder + 'sandbox_2.json'] = JSON.stringify({ sections, cast: [], ...metadata });
   const files = Object.fromEntries(Object.entries(input).filter(([name]) => name.startsWith(folder + 'sandbox_2'))
     .map(([name, text]) => [name.slice(folder.length), hash(text)]));
   const manifest = { version: 1, package: revision, revision, artRevision: revision, files };
   input[folder + 'manifest.json'] = JSON.stringify(manifest);
   const pin = { repository: 'arkpedia/arkpedia-data', revision, package: revision,
+    reader: { chapter: 'sandbox_2', ...metadata, visits: [] },
     manifest: hash(input[folder + 'manifest.json']),
     dates: { 'story-release-dates.json': hash(input[folder + 'story-release-dates.json']),
       'story-manga-dates.json': hash(input[folder + 'story-manga-dates.json']) } };
@@ -51,6 +55,7 @@ test('older live and browser sources keep their own records while the Story pack
   await pullStorySupplement(root, fetch);
   assert.deepEqual(requested.sort(), Object.keys(input).sort());
   assert.ok(!fs.existsSync(path.join(root, 'data')));
+  assert.ok(!fs.existsSync(path.join(root, '.cache/story-supplement/reader.json')));
   const output = path.join(root, 'public/story-reader-supplement', revision);
   assert.deepEqual(fs.readdirSync(output).sort(), ['sandbox_2', 'sandbox_2.json']);
   assert.equal(fs.readdirSync(path.join(output, 'sandbox_2')).length, 7);
@@ -71,6 +76,36 @@ test('native date tables are used without fetching either fallback', async t => 
   await pullStorySupplement(root, fetch);
   assert.equal(requested.length, 9);
   assert.ok(requested.every(name => name.startsWith(folder) && !name.endsWith('-dates.json')));
+});
+
+test('the verified chapter must match the pinned reader projection before any writes', async t => {
+  const { root, fetch, write, pin } = fixture(t);
+  pin.reader.visits.push({ id: 'unverified' });
+  write('config/story-supplement.json', pin);
+  await assert.rejects(pullStorySupplement(root, fetch), /Mismatched Story reader projection/);
+  assert.ok(!fs.existsSync(path.join(root, 'public')));
+  assert.ok(!fs.existsSync(path.join(root, '.cache')));
+});
+
+test('the reader bundles its verified pin and runs without a local build cache', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'story-trace-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const require = createRequire(import.meta.url);
+  const { nodeFileTrace } = require('next/dist/compiled/@vercel/nft');
+  const pin = require('../../config/story-supplement.json');
+  const outfile = path.join(root, 'reader.cjs');
+  const { metafile } = await build({ entryPoints: ['lib/story/storySupplement.ts'], outfile,
+    platform: 'node', bundle: true, minify: true, metafile: true,
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_LOCAL_TERRA_ART': '""' } });
+  // Next also traces the source graph. Even an inlined cache import would leak.
+  assert.ok(metafile.inputs['config/story-supplement.json']);
+  assert.deepEqual(Object.keys(metafile.inputs).filter(file => file.startsWith('.cache/')), []);
+  const { fileList, warnings } = await nodeFileTrace([outfile], { base: root });
+  assert.deepEqual([...warnings], []);
+  assert.deepEqual([...fileList], ['reader.cjs']);
+  const { revision, artRevision } = pin.reader;
+  assert.deepEqual(require(outfile).withAnchorContinuation({ revision, artRevision }, 'main_17').next,
+    { chapter: 'sandbox_2', part: 0 });
 });
 
 test('a transient raw GitHub 404 retries the same immutable data record', async t => {
