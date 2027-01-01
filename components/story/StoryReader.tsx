@@ -1,3 +1,4 @@
+import type { useStoryReaderSettings } from './useStoryReaderSettings';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from '@/lib/settings/useReducedMotion';
@@ -5,7 +6,7 @@ import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useRouter } from 'next/router';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { focusReaderPicker, readerKeyBlocked, readerOverlayOpen, ReaderExit, ReaderModes, Tool, useReaderFocus, useReaderFullscreen } from './StoryReaderTools';
+import { focusReaderPicker, readerKeyBlocked, readerOverlayOpen, ReaderExit, ReaderModes, Tool } from './StoryReaderTools';
 import { filmPart } from '@/lib/story/storyFilms';
 import tools from './StoryReaderTools.module.css';
 import { storyLinesSnapshot } from '@/lib/story/storySnapshot';
@@ -24,10 +25,10 @@ import { currentVisit, useStoryDeparture, type useStoryTrail } from '@/lib/story
 import { STORY_TEXT } from './strings';
 
 import { readFavorite, setStoryFavorite, type StoryFavorite } from '@/lib/story/storyFavorites';
-import { migrateLocalReplies, readReplies, saveReplies, STORY_REPLIES_EVENT } from '@/lib/story/storyReplies';
-import { defaultReaderOptions, useReaderPreferences } from '@/lib/story/readerSettings';
+import { readReplies, saveReplies, STORY_REPLIES_EVENT } from '@/lib/story/storyReplies';
+import { defaultReaderOptions } from '@/lib/story/readerSettings';
 import { canAutoRead } from '@/lib/story/readerNavigation';
-import { StoryTextContext, useRegionalScript, useStoryLanguagePreference } from './StoryReaderLanguage';
+import { StoryTextContext, useRegionalScript } from './StoryReaderLanguage';
 import { DialogueLog, ReadingSettings } from './StoryReaderOptions';
 import { StoryTerms } from './StoryTerms';
 import { FavoriteList, SavePassage } from './StoryFavorites';
@@ -45,30 +46,6 @@ function linkedLine(length: number) {
   if (!match) return;
   const line = Number(match[1]);
   if (line < length) return line;
-}
-
-/** The route swaps the section, retaining the current reading session. */
-export function useStoryReaderSettings() {
-  const preferences = useReaderPreferences();
-  const language = useStoryLanguagePreference();
-  useEffect(migrateLocalReplies, []);
-  const [note, setNote] = useState('');
-  useEffect(() => {
-    if (!note) return;
-    const id = setTimeout(() => setNote(''), 5000);
-    return () => clearTimeout(id);
-  }, [note]);
-  const focus = useReaderFocus((preferences.options?.focusBar ?? 'none') !== 'none');
-  const fullscreen = useReaderFullscreen();
-  // This ref lives on the reader page, beyond a single keyed section.
-  // A copied #line-0 address carries no Continue intent.
-  const continuation = useRef<string | undefined>(undefined);
-  const { setClean } = focus;
-  useEffect(() => {
-    const saved = currentVisit()?.reader;
-    if (saved) setClean(saved.clean);
-  }, [setClean]);
-  return { ...focus, ...fullscreen, ...preferences, language, note, setNote, continuation };
 }
 
 export default function StoryReader({ id, chapter, section, settings, origin }: {

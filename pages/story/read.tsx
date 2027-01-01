@@ -17,12 +17,19 @@ import { useStoryProgress } from '@/lib/story/storyProgress';
 import { distinctStorySections, isStoryPartRead } from '@/lib/story/storyAliases';
 import { resumeStory, useReaderBookmarks } from '@/lib/story/readerBookmarks';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
-import StoryReader, { useStoryReaderSettings } from '@/components/story/StoryReader';
-import StoryFilmReader from '@/components/story/StoryFilmReader';
+import { useStoryReaderSettings } from '@/components/story/useStoryReaderSettings';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
-const MangaReader = dynamic(() => import('@/components/story/MangaReader'));
+function ReaderLoading() {
+  const t = useSiteText(STORY_TEXT);
+  return <p role="status">{t('reader.loading')}</p>;
+}
+
+// The query and the selected chapter resolve only after hydration.
+const StoryReader = dynamic(() => import('@/components/story/StoryReader'), { ssr: false, loading: ReaderLoading });
+const StoryFilmReader = dynamic(() => import('@/components/story/StoryFilmReader'), { ssr: false, loading: ReaderLoading });
+const MangaReader = dynamic(() => import('@/components/story/MangaReader'), { ssr: false, loading: ReaderLoading });
 interface Props { chapters?: NativeStories; comics?: Record<string, string> }
 export default function StoryReaderPage({ comics }: Props) {
   const { query } = useRouter();
@@ -76,7 +83,7 @@ function ScriptReaderPage({ restoring, pending }: { restoring: boolean; pending:
     <main className={tools.shell}>
       <h1 className="story-access-title">{title}</h1>
       {(loading || !chapter || !selected && !opening) && <div className={tools.notice}><ReaderExit back={library} origin={back} /><ReaderExit /></div>}
-      {loading ? <p role="status">{t('reader.loading')}</p> : opening
+      {loading ? <ReaderLoading /> : opening
         ? <StoryFilmReader next={filmTitle ? { ...opening, title:filmTitle } : opening} library={library} origin={back} /> : chapter && selected
         ? <StoryReader key={key + '/' + selected.index} id={key} chapter={chapter} section={selected} settings={settings} origin={back} />
         : <div className="waiting-box"><h2>{t('reader.choose')}</h2><p>{t('reader.unavailable')}</p>

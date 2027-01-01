@@ -29,7 +29,7 @@ import { storyMapLabelId } from '@/lib/i18n/recordEditorialText';
  */
 
 const RECT = 'M0 0H64V64H0z';
-const StoryLibrary = dynamic(() => import('./StoryLibrary'));
+const StoryLibrary = dynamic(() => import('./StoryLibrary'), { ssr: false });
 const ink = (color: string | null) => (!color ? 'none' : color.toLowerCase() === '#000000' ? 'var(--text)' : color);
 const MAX_SCALE = 1;
 const STEP = 1.5;

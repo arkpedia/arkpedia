@@ -122,8 +122,17 @@ const nextConfig = {
       resourceRegExp: /^(?:\.\/(TerraEnvironment|TerraModel|TerraMotion|terraIntroRender)|@\/components\/story\/PeopleConnections)$/,
       contextRegExp: /(?:components|pages)[\\/]story$/,
     }));
+    // Query state starts on Terra, with no open chapter. The library, dialogs
+    // and playback engines render only in the browser after hydration.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/components\/story\/(ChapterDialog|StoryReader|StoryFilmReader|MangaReader)$/,
+      contextRegExp: /pages(?:[\\/]story)?$/,
+    }), new webpack.IgnorePlugin({
+      resourceRegExp: /^\.\/(StoryLibrary|StoryFurniture)$/,
+      contextRegExp: /components[\\/]story$/,
+    }));
     // The reader loads one episode after hydration. Exclude its dynamic import
-    // context and the particle schedules, but keep the storyEffectData.json index.
+    // context and the particle schedules from any remaining server imports.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^\.\/(?:storyEffectData\/?|storyParticleEmissions\.json)$/,
       contextRegExp: /lib[\\/]story$/,

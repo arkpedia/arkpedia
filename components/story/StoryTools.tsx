@@ -13,7 +13,7 @@ import { STORY_TEXT } from './strings';
 import styles from './StoryNav.module.css';
 import utility from './StoryUtility.module.css';
 
-const StoryFurniture = dynamic(() => import('./StoryFurniture'));
+const StoryFurniture = dynamic(() => import('./StoryFurniture'), { ssr: false });
 
 export interface Tools {
   reader: string;

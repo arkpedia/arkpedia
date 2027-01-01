@@ -14,7 +14,7 @@ import StoryDataDialog from '@/components/story/StoryDataDialog';
 import { useReaderBookmarks, type ReaderBookmark } from '@/lib/story/readerBookmarks';
 import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/storyProgress';
 import { canonicalStoryPart, distinctStoryChapters, isStoryPartRead } from '@/lib/story/storyAliases';
-import ChapterDialog from '@/components/story/ChapterDialog';
+import dynamic from 'next/dynamic';
 import StoryMapView, { type ChapterOpener } from '@/components/story/StoryMapView';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
 import { useQueryRecord, useQueryState } from '@/lib/hooks/useQueryState';
@@ -29,6 +29,8 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { slot, withSlots } from '@/components/pulls/withSlots';
+
+const ChapterDialog = dynamic(() => import('@/components/story/ChapterDialog'), { ssr: false });
 
 // The map, original diagram and library share a single linkable chapter picker.
 const READER = 'https://arknights.timo.beer/index.html';
