@@ -7,6 +7,53 @@ const showConnections = async (page: Page) => {
   return page.getByRole('region', { name: 'Connections', exact: true });
 };
 
+test('ambient roles keep the scene and spoken text without a profile or badge in either mode', async ({ page, isMobile }) => {
+  await page.addInitScript(mobile => localStorage.setItem('theme', mobile ? 'light' : 'dark'), isMobile);
+  await page.goto('/story/read?chapter=main_0&part=0#line-106');
+  const dialogue = page.locator('[data-reader-dialogue]');
+  await expect(dialogue).toContainText('Roger!');
+  await expect(dialogue.locator('strong')).toHaveText('Guard');
+  await expect(dialogue.locator('a, img')).toHaveCount(0);
+  await expect(page.locator('img[src*="char_013_riop.png"]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Script', exact: true }).click();
+  await expect(page.locator('#line-106 strong')).toHaveText('Guard');
+  await expect(page.locator('#line-33 strong')).toHaveText('Medic');
+  await expect(page.locator('#line-106 a, #line-33 a, #line-106 img, #line-33 img')).toHaveCount(0);
+  await expect(page.locator('#line-34 a')).toHaveAttribute('href', '/story/people?person=char_002_amiya');
+  await page.goto('/story/read?chapter=story_hmau_set_1&part=0#line-0');
+  await expect(page.locator('#line-0 strong')).toHaveText('Passerby A');
+  await expect(page.locator('#line-0 a, #line-0 img')).toHaveCount(0);
+  await page.goto('/story/read?chapter=act33side&part=3#line-19');
+  await expect(page.locator('#line-19 strong')).toHaveText('Courier');
+  await expect(page.locator('#line-19 a, #line-19 img')).toHaveCount(0);
+  await page.goto('/story/read?chapter=act10d5&part=0#line-75');
+  await expect(page.locator('#line-75 a')).toHaveAttribute('href', '/story/people?person=char_198_blackd');
+  await page.goto('/story/people?person=npc_Guard');
+  await expect(page.getByRole('status').filter({ hasText: /speaker is missing/ })).toBeVisible();
+});
+
+test('a borrowed name or mask keeps the script label without linking the first wearer', async ({ page, isMobile }) => {
+  await page.addInitScript(mobile => localStorage.setItem('theme', mobile ? 'light' : 'dark'), isMobile);
+  await page.goto('/story/read?chapter=main_3&part=13#line-59');
+  const dialogue = page.locator('[data-reader-dialogue]');
+  await expect(dialogue.locator('strong')).toHaveText('Skullshatterer');
+  await expect(dialogue.locator('a, img')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Script', exact: true }).click();
+  await expect(page.locator('#line-59 strong')).toHaveText('Skullshatterer');
+  await expect(page.locator('#line-59 a, #line-59 img')).toHaveCount(0);
+  await page.goto('/story/read?chapter=main_3&part=3#line-20');
+  await expect(page.locator('#line-20 a')).toHaveAttribute('href', '/story/people?person=npc_Skullshatterer');
+  await page.goto('/story/read?chapter=act47side&part=0#line-64');
+  await expect(page.locator('#line-64 strong')).toHaveText('Oakley');
+  await expect(page.locator('#line-64 a, #line-64 img')).toHaveCount(0);
+  await page.goto('/story/people?person=act47side_Oakley');
+  await expect(page.getByRole('heading', { name: 'Oakley', exact: true })).toBeVisible();
+  await showConnections(page);
+  await page.getByRole('button', { name: 'Journey', exact: true }).click();
+  const journey = page.getByRole('region', { name: 'Journey', exact: true });
+  await expect(journey.locator('[href="/story/read?chapter=act47side&part=3#line-1"]')).toContainText('69 lines');
+});
+
 test('People separates dialogue exchanges, chapter speakers, journeys and operator records', async ({ page }) => {
   const ids = ['char_311_mudrok', 'char_102_texas', 'char_140_whitew', 'char_103_angel'];
   const files: string[] = [];
@@ -45,24 +92,18 @@ test('People separates dialogue exchanges, chapter speakers, journeys and operat
   await expect(dialog.getByRole('link', { name: /Before Tomorrow/ })).toHaveAttribute('href', '/story/read?chapter=story_folnic_set_1&part=0#line-0');
   await expect(dialog.getByRole('link', { name: /TW-8/ })).toHaveAttribute('href', '/story/read?chapter=act11d0&part=17#line-25');
   await page.keyboard.press('Escape');
-  await expect(contacts.getByRole('link', { name: /Sarkaz Warrior/ })).toHaveCount(3);
+  await expect(contacts.getByRole('link', { name: /Sarkaz Warrior/ })).toHaveCount(0);
   const operators = contacts.getByRole('button', { name: 'Operators & NPCs' });
   await operators.click();
-  // Two roles have independently verified art. The third remains
-  // text-only, and neither of the shared sprites merges unrelated profiles.
-  const pictured = contacts.getByRole('link', { name: /Sarkaz Warrior/ });
-  await expect(pictured).toHaveCount(2);
-  await expect(pictured.filter({ hasText: 'Twilight of Wolumonde' })).toHaveCount(1);
-  await expect(pictured.filter({ hasText: 'Mudrock [1]' })).toHaveCount(1);
-  await expect(pictured.locator('img[src$="/avg_npc_053.webp"]')).toHaveCount(2);
+  await expect(contacts.getByRole('link', { name: /Sarkaz Warrior/ })).toHaveCount(0);
+  await expect(contacts.getByRole('link', { name: /Folinic/ }).locator('img')).toHaveCount(1);
   await operators.click();
   const filter = contacts.getByRole('searchbox');
   await filter.fill('Sarkaz Warrior');
-  await expect(contacts.getByRole('link')).toHaveCount(3);
-  await expect(contacts.getByRole('button', { name: /80 exchanges with Sarkaz Warrior · Rewinding Breeze/ })).toBeVisible();
-  await expect(contacts.getByRole('button', { name: /68 exchanges with Sarkaz Warrior · Twilight of Wolumonde/ })).toBeVisible();
-  await filter.fill('In Kazdel');
-  await expect(contacts.getByRole('button', { name: /13 exchanges with Sarkaz Warrior/ })).toBeVisible();
+  await expect(contacts.getByRole('link')).toHaveCount(0);
+  await filter.fill('Big Bob');
+  await expect(contacts.getByRole('link')).toHaveCount(1);
+  await expect(contacts.getByRole('button', { name: /18 exchanges with Big Bob/ })).toBeVisible();
   const search = page.getByRole('combobox', { name: 'Find a character' });
   await search.fill('Texas');
   await search.press('Enter');
@@ -164,11 +205,16 @@ test('People anchors wheel at the pointer, pans without selecting and reaches st
   await expect.poll(async () => (await selected.boundingBox())!.x).toBeGreaterThan(moved.x + 60);
   await expect(page).toHaveURL(/\/story\/people$/);
   const search = page.getByRole('combobox', { name: 'Find a character' });
-  await search.fill('Medic Operator');
-  await expect.poll(() => page.getByRole('option').count()).toBeGreaterThan(20);
+  for (const role of ['Medic Operator', 'Passerby A', 'Sarkaz Warrior', 'Lord Ameer', 'Greytail', 'Sudaram']) {
+    await search.fill(role);
+    await expect(page.getByText('No matching character', { exact: false })).toBeVisible();
+    await expect(page.getByRole('option')).toHaveCount(0);
+  }
+  await search.fill('Bitter Root');
+  await expect(page.getByRole('option')).toHaveCount(1);
   await search.press('ArrowDown');
   await search.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Medic Operator' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bitter Root' })).toBeVisible();
   await page.goto('/story/people?person=char_450_necras');
   await expect(graph.locator('[data-person="char_450_necras"]')).toBeVisible();
   // Eblana's and Loughshinny's dialogue now connects the two sisters.
@@ -219,15 +265,32 @@ test('People touch zoom survives opening the dossier and reaching the edge of th
 
 test('People gives even a story-specific pair enough room to read a single exchange', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  const name = "'Little Handy' from the Institute of Facility Management";
-  await page.goto('/story/people?person=' + encodeURIComponent('act34side_' + name));
+  await page.goto('/story/people?person=story_quercu_set_1_Corinna');
   const graph = page.locator('[data-network]');
-  await expect(graph.locator('[aria-current]')).toContainText('L');
-  await expect(graph.getByRole('button', { name: /Read 1 exchange with/ }).first()).toBeVisible();
-  await showConnections(page);
-  const title = page.getByRole('heading', { name });
+  const active = graph.locator('[data-person="story_quercu_set_1_Corinna"][aria-current="true"]');
+  await expect(active).toContainText('Corinna');
+  await expect(active.locator('img')).toHaveCount(0);
+  const exchange = graph.getByRole('button', { name: 'Read 1 exchange with Derlyn · Quercus [1]', exact: true });
+  await expect(exchange).toHaveText('1');
+  await exchange.click();
+  const pair = page.getByRole('dialog', { name: 'Corinna × Derlyn' });
+  await expect(pair.getByRole('link')).toHaveAttribute('href', '/story/read?chapter=story_quercu_set_1&part=0#line-480');
+  await page.keyboard.press('Escape');
+  await expect(exchange).toBeFocused();
+  // The earlier single-exchange fixture was a device identified in act34side/1.
+  const device = "act34side_'Little Handy' from the Institute of Facility Management";
+  await page.goto('/story/people?person=' + encodeURIComponent(device));
+  await expect(page.getByRole('status').filter({ hasText: /speaker is missing/ })).toBeVisible();
+});
+
+test('the expanded dossier fits the full name of the musician Frost at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/story/people?person=npc_Frost_(Alive_Until_Sunset)');
+  const title = page.getByRole('heading', { name: 'Frost (Alive Until Sunset)', exact: true });
   await expect(title).toBeVisible();
-  expect(await title.locator('span').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await showConnections(page);
+  await expect(title.locator('span')).toHaveCSS('white-space', 'normal');
+  expect(await title.locator('span').evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -370,7 +433,7 @@ test('the partner sees one NPC contact and homonyms stay distinct', async ({ pag
   await search.fill('Dario');
   await expect(page.getByRole('option')).toHaveCount(2);
   await page.getByRole('option').filter({ hasText: 'Dur-nar [2]' }).click();
-  await expect(page.locator('[aria-current="true"][data-person]')).toHaveAttribute('data-person', 'npc_Dario');
+  await expect(page.locator('[aria-current="true"][data-person]')).toHaveAttribute('data-person', 'story_durnar_set_2_Dario');
 });
 
 test('real names and alternate operators lead to a single searchable base profile and all exchanges', async ({ page, isMobile }) => {
@@ -554,7 +617,9 @@ test('chapter 17 displays one Hellagur portrait while the Solemn Soldier dialogu
   });
   await page.goto('/story?view=list&chapter=main_17');
   const cast = page.locator('.story-episode-cast').first();
-  await expect(cast.getByRole('link')).toHaveCount(5);
+  await expect(cast.getByRole('link')).toHaveCount(4);
+  expect(await cast.getByRole('link').evaluateAll(rows => rows.map(row => row.getAttribute('title'))))
+    .toEqual(['Vasily', 'Hellagur', "Kal'tsit", 'Tulin']);
   await expect(cast.locator('a[title="Hellagur"]')).toHaveCount(1);
   await expect(cast.locator('a[title="Solemn Soldier"]')).toHaveCount(0);
   await expect(cast.locator('img[src*="Hellagur"]')).toHaveCount(1);
@@ -571,47 +636,77 @@ test('chapter 17 displays one Hellagur portrait while the Solemn Soldier dialogu
   await expect(page.locator('[data-line="233"]')).toBeVisible();
 });
 
-test('local story art reaches Witte in the chapter, transcript, graph, dossier, search and full preview', async ({ page }) => {
-  test.skip(!localPortraits, 'Requires local story portrait thumbnails');
-  const icon = '/local-story-portraits-v25/avg_npc_1984_1.webp';
+test('Witte keeps his chapter scene and transcript while the graph, search and preview share one dossier', async ({ page, isMobile }) => {
+  await page.addInitScript(mobile => localStorage.setItem('theme', mobile ? 'light' : 'dark'), isMobile);
+  const archiveIcon = /\/npc-icons\/Islam%20Witte\.webp$/;
+  const archiveArt = /\/assets\/dyn\/avg\/characters\/avg_npc_076\.png$/;
+  const dimensions = (img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight];
   await page.goto('/story?view=list&chapter=main_17');
   const portrait = page.locator('.story-episode-cast a[title="Witte"] img').first();
   await portrait.scrollIntoViewIfNeeded();
-  await expect(portrait).toHaveAttribute('src', icon);
-  await expect.poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(180);
+  // The pin keeps its existing thumbnail. A fresh compile has the scoped
+  // archive claim and supplies the canonical icon here.
+  await expect(portrait).toHaveAttribute('src', /\/(?:story-map\/portraits\/avg_npc_1984_1|npc-icons\/Islam%20Witte)\.webp$/);
+  const icon = (await portrait.getAttribute('src'))!;
+  await expect.poll(() => portrait.evaluate(dimensions)).toEqual([180, 180]);
   await page.goto('/story/read?chapter=main_17&part=3#line-118');
+  const actor = page.locator('img[src*="avg_npc_1984_1%231%241.png"]').first();
+  await expect.poll(() => actor.evaluate(dimensions)).toEqual([1348, 1348]);
   await expect(page.getByRole('link', { name: 'Witte', exact: true }).locator('img')).toHaveAttribute('src', icon);
   await page.getByRole('button', { name: 'Script', exact: true }).click();
   const line = page.locator('#line-118 a');
+  await expect(line).toHaveAttribute('href', '/story/people?person=main_17_Witte');
   await expect(line.locator('img')).toHaveAttribute('src', icon);
+  const request = page.waitForRequest(archiveArt);
   await line.click();
-  const selected = page.locator('[data-person="main_17_Witte"][aria-current="true"]');
-  await expect(selected.locator('img')).toHaveAttribute('src', icon);
-  const profile = page.getByRole('region', { name: 'Witte', exact: true });
-  await expect(profile.locator('img')).toHaveAttribute('src', icon);
-  await expect(profile).toContainText('Critical Phase Transition');
+  const selected = page.locator('[data-person="npc_Islam_Witte"][aria-current="true"]');
+  await expect(selected.locator('img')).toHaveAttribute('src', archiveIcon);
+  await expect(page.locator('[data-person="main_17_Witte"]')).toHaveCount(0);
+  const profile = page.getByRole('region', { name: 'Islam Witte', exact: true });
+  await expect(profile).toContainText('333 lines');
+  const poseUrl = (await request).url();
   const find = page.getByRole('combobox', { name: 'Find a character' });
   await find.fill('Witte');
   const results = page.getByRole('option');
-  await expect(results).toHaveCount(4);
-  await expect(results.filter({ hasText: 'Critical Phase Transition' }).locator('img')).toHaveAttribute('src', icon);
+  await expect(results).toHaveCount(1);
+  await expect(results).toContainText('Islam Witte');
+  await expect(results.locator('img')).toHaveAttribute('src', archiveIcon);
   await find.press('Escape');
-  await profile.getByRole('button', { name: 'View Witte artwork' }).click();
-  const full = page.getByRole('dialog', { name: 'Witte artwork' }).locator('img');
-  await expect(full).toHaveAttribute('src', /avg_npc_1984_1%231%241\.png$/);
-  await expect.poll(() => full.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(500);
-  await page.keyboard.press('Escape');
+  if (localPortraits) {
+    const pose = profile.locator('img');
+    await expect(pose).toHaveAttribute('src', poseUrl);
+    await expect(pose).toHaveCSS('object-fit', 'contain');
+    await expect.poll(() => pose.evaluate(dimensions).then(([w, h]) => Math.max(w, h))).toBeGreaterThan(180);
+    const size = await pose.evaluate(dimensions);
+    await profile.getByRole('button', { name: 'View Islam Witte artwork' }).click();
+    const full = page.getByRole('dialog', { name: 'Islam Witte artwork' }).locator('img');
+    await expect(full).toHaveAttribute('src', poseUrl);
+    await expect.poll(() => full.evaluate(dimensions)).toEqual(size);
+    await page.keyboard.press('Escape');
+  }
+  await showConnections(page);
+  await page.getByRole('button', { name: 'Names', exact: true }).click();
+  const names = page.getByRole('region', { name: 'Names', exact: true });
+  await names.getByRole('button', { name: /^Witte\s*296 lines/ }).click();
+  const chapter = names.locator('[href="/story/read?chapter=main_17&part=3#line-118"]');
+  await expect(chapter).toContainText('Critical Phase Transition');
+  await expect(chapter).toContainText('160 lines');
+  await expect(names.getByRole('link')).toHaveCount(4);
   await page.getByRole('button', { name: 'Back to reader' }).click();
   await expect(page.locator('#line-118')).toHaveAttribute('data-current', 'true');
 });
 
 test('profile artwork contains the complete pose above or beside the name and never substitutes an icon', async ({ page }) => {
-  const profile = page.locator('section[data-operator]');
-  for (const id of ['char_4182_oblvns','char_4132_ascln','char_4046_ebnhlz','act18side_Gertrude']) {
+  for (const [id, name] of [
+    ['char_4182_oblvns', 'Togawa Sakiko'], ['char_4132_ascln', 'Ascalon'], ['char_4046_ebnhlz', 'Ebenholz'],
+    ['act18side_Gertrude', 'Gertrude Strollo'], ['npc_Doctor', 'Doctor'],
+  ]) {
     await page.goto('/story/people?person=' + id);
+    const profile = page.getByRole('region', { name, exact: true });
     const art = profile.locator('img');
     await expect(art).toHaveCSS('object-fit','contain');
     await expect(art).not.toHaveAttribute('src', /-icons\//);
+    if (id === 'npc_Doctor') await expect(art).toHaveAttribute('src', /\/avg_npc_048\.png$/);
     await expect.poll(() => art.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     expect(await profile.evaluate(card => {
       const box = card.getBoundingClientRect();
@@ -621,13 +716,29 @@ test('profile artwork contains the complete pose above or beside the name and ne
         (pose.bottom <= name.top + 1 || pose.right <= name.left + 1);
     })).toBeTruthy();
   }
-  for (const id of ['npc_Doctor','npc_Sui']) {
-    const archive = page.waitForResponse(r => r.url().endsWith('/story-reader/npcs.json'));
-    await page.goto('/story/people?person=' + id);
-    await archive;
-    await expect(profile.getByRole('button')).toBeVisible();
-    await expect(profile.locator('img')).toHaveCount(0);
-  }
+});
+
+test('a failed pose and spoiler-gated art leave the People profile clear and its viewer available', async ({ page }) => {
+  const doctorArt = /\/avg_npc_048\.png$/;
+  await page.route(doctorArt, route => route.fulfill({ status: 503 }), { times: 1 });
+  const failed = page.waitForResponse(doctorArt);
+  await page.goto('/story/people?person=npc_Doctor');
+  expect((await failed).status()).toBe(503);
+  const doctor = page.getByRole('region', { name: 'Doctor', exact: true });
+  await expect(doctor.getByRole('button', { name: 'View Doctor artwork' })).toBeVisible();
+  await expect(doctor.locator('img')).toHaveCount(0);
+
+  const requests: string[] = [];
+  page.on('request', request => { if (request.url().includes('/avg_npc_2129_1/')) requests.push(request.url()); });
+  const archive = page.waitForResponse(r => r.url().endsWith('/story-reader/npcs.json'));
+  await page.goto('/story/people?person=npc_Sui');
+  await archive;
+  const sui = page.getByRole('region', { name: 'Sui', exact: true });
+  await expect(sui.locator('img')).toHaveCount(0);
+  await sui.getByRole('button', { name: 'View Sui artwork' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sui artwork' });
+  await expect(dialog.getByRole('button', { name: /Reveal artwork/ })).toBeVisible();
+  expect(requests).toEqual([]);
 });
 
 test('People opens the operator panel from the pose, expand icon, keyboard and Bio', async ({ page, isMobile }) => {

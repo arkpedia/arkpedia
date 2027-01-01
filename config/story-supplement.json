@@ -1,0 +1,11 @@
+{
+  "repository": "arkpedia/arkpedia-data",
+  "revision": "dc5122eed5a794d313f78e2ce74bea02907ca682",
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "peopleStamp": "17pe3ywa4vh",
+  "manifest": "0c9f49af3ccf72d30df1d2d6382397bbcdfb9c7f37e8a77dda7113ef06a35b6c",
+  "dates": {
+    "story-release-dates.json": "70c513f028f0c14b9634b4c8855c41036a5db2468eacea5f4ce417109fec2e38",
+    "story-manga-dates.json": "0fccee7a16d56afb0c7996b64b1d7d83756ef38a73607dc2f3d53733c367d5da"
+  }
+}

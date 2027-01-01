@@ -127,8 +127,8 @@
   background: color-mix(in srgb, var(--route-muted) 10%, transparent);
   border-radius: var(--radius-control);
 }
-.mapSettings label { position: relative; flex: 1; }
-.mapSettings input {
+.mapSettings [role="radiogroup"] label { position: relative; flex: 1; }
+.mapSettings input[type="radio"] {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -156,6 +156,13 @@
 .mapSettings input:disabled { cursor: default; }
 .mapSettings input:disabled + span { opacity: .68; }
 .mapSettings p { min-height: 2.8em; margin: 8px 2px 0; color: var(--route-muted); font: 400 12px/1.4 var(--font-body); }
+.mapSettings .sounds {
+  --text-faint: var(--route-muted);
+  --well: transparent;
+  width: 100%;
+  min-height: var(--control-h);
+}
+.soundHint { color: var(--route-muted); font: 400 12px/1.4 var(--font-body); }
 .mapSettings .ultra {
   display: flex;
   width: 100%;

@@ -10,7 +10,7 @@ const score = { schemaVersion:1, bgm:{ [key]:entry }, sfx:{ [key]:entry } };
 test('indexed music and effect lanes share one recording, preserve WAV and estimate 24 kHz float PCM', () => {
   const wav = { ...entry, path:'story-audio/bgm/m_avg_batmeeting_loop.wav' };
   const step = { ...entry, path:"story-audio/sfx/d_avg_walk_kal'tsit_loop.mp3", channels:1 };
-  const { bgm, sfx, sizes } = parseAudioIndex({ ...score,
+  const { bgm, sfx, sizes, effectSeconds } = parseAudioIndex({ ...score,
     bgm:{ ...score.bgm, m_avg_batmeeting_loop:wav }, sfx:{ ...score.sfx, "d_avg_walk_kal'tsit_loop":step },
   });
   const shared = storyReleaseUrl(entry.path);
@@ -18,6 +18,8 @@ test('indexed music and effect lanes share one recording, preserve WAV and estim
   assert.equal(sfx.get(key), shared);
   assert.equal(bgm.get('m_avg_batmeeting_loop'), storyReleaseUrl(wav.path));
   assert.equal(sfx.get('m_avg_batmeeting_loop'), undefined);
+  assert.equal(effectSeconds.get("d_avg_walk_kal'tsit_loop"), 1.25);
+  assert.equal(effectSeconds.has('m_avg_batmeeting_loop'), false);
   assert.equal(sizes.size, 3);
   assert.deepEqual(sizes.get(shared), { bytes:302, pcm:240000 });
   assert.deepEqual(sizes.get(storyReleaseUrl(step.path)), { bytes:302, pcm:120000 });

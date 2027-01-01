@@ -1,0 +1,40 @@
+.transmission {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(4px, 1cqh, 12px);
+  padding-inline: 5%;
+  background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 16%) 3px 4px);
+  color: white;
+  font-size: clamp(11px, 1.4cqw, 18px);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.signal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 82%;
+  aspect-ratio: 4;
+  max-height: 8cqh;
+  color: var(--scrim-teal);
+}
+
+.signal i {
+  width: 2%;
+  min-height: 1px;
+  background: currentColor;
+}
+
+/* Keep the lower pair of calls above the dialogue scrim without moving
+   the authored mask or changing the order of the four channels. */
+.transmission[data-story-transmission="lower"] {
+  align-content: start;
+  padding-top: 8%;
+}
+.transmission[data-story-transmission="lower"] span { grid-row: 1; }

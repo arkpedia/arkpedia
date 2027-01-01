@@ -2062,46 +2062,178 @@
    leave the dialogue and controls fixed, including on frame changes. */
 @media (prefers-reduced-motion: no-preference) {
   [data-story-turn] [data-performer] { transition: filter var(--dur-2) var(--ease); }
-  [data-story-turn] [data-story-focus] { transition: filter var(--focus-time) var(--ease); }
-  [data-story-opening] { animation: story-curtain var(--curtain-time) var(--ease); }
-  @keyframes story-curtain { from { transform: var(--edge-axis); } }
-  [data-story-turn] [data-story-ambient="snow"]::before { animation: story-drift 3.5s linear infinite; }
-  [data-story-turn] [data-story-ambient="rain"]::before { animation: story-drift 1s linear infinite; }
-  [data-story-turn] [data-story-ambient="dust"]::before { animation: story-drift 8s linear infinite; }
-  [data-story-turn] [data-story-ambient="embers"]::before { animation: story-drift 5s linear reverse infinite; }
-  [data-story-turn] [data-story-ambient="smoke"]::before { animation: story-smoke 6s ease-in-out alternate infinite; }
-  [data-story-turn] [data-story-ambient="signal"]::before { animation: story-signal .4s linear infinite; }
-  [data-story-turn] [data-story-ambient="speed"]::before { animation: story-speed 1.4s ease-out infinite; }
-  [data-story-turn] [data-story-ambient="water"]::before { animation: story-speed 4s ease-in-out alternate infinite; }
-  [data-story-passing] { animation: story-passing .98s var(--ease) var(--hit-delay); }
-  @keyframes story-speed { to { scale: 1.3; opacity: 0; } }
+  [data-story-opening] { animation: story-curtain var(--curtain-time) var(--ease) var(--edge-delay) backwards; }
+  [data-story-window] { animation: story-show 0s var(--edge-delay) backwards; }
+  [data-story-until] { animation: story-clear 0s var(--edge-until) forwards; }
+  [data-story-window][data-story-until] {
+    animation: story-show 0s var(--edge-delay) backwards, story-clear 0s var(--edge-until) forwards;
+  }
+  @keyframes story-curtain { from { transform: var(--edge-axis); opacity: var(--edge-alpha); } }
+  [data-story-drift] { animation: story-travel var(--fx-move) linear var(--fx-start) backwards; }
+  [data-story-in] { animation: story-show var(--fx-in) linear var(--hit-delay) backwards; }
+  [data-story-leaving] { animation: story-clear var(--fx-out) linear var(--fx-off) forwards; }
+  [data-story-leaving][data-story-drift] {
+    animation: story-travel var(--fx-move) linear var(--fx-start) backwards, story-clear var(--fx-out) linear var(--fx-off) forwards;
+  }
+  @keyframes story-show { from { opacity: 0; } }
+  @keyframes story-clear { to { opacity: 0; } }
+  @keyframes story-travel { from { translate: var(--fx-origin); } }
+  [data-story-turn] [data-story-ambient="signal"]::before {
+    animation: story-signal var(--hit-time) linear var(--hit-delay);
+  }
+  [data-story-turn] :is([data-motif="dim_closeeye"], [data-story-in][data-motif="073_blink_02"])::before {
+    animation: story-iris var(--fx-aperture, var(--hit-time)) ease-in-out var(--hit-delay) both;
+  }
+  [data-story-turn] :is([data-motif="dim_openeye"], [data-motif="073_blink_01"])::before {
+    animation: story-iris var(--fx-aperture, var(--hit-time)) ease-in-out var(--hit-delay) reverse both;
+  }
+  [data-story-passing] { animation: story-passing var(--hit-time) var(--ease) var(--hit-delay); }
+  [data-story-passing]:is([data-motif="073_blink_01"], [data-motif="dim_closeeye"], [data-motif="dim_openeye"]) {
+    animation: story-stage-interval var(--hit-time) linear var(--hit-delay);
+  }
+  [data-story-passing][data-motif="wlfmster_eye_02"] { animation: story-attenuate var(--hit-time) linear var(--hit-delay); }
+  [data-story-passing][data-motif="line_01"]::before { animation: story-signal var(--hit-time) linear var(--hit-delay); }
   @keyframes story-passing { 38% { opacity: .8; } }
-  [data-story-impact] { animation: story-hit .52s var(--ease-land) var(--hit-delay); }
-  [data-story-stamp], [data-story-card] { animation: story-inscription .54s var(--ease); }
-  @keyframes story-inscription { from { opacity: .12; translate: 0 6px; } }
-  @keyframes story-drift { to { translate: 0 148px; } }
-  @keyframes story-smoke { from { translate: -8% 5%; } to { translate: 7% -5%; } }
-  @keyframes story-signal { to { translate: 0 8px; } }
+  [data-story-impact] { animation: story-hit var(--hit-time) var(--ease-land) var(--hit-delay); }
+  [data-story-overlay] {
+    animation: story-rise var(--hit-rise) linear var(--hit-delay),
+      story-attenuate calc(var(--hit-time) - var(--hit-rise)) ease-out calc(var(--hit-delay) + var(--hit-rise));
+  }
+  [data-story-overlay][data-story-impact="slash"]::before {
+    animation: story-sweep var(--hit-time) ease-out var(--hit-delay);
+  }
+  [data-story-overlay][data-motif="dust_step"] {
+    animation: story-passing var(--hit-time) ease-in-out var(--hit-delay),
+      story-kick var(--hit-time) linear var(--hit-delay);
+  }
+  [data-story-stamp], [data-story-card] { animation: story-inscription var(--stamp-time, .54s) var(--ease); }
+  [data-story-card][data-story-dialogue-at] {
+    animation-delay: var(--text-at);
+    animation-fill-mode: backwards;
+    --stamp-start: 0;
+  }
+  [data-story-stamp][data-story-label] { animation-delay: var(--stamp-at); animation-fill-mode: backwards; }
+  [data-story-word] { animation: story-word .16s linear calc(var(--text-at, 0s) + var(--word-at)) backwards; }
+  [data-story-leave-text] { animation: story-word var(--print-exit) ease-in var(--print-at, 0s) reverse both; }
+  [data-story-label-timed] { animation: story-label var(--stamp-hold) var(--ease) var(--stamp-at) both; }
+  @keyframes story-word { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes story-label { 0%, 100% { opacity: 0; } 16%, 84% { opacity: 1; } }
+  @keyframes story-inscription { from { opacity: var(--stamp-start, .12); translate: 0 6px; } }
+  @keyframes story-iris { from { scale: 1 1.5; } to { scale: 1 .04; } }
+  @keyframes story-rise { from { opacity: 0; } to { opacity: var(--hit-peak); } }
+  @keyframes story-attenuate { from { opacity: var(--hit-peak, 1); } to { opacity: 0; } }
+  @keyframes story-sweep { from { rotate: var(--hit-sweep); } to { rotate: 0deg; } }
+  @keyframes story-kick { from { translate: var(--hit-origin); } to { translate: var(--hit-target); } }
+  @keyframes story-signal { to { background-position: 0 48px; } }
   @keyframes story-hit {
     from { scale: .32; }
-    24% { opacity: .7; }
+    24% { opacity: var(--hit-peak, .7); }
     to { scale: 1.12; opacity: 0; }
   }
   [data-story-tableau] { animation: story-tableau var(--tableau-duration) ease-in-out var(--tableau-start); }
+  [data-story-tableau][data-story-timed] { animation-name: story-stage-interval; }
+  @keyframes story-stage-interval { from, to { opacity: 1; } }
+  [data-story-dissolve] { animation: story-arrive var(--show-time) linear var(--show-at) backwards; }
+  [data-story-backdrop-until] { animation: story-expire var(--hide-at) step-end forwards; }
+  [data-story-backdrop-until][data-story-dissolve] {
+    animation: story-arrive var(--show-time) linear var(--show-at) backwards, story-expire var(--hide-at) step-end forwards;
+  }
+  @keyframes story-expire { from { visibility: visible; } to { visibility: hidden; } }
   @keyframes story-tableau {
     0%, 100% { opacity: 0; }
     20%, 80% { opacity: 1; }
   }
   [data-story-arrival] { animation: story-arrive var(--dur-2) var(--ease) var(--arrival-delay) backwards; }
+  [data-story-cast-jump] { animation: story-cast-jump var(--cast-time) linear; }
+  @keyframes story-cast-jump { from, to { translate: 0 0; } }
   @keyframes story-arrive { from { opacity: 0; } }
   [data-story-enter] { animation: story-enter var(--dur-2) var(--ease-land); }
   [data-story-out] { animation: story-out .24s var(--ease); }
   [data-story-out="leave"] { animation-name: story-leave; }
-  [data-story-pan] { animation: story-pan var(--pan-time) ease-out var(--pan-delay) backwards; }
-  [data-story-fade] { animation: story-wash var(--fade-time) ease-in-out; }
-  [data-story-filter] { animation: story-tone var(--tone-time) ease-out; }
-  [data-story-shake] { animation: story-shake var(--shake-time) ease-out var(--shake-delay) var(--shake-repeat); }
-  [data-story-actor] { animation: story-move var(--actor-time) var(--ease-land) var(--actor-delay) var(--actor-repeat) backwards; }
+  [data-story-pan] { animation: story-pan var(--pan-time) var(--pan-ease, ease-out) var(--pan-delay) backwards; }
+  [data-story-rotate] { animation: story-rotate var(--angle-time) var(--angle-ease, ease-out) var(--angle-delay) backwards; }
+  [data-story-rotate][data-story-pan] {
+    animation: story-rotate var(--angle-time) var(--angle-ease, ease-out) var(--angle-delay) backwards,
+      story-pan var(--pan-time) var(--pan-ease, ease-out) var(--pan-delay) backwards;
+  }
+  [data-story-panel-turn] {
+    animation: story-panel-fade var(--panel-fade) ease-out var(--panel-delay) backwards,
+      story-panel-open var(--shape-time) ease-out var(--panel-delay) backwards;
+  }
+  [data-story-panel-turn] > :is(img, canvas, [data-story-ambient]) {
+    animation: story-panel-slide var(--panel-move) var(--panel-ease, linear) var(--panel-offset-delay) backwards,
+      story-panel-scale var(--panel-zoom) var(--panel-ease, linear) var(--panel-zoom-delay) backwards,
+      story-panel-spin var(--panel-spin) linear var(--panel-delay) backwards;
+  }
+  [data-story-panel-passing] { animation: story-panel-pass var(--panel-lifetime) ease var(--panel-delay); }
+  [data-story-panel-passing="leave"] { animation-name: story-panel-leave; }
+  [data-story-panel-passing][data-timer-clear] {
+    animation: story-panel-leave var(--panel-lifetime) linear var(--panel-delay) backwards;
+  }
+  [data-story-panel-passing="swap"] { animation-name: story-panel-swap; }
+  [data-story-panel-turn][data-panel-fade="horiz_expand_center"] {
+    animation: story-panel-expand var(--panel-fade) ease-out var(--panel-delay) backwards;
+  }
+  [data-story-panel-passing="pass"][data-panel-fade="horiz_expand_center"] {
+    animation: story-panel-expand var(--panel-fade) ease-out var(--panel-delay) backwards,
+      story-panel-pass var(--panel-lifetime) ease var(--panel-delay);
+  }
+  [data-story-panel-passing="leave"][data-panel-fade="horiz_expand_center"] {
+    animation: story-panel-expand var(--panel-lifetime) ease-in reverse, story-panel-swap var(--panel-lifetime);
+  }
+  @keyframes story-panel-expand { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+  @keyframes story-panel-swap { from, to { opacity: var(--panel-alpha); } }
+  [data-story-panel-turn] img[data-panel-art] {
+    animation: story-panel-slide var(--panel-move) linear var(--panel-offset-delay) backwards,
+      story-panel-scale var(--panel-zoom) linear var(--panel-delay) backwards,
+      story-art-fade var(--panel-fade) ease-out var(--panel-delay) backwards,
+      story-art-enter var(--panel-move) ease-out var(--panel-delay) backwards;
+  }
+  [data-panel-entry="lin"] { --art-enter: -50cqw; }
+  [data-panel-entry="rin"] { --art-enter: 50cqw; }
+  @keyframes story-art-fade { from { opacity: var(--panel-alpha-start); } }
+  @keyframes story-art-enter { from { transform: translate(calc(-50% + var(--art-enter, 0px)), -50%); } }
+  @keyframes story-panel-leave { from { opacity: var(--panel-alpha); } }
+  [data-story-entry] { animation: story-enter .4s ease-out backwards; }
+  [data-story-entry="left"] { --entry-shift: -16% 0; }
+  [data-story-entry="right"] { --entry-shift: 16% 0; }
+  [data-story-entry="up"] { --entry-shift: 0 -16%; }
+  [data-story-entry="down"] { --entry-shift: 0 16%; }
+  [data-story-turn] [data-story-glitch] img { animation: story-glitch .34s steps(2) 2; }
+  @keyframes story-rotate { from { rotate: var(--angle-from); } }
+  @keyframes story-panel-fade { from { opacity: var(--panel-alpha-start); } }
+  @keyframes story-panel-open { from { scale: var(--shape-start); } }
+  @keyframes story-panel-slide { from { translate: var(--panel-start); } }
+  @keyframes story-panel-scale { from { scale: var(--panel-scale-start); } }
+  @keyframes story-panel-spin { from { rotate: var(--panel-rotation-start); } }
+  @keyframes story-panel-pass { 12%, 86% { opacity: var(--panel-alpha); } }
+  @keyframes story-glitch {
+    28% { translate: 3px 0; clip-path: inset(0 0 12%); }
+    48% { translate: -5px 1px; clip-path: inset(0 0 2%); }
+    76% { translate: 2px 0; }
+  }
+  [data-story-fade], [data-story-veil][data-cover] {
+    animation: story-wash var(--fade-time) var(--fade-ease, ease-in-out) var(--fade-delay) backwards;
+  }
+  [data-story-veil][data-cover] { animation-name: story-cover; }
+  [data-story-fade="slider"], [data-story-veil][data-cover="slider"] { animation-name: story-slider; }
+  [data-story-clear] { animation: story-clear var(--clear-time) var(--clear-ease, ease-in-out) var(--clear-delay) forwards; }
+  [data-story-clear="slider"] { animation-name: story-slide-away; }
+  [data-story-previous] { animation: story-previous var(--cutover) step-end; }
+  @keyframes story-previous { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes story-cover { from { opacity: var(--cover-from); background-color: var(--cover-color); } }
+  @keyframes story-wash { from { opacity: var(--cover-from); background-color: var(--cover-color); } }
+  @keyframes story-slider { from { clip-path: var(--wipe-origin); } to { clip-path: inset(0); } }
+  @keyframes story-slide-away { from { clip-path: inset(0); } to { clip-path: var(--wipe-end); } }
+  [data-story-filter] { animation: story-tone var(--tone-time) linear var(--tone-delay) backwards; }
+  [data-story-shake] {
+    animation-name: var(--shake-names);
+    animation-iteration-count: var(--shake-cycles);
+    animation-duration: var(--shake-times);
+    animation-delay: var(--shake-delays);
+    animation-timing-function: ease-out;
+  }
+  [data-story-track] { animation: story-move var(--actor-time) linear var(--actor-delay) var(--actor-repeat) backwards; }
   [data-story-actor="exit"] { animation-name: story-leave; }
   [data-story-actor="jump"] { animation-name: story-jump; }
   [data-story-actor="zoom"] { animation-name: story-zoom; }
@@ -2110,21 +2242,20 @@
     --shake-y: calc(.4 * var(--actor-power));
     animation-name: story-shake;
   }
-  @keyframes story-enter { from { opacity: 0; translate: 0 12px; } }
+  @keyframes story-enter { from { opacity: 0; translate: var(--entry-shift, 0 12px); } }
   @keyframes story-out { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes story-leave { from { opacity: 1; } to { opacity: 0; translate: 0 10px; } }
+  @keyframes story-leave { from { opacity: 1; } to { opacity: 0; translate: var(--exit-shift, 0 10px); } }
   @keyframes story-pan { from { transform: var(--pan-start); } to { transform: var(--pan-end); } }
-  @keyframes story-wash { 35% { opacity: var(--fade-peak); } }
   @keyframes story-tone { from { filter: var(--tone-from); } }
   @keyframes story-move { from { opacity: var(--actor-opacity); translate: var(--actor-x) var(--actor-y); } }
   @keyframes story-jump { 38% { translate: 0 calc(-1.7 * var(--actor-power)); } }
-  @keyframes story-zoom { 44% { scale: 1.045; } }
+  @keyframes story-zoom { from { scale: var(--actor-scale); } }
   @keyframes story-shake {
-    14% { translate: var(--shake-x) calc(-1 * var(--shake-y)); }
+    14% { translate: var(--shake-x) calc(-1 * var(--shake-y) * var(--shake-scatter, 1)); }
     27% { translate: calc(-.9 * var(--shake-x)) var(--shake-y); }
     42% { translate: calc(.7 * var(--shake-x)) calc(-.6 * var(--shake-y)); }
     60% { translate: calc(-.5 * var(--shake-x)) calc(.4 * var(--shake-y)); }
-    80% { translate: calc(.26 * var(--shake-x)) calc(-.3 * var(--shake-y)); }
+    80% { translate: calc(var(--shake-decay, .3) * var(--shake-x)) calc(-1 * var(--shake-decay, .3) * var(--shake-y)); }
   }
 }
 

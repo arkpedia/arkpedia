@@ -4,7 +4,8 @@ import { readerKeyBlocked } from './StoryReaderTools';
 
 /** Scroll gestures are bounded to the displayed scene. A flick cannot complete
  * a section, take over a long speech's own scroller or scrub through the script. */
-export function useStoryTurns(index: number, count: number, move: (line:number) => void, finish: () => void) {
+export function useStoryTurns(index: number, count: number, move: (line:number) => void, finish: () => void,
+  forwardReply?: () => void, showText?:()=>void) {
   const stage = useRef<HTMLElement>(null);
   const wheel = useRef({ time:0, distance:0, turned:false });
   const swipe = useRef<{ x:number; y:number } | null>(null);
@@ -21,7 +22,11 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
       if (event.key === ' ' && event.target instanceof Element &&
         event.target.closest('button, a, [role=region], article[tabindex]')) return;
       event.preventDefault();
-      if (event.key === 'ArrowLeft') move(index - 1);
+      if (event.key === ' ' && showText) { if (!event.repeat) showText(); }
+      else if (event.key === 'ArrowLeft') move(index - 1);
+      else if (event.key === 'ArrowRight' && forwardReply) {
+        if (!event.repeat) forwardReply();
+      }
       else if (!last) move(index + 1);
       else if (!event.repeat) finish();
     }
@@ -75,7 +80,7 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
       node.removeEventListener('touchstart', start);
       node.removeEventListener('touchend', end);
     };
-  }, [index, last, move, finish]);
+  }, [index, last, move, finish, forwardReply, showText]);
 
   function preventDuplicateTap(event: MouseEvent) {
     if (!swiped.current || !event.detail) return;

@@ -6,7 +6,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { lineDrawing, withManga, type StoryElement, type StoryMap, type StoryText } from '@/lib/story/storyMap';
 import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
-import type { useQueryState } from '@/lib/hooks/useQueryState';
+import type { ShelfControls } from './StoryLibrary';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -169,7 +169,7 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
   return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} data-just-read={(read && chapters.justRead?.(element.link.story)) || undefined} {...props} title={title} aria-label={`${label}${read ? t('map.read') : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
 }
 
-export default function StoryMapView({ map, chapters, library, query, category, onMap, view = 'map' }: { onMap: () => void; query: ReturnType<typeof useQueryState>; category: ReturnType<typeof useQueryState>; map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {
+export default function StoryMapView({ map, chapters, library, filters, onMap, view = 'map' }: { onMap: () => void; filters: ShelfControls; map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {
   const board = useMemo(() => withManga(map), [map]);
   const t = useSiteText(STORY_TEXT);
   const { bounds } = board;
@@ -487,7 +487,7 @@ export default function StoryMapView({ map, chapters, library, query, category, 
           </div>
         </div>
       ) : (
-        <StoryLibrary entries={library} map={map} chapters={chapters} query={query} category={category} />
+        <StoryLibrary entries={library} map={map} chapters={chapters} filters={filters} />
       )}
     </div>
     </div>

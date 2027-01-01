@@ -137,9 +137,7 @@ export function buildTerraGraph(map: StoryMap) {
       id, name, notes: note ? [note] : [],
       nodes: stories.map(picture => ({
         ...picture, arcId: id, notes: [],
-        // The unlinked cover following Critical Phase Transition has its
-        // title printed only on the art. Leave the link absent.
-        title: picture.link?.title ?? (picture.id === 'MAHdC2AP9x8' ? 'Relaunch Anchor' : 'Untitled'),
+        title: picture.link?.title ?? 'Untitled',
       })),
     };
   });

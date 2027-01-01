@@ -6,8 +6,31 @@ import { timoLibrary } from '../lib/timo-library.mjs';
 import { STORY_CATEGORIES, storySeason, storyPageEntries, storyReaderEntries, type StoryLibraryEntry } from '../../lib/story/storyLibrary';
 import { packPageProps, unpackPageProps } from '../../lib/content/pageRows';
 import { storyChaptersForRelease, type StoryChapters } from '../../lib/story/storyChapters';
-import { bundledStoryLibrary } from '../../lib/story/storyMapData';
+import { bundledStoryLibrary, bundledStoryMap } from '../../lib/story/storyMapData';
+import { encodeStoryProps, restoreStoryProps } from '../../lib/story/storyPageData';
 import { storyLibraryArt } from '../../lib/story/storyLibraryArt';
+
+test('Global release days survive the library and manga projections and compact Story transport', () => {
+  const map = bundledStoryMap();
+  const entries = bundledStoryLibrary();
+  const unknown = { ...entries[0], id: 'without-date', releaseDate: undefined };
+  const supplied = { ...entries[0], releaseDate: '2000-01-01' };
+  const [unmatched, retained] = storyLibraryArt([unknown, supplied], map);
+  assert.equal(unmatched.releaseDate, undefined);
+  assert.equal(retained.releaseDate, supplied.releaseDate);
+  const page = { map, chapters: {}, library: storyPageEntries(entries) };
+  const restored = restoreStoryProps(JSON.parse(JSON.stringify(encodeStoryProps(page))));
+  const dates = new Map(restored.library!.map(entry => [entry.id, entry.releaseDate]));
+  assert.equal(dates.get('main_0'), '2020-01-16');
+  assert.equal(dates.get('main_17'), '2026-10-14');
+  assert.equal(dates.get('1stact'), '2020-02-05');
+  assert.equal(dates.get('rogue_1_month_team_2'), '2022-08-01');
+  assert.equal(dates.get('story_bpipe_set_1'), '2022-03-17');
+  assert.equal(dates.get('uniequip_002_ling'), '2022-07-29');
+  const comic = restored.map.manga!.find(item => item.id === 'manga-elite-operator-departure')!;
+  assert.equal(comic.releaseDate, '2026-03-19');
+  assert.notEqual(comic.releaseDate, comic.updated);
+});
 
 test('story page columns preserve reader links, overrides and legacy filtering across JSON', () => {
   const standard = bundledStoryLibrary().filter(entry => !entry.id.startsWith('native_'));

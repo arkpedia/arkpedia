@@ -468,16 +468,25 @@ main.workspace[data-terra] {
     radial-gradient(ellipse closest-side, currentColor, transparent);
 }
 
-/* At local scale the country remains readable beside its settlement. The
-   few sites hemmed in on all sides use a shorter name-only footprint. */
-.scene[data-regional="true"] .pin { font-size: 15px; min-height: auto; }
+/* Keep the complete emblem and name together in narrow gaps between
+   settlements. Cap their world-space footprint until there's room for
+   normal-sized lettering. Lungmen has the narrowest junction. */
+.scene[data-regional="true"] .pin {
+  --pin-scale: min(var(--label-scale, 1), var(--map-magnification, 1) / var(--pin-fit, 1.75));
+  font-size: 15px;
+  min-height: auto;
+}
 .scene[data-regional="true"] .pin span { padding: 5px; }
 .scene[data-regional="true"] .pin img { width: 25px; height: 25px; }
 .scene[data-regional="true"] .pin::before { inset-block: 2px; }
-.scene[data-regional="true"] .pin[data-compact="true"] { font-size: 12px; font-weight: 650; letter-spacing: -.045em; }
-.scene[data-regional="true"] .pin[data-compact="true"] span { padding: .5px 1px; }
+.scene[data-regional="true"] .pin[data-compact="true"] {
+  --pin-fit: 2.55;
+  letter-spacing: -.04em;
+}
+.scene[data-regional="true"] .pin[data-pin="lungmen"] { --pin-fit: 3.05; }
+.scene[data-regional="true"] .pin[data-compact="true"] span { padding: 1px 2px 1px 5px; }
 .scene[data-regional="true"] .pin[data-compact="true"]::before { inset-block: -1px; }
-.scene[data-regional="true"] .pin[data-compact="true"] img { display: none; }
+.scene[data-regional="true"] .pin[data-compact="true"] img { width: 22px; height: 22px; }
 
 @media (max-width: 885px), (max-height: 559px) {
   .scene[data-model-lens="true"] .site .region { display: none; }

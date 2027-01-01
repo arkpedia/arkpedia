@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { byteRange, createAssetDelivery } from '../../workers/assets/delivery.mjs';
 import { assetReferences, indexKey, objectKey, readyKey, shardFor, sha256 } from '../../workers/assets/contract.mjs';
 import { mirrorRevision, s3Store, treeFiles } from '../content/mirror-github-assets.mjs';
+import { nativeKey } from '../content/native-assets.mjs';
+import { planUnifiedAssets, publishUnifiedAssets } from '../content/unified-assets.mjs';
 import { uploadedAssetVersion } from '../deploy/public-assets-worker.mjs';
 
 const repository = 'arkpedia-image-assets', revision = 'a'.repeat(40), path = "six-star-icons/Kal'tsit - Base.webp";
@@ -65,6 +67,33 @@ test('Git source selection keeps public media and excludes code, symlinks and tr
   assert.deepEqual(treeFiles(repository, row('100644', path) + row('100644', 'scripts/run.js')), [file]);
   assert.deepEqual(treeFiles(repository, row('100644', '../secret.png')), []);
   assert.throws(() => treeFiles(repository, row('120000', 'symlink.png')), /Unsupported/);
+});
+test('native Story Reader publication preserves JSON envelopes and artwork without accepting raw films', async () => {
+  const film = 'story-motion/videos/SS01.mp4';
+  const scene = 'story-motion/illustrations/act3mainss_01/act3mainss_01[ui]';
+  const payload = new Map([
+    [film + '.json', Buffer.from(JSON.stringify([body.toString('base64')]))],
+    [scene + '.json', Buffer.from('{"textures":["0.png"]}')],
+    [scene + '/0.png', body],
+  ]);
+  const rows = [...payload, [film, body], ['story-motion/../outside.png', body]].map(([path, bytes]) => {
+    const digest = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+    return `100644 blob ${digest} ${bytes.length}\t${path}\0`;
+  });
+  const files = treeFiles(repository, rows.join(''));
+  assert.deepEqual(files.map(file => file.path).sort(), [...payload.keys()].sort());
+  assert.throws(() => nativeKey(repository, revision, film), /Invalid native public asset/);
+  const saved = new Map();
+  const store = { list: async () => new Map(), put: async (key, bytes, type) => saved.set(key, { bytes, type }) };
+  const plan = await planUnifiedAssets([{ repository, revision }], store, async () => ({ files, read: async file => payload.get(file.path) }));
+  await publishUnifiedAssets(plan, store, { maxNewBytes: 10_000, maxTotalBytes: 10_000, log: () => {} });
+  for (const [path, original] of payload) {
+    const { bytes, type } = saved.get(nativeKey(repository, revision, path));
+    assert.deepEqual(bytes, original);
+    assert.equal(type.split(';')[0], path.endsWith('.json') ? 'application/json' : 'image/png');
+  }
+  const envelope = saved.get(nativeKey(repository, revision, film + '.json'));
+  assert.deepEqual(Buffer.from(JSON.parse(envelope.bytes)[0], 'base64'), body);
 });
 test('R2 reader serves identical bytes, CORS, immutable cache headers and conditional HEAD/GET', async () => {
   const f = await fixture(), serve = createAssetDelivery();

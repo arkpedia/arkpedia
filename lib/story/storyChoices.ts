@@ -14,10 +14,13 @@ interface Route {
  * another path must leave the previous value intact. Keeping one route per
  * value and active flag bounds the search even in long sequences of choices. */
 function walk(lines: StoryLine[], answers: StoryAnswers, target: number, search = false,
-  visit?: (line: StoryLine, index: number) => void) {
+  visit?: (line: StoryLine, index: number) => void, beforeBranch?: (marker: StoryLine) => void) {
   let routes: Route[] = [{ value: '', active: true, edits: {}, cost: 0 }];
   for (let i = 0; i <= target; i++) {
     const line = lines[i];
+    // The importer flushes pending actions at the next numbered row,
+    // including predicates. Those commands ran *before* this test.
+    if (line.branch && beforeBranch && routes.every(route => route.active)) beforeBranch(line);
     if (line.join !== undefined || line.branch) {
       for (const route of routes) route.active = line.branch ? line.branch.values.includes(route.value) : true;
     }
@@ -76,28 +79,72 @@ export function visibleStoryIndices(lines: StoryLine[], answers: StoryAnswers): 
   return indices;
 }
 
+type Marker = Pick<StoryLine, 'scene' | 'frame' | 'caption' | 'stageText' | 'cues' | 'textAt' | 'endCues'>;
+
+/** Shift only the following row's authored clock. cueTime applies blocking
+ * holds once, in source order, across the joined cue list. */
+function foldMarkers(markers: Marker[], line: StoryLine) {
+  if (!markers.length) return line;
+  const next = { ...line };
+  for (const marker of markers.reverse()) {
+    if (marker.textAt) {
+      const offset = marker.textAt;
+      const shift = (at = 0) => Math.round((offset + at) * 1000) / 1000;
+      next.textAt = shift(next.textAt);
+      if (next.cues) next.cues = next.cues.map(c => ({ ...c, at:shift(c.at),
+        ...(c.kind === 'dialog' && c.textAt !== undefined && { textAt:shift(c.textAt) }) }));
+      if (next.stageText) next.stageText = next.stageText.map(c =>
+        c.kind === 'location' || c.kind === 'spell' || c.kind === 'clear' ? { ...c, at:shift(c.at) } : c);
+    }
+    if (marker.scene) next.scene = true;
+    if (marker.frame && !next.frame) next.frame = marker.frame;
+    if (marker.caption) next.caption = [marker.caption, next.caption].filter(Boolean).join('\n');
+    if (marker.stageText) next.stageText = [...marker.stageText, ...next.stageText ?? []];
+    if (marker.cues) next.cues = [...marker.cues, ...next.cues ?? []];
+  }
+  return next;
+}
+
 /** Compact reader rows and their corresponding source indices. Fold effects on
  * matching predicate markers into the next turn, or the outro at section end. */
 export function storyChoicePath(source: StoryLine[], answers: StoryAnswers) {
   const indices: number[] = [];
   const lines: StoryLine[] = [];
-  let markers: StoryLine[] = [];
+  let markers: Marker[] = [];
+  let current: StoryLine['frame'];
   walk(source, answers, source.length - 1, false, (line, index) => {
-    if (line.branch) { markers.push(line); return; }
-    indices.push(index);
-    if (!markers.length) { lines.push(line); return; }
-    const next = { ...line };
-    for (const marker of markers.reverse()) {
-      if (marker.scene) next.scene = true;
-      if (marker.frame && !next.frame) next.frame = marker.frame;
-      if (marker.caption) next.caption = [marker.caption, next.caption].filter(Boolean).join('\n');
-      if (marker.cues) next.cues = [...marker.cues, ...next.cues ?? []];
+    if (line.branch) {
+      // The boundary and any outro are after the test. All actions
+      // leading up to it have already been collected on their own path.
+      markers.push({ scene:line.scene, endCues:line.endCues });
+      return;
     }
-    lines.push(next);
+    indices.push(index);
+    let active = foldMarkers(markers, line);
+    if (active.frame?.inheritPortraits) {
+      // The importer's still spans every alternative. A slot untouched
+      // after a fork must retain the portrait from the actual reply.
+      const { inheritPortraits, ...frame } = active.frame;
+      for (const slot of inheritPortraits) {
+        const actor = current?.[slot];
+        if (actor) frame[slot] = actor;
+        else delete frame[slot];
+      }
+      active = { ...active, frame };
+    }
+    if (active.frame) current = active.frame;
+    lines.push(active);
     markers = [];
+  }, ({ frame, cues, caption, stageText, textAt }) => {
+    if (frame || cues || caption || stageText || textAt) markers.push({ frame, cues, caption, stageText, textAt });
   });
-  const outro = markers.flatMap(marker => [...marker.cues ?? [], ...marker.endCues ?? []]);
   const last = lines.length - 1;
-  if (last >= 0 && outro.length) lines[last] = { ...lines[last], endCues: [...lines[last].endCues ?? [], ...outro] };
+  if (last >= 0 && markers.length) {
+    const tail = foldMarkers(markers, { kind:'narration', text:'', cues:markers.flatMap(m => m.endCues ?? []) });
+    const outro = tail.cues ?? [];
+    const at = tail.textAt;
+    if (at && !outro.some(c => (c.at ?? 0) >= at)) outro.push({ kind:'textEnd', at });
+    if (outro.length) lines[last] = { ...lines[last], endCues: [...lines[last].endCues ?? [], ...outro] };
+  }
   return { indices, lines };
 }

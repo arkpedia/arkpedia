@@ -36,6 +36,8 @@ dialog.dialog {
 .dialog > :global(.account-dialog-body) { position: relative; isolation: isolate; padding: 0 var(--pad) var(--pad); }
 .meter { height: 3px; background: color-mix(in srgb, var(--muted) 25%, transparent); }
 .meter span { display: block; height: 100%; background: var(--accent); }
+.reserve { visibility: hidden; }
+.controlSpace { height: var(--control-h); }
 .synopsis { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 0 12px; }
 .synopsis summary { padding: 8px 0; cursor: pointer; }
 .synopsis summary:hover { color: var(--link); }

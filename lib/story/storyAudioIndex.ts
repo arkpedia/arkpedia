@@ -26,6 +26,7 @@ export function parseAudioIndex(index: Index) {
   const sizes = new Map<string, { bytes:number; pcm:number }>();
   const bgm = new Map<string, string>();
   const sfx = new Map<string, string>();
+  const effectSeconds = new Map<string, number>();
   for (const lane of ['bgm', 'sfx'] as const) {
     const bank = index[lane];
     if (!bank || typeof bank !== 'object' || Array.isArray(bank)) throw Error('Missing story audio bank');
@@ -42,10 +43,11 @@ export function parseAudioIndex(index: Index) {
       if (shared && (bgm.get(key) !== url || index.bgm[key].sha256 !== sha256 ||
         sizes.get(url)?.bytes !== bytes || sizes.get(url)?.pcm !== pcm)) throw Error('Conflicting story audio entry');
       (lane === 'bgm' ? bgm : sfx).set(key, url);
+      if (lane === 'sfx') effectSeconds.set(key, duration);
       sizes.set(url, { bytes, pcm });
     }
   }
-  return { bgm, sfx, sizes };
+  return { bgm, sfx, sizes, effectSeconds };
 }
 
 type AudioIndex = ReturnType<typeof parseAudioIndex>;

@@ -24,6 +24,7 @@
     "test:skin-artwork": "tsx --test scripts/tests/test-skin-artwork.ts",
     "voices:refresh": "node scripts/build/build-operator-voices.mjs",
     "official-videos:refresh": "tsx scripts/sync/sync-official-videos.mjs",
+    "story:review-motion": "node --import tsx scripts/tools/review-story-motion.ts",
     "test:operator-voices": "tsx --test scripts/tests/test-operator-voices.ts",
     "test:operator-guesser": "tsx --test scripts/tests/test-operator-guesser.ts",
     "lint": "eslint pages components lib",

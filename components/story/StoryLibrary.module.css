@@ -19,3 +19,9 @@
   .resume span { grid-column: 1 / -1; }
   .resume small { grid-area: 1 / 2; }
 }
+
+.date {
+  color: var(--secondary);
+  font: 500 12px/1.2 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}

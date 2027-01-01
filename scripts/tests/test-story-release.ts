@@ -1,14 +1,63 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { contentUrl } from '../../lib/content/urls';
 import { ContentArtworkContext, useContentUrl } from '../../lib/content/context';
 import files from '../../lib/story/storyMediaFiles.json';
-import { storyArtwork, LOCAL_STORY, STORY_REVISION, STORY_ROOT, storyReaderUrl, storyReleaseUrl } from '../../lib/story/storyRelease';
+import { storyArtwork, LOCAL_STORY, STORY_REVISION, STORY_ROOT, storyReaderUrl, storyReleaseUrl, supplementedReader } from '../../lib/story/storyRelease';
+import { withAnchorContinuation, withAnchorNpc } from '../../lib/story/storySupplement';
+import type { StoryLine, StoryStats } from '../../lib/story/nativeStory';
+import type { NpcEntry } from '../../lib/story/npcArchive';
+import supplement from '../../config/story-supplement.json';
 import { packagedStory, storyCatalogueMap } from '../../lib/story/storyCatalogue';
 import { decodeTerraGeometry } from '../../lib/story/terraGeometry';
+
+test('the immutable package serves only the missing chapter and seven native parts from the verified supplement', {
+  skip: !supplementedReader,
+}, () => {
+  const load = (file: string) => {
+    const url = storyReaderUrl(file);
+    assert.equal(url, '/story-reader-supplement/' + supplement.revision + '/' + file + '.json');
+    return JSON.parse(readFileSync(join('public', url), 'utf8'));
+  };
+  const stats: StoryStats = load('sandbox_2');
+  assert.equal(stats.title, 'Relaunch Anchor');
+  const parts = ['entry', 'ending_1', 'ending_2', 'ending_3', 'ending_4', 'xb2smy', 'xb2amy'];
+  assert.deepEqual(stats.sections.map(s => s.path), parts.map(part => 'obt/sandboxperm/sandbox_2/sandbox_2_' + part));
+  const rows: StoryLine[] = stats.sections.flatMap(({ index }) => load('sandbox_2/' + index));
+  assert.deepEqual([rows.length, rows.filter(row => row.person).length, stats.cast.length], [286, 172, 30]);
+  for (const key of ['sandbox_2/7', 'sandbox_2/00', 'sandbox_20', 'sandbox_1', 'main_17', 'people', 'npcs']) {
+    assert.equal(storyReaderUrl(key), STORY_ROOT + 'story-reader/' + key + '.json');
+  }
+  const prior = { ...stats, title: 'Chapter 17' };
+  assert.deepEqual(withAnchorContinuation(prior, 'main_17').next, { chapter: 'sandbox_2', part: 0 });
+  assert.equal(withAnchorContinuation(prior, 'main_16'), prior);
+  const different = { ...prior, revision: '0'.repeat(40) };
+  assert.equal(withAnchorContinuation(different, 'main_17'), different);
+  const authored = { ...prior, next: { chapter: 'main_18', part: 1 } };
+  assert.equal(withAnchorContinuation(authored, 'main_17'), authored);
+});
+
+test('the pinned NPC update preserves prior visits and is safe to apply twice', { skip: !supplementedReader }, () => {
+  const stormeye: NpcEntry = {
+    id: 'npc_Stormeye', name: 'Stormeye', icon: '', art: [], lines: 78,
+    peopleId: 'main_15_Stormeye', speakerIds: ['main_15_Stormeye'],
+    journeys: ['main_15', 'act17d0', 'story_mantic_set_1'].map(chapter =>
+      ({ chapter, title: chapter, category: 'main', lines: 26, firstPart: 0, firstLine: 0 })),
+  };
+  const updated = withAnchorNpc(stormeye);
+  assert.equal(updated.lines, 84);
+  assert.deepEqual(updated.journeys.map(entry => entry.chapter), ['main_15', 'act17d0', 'sandbox_2', 'story_mantic_set_1']);
+  assert.deepEqual(updated.speakerIds, ['main_15_Stormeye', 'sandbox_2_Stormeye']);
+  assert.equal(withAnchorNpc(updated), updated);
+  const changed = { ...stormeye, lines: 79 };
+  assert.equal(withAnchorNpc(changed), changed);
+  assert.equal(stormeye.journeys.length, 3);
+});
 
 test('Story package URLs survive shared page pinning and encode filenames once', () => {
   const portrait = '/story-map/portraits/avg_npc_243.webp';

@@ -16,6 +16,15 @@ test('stop-only endings leave the score alone and add no turn or timeout', () =>
   assert.deepEqual(storyAudioWithOutro([]), []);
 });
 
+test('a folded closing sound waits for the last words without adding earlier audio delays twice', () => {
+  const [frame] = storyAudioWithOutro([{
+    ...row({ kind:'fade', duration:2 }, { kind:'sound', key:'footstep', at:1 }), textAt:4,
+    endCues:[{ kind:'sound', key:'door' }],
+  }]);
+  assert.deepEqual(frame.timeline.map(step => step.at), [0,3,7.25]);
+  assert.equal(frame.timeline.at(-1)?.shots[0].key, 'door');
+});
+
 test('closing effects follow the final beat and keep the score, seek state and lookahead intact', t => {
   const lines: StoryLine[] = [row({ kind: 'music', key: 'reading' }), {
     ...row({ kind: 'sound', key: 'step', at: 1 }),
@@ -48,7 +57,7 @@ test('the closing score starts once, then fades independently of a same-beat loo
     ],
   }]);
   assert.equal(frame.tracks.size, 0);
-  assert.deepEqual(frame.timeline.map(step => step.at), [0, 3, 6]);
+  assert.deepEqual(frame.timeline.map(step => step.at), [0, 3, 9]);
   const starts = musicStarts([frame]);
   assert.deepEqual(starts.map(clip => [clip.intro, clip.key, clip.started, clip.delay]), [['opening', 'ending', 0, 3]]);
   assert.equal(frame.timeline[1].shots[0].fadeOut, 5);

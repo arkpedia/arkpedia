@@ -2,7 +2,8 @@
 
 ## Staged app builds
 
-Production uses `ARKPEDIA_APP_RELEASE_MODE=staged`. Follow the
+Workers Builds requires `ARKPEDIA_APP_RELEASE_MODE=staged` and stops on a missing
+or unrecognized value. Only Admin Releases can activate the staged version. Follow the
 [release checklist](release-execution.md). Merge an app PR only after **Check**
 passes on the exact merge tree against current `main`. The `main` push Check must
 succeed for that exact commit. It can run validation or verify the ready PR's

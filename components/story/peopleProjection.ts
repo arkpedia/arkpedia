@@ -87,10 +87,13 @@ export function projectPeople(network: PeopleNetwork, links: Connection[], selec
       reserved = true;
     }
   }
-  // Place the direct contacts ahead of incidental neighbours when crowded.
+  // Several contacts can project onto the same phone edge. If fewer than
+  // two of every three candidates fit, try the next eligible contacts on
+  // the edge too. The selected speaker already occupies one visible slot.
+  const target = compact && center ? 1 + Math.floor(pins * 2 / 3) : 0;
   for (let i = limit; i < links.length; i++) {
     const node = network.byId.get(links[i].speaker.id)!;
-    if (node.minZoom <= z * 1.4) add(node, true);
+    if (node.minZoom <= z * 1.4) add(node, true, visible.size < target);
   }
   // Gradually fill the space between contacts with incidental neighbours.
   // The full-detail threshold and every underlying exchange are unchanged.

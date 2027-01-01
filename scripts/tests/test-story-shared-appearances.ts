@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { sceneImage, type StoryFrame, type StoryLine, type StoryPeople } from '../../lib/story/nativeStory';
+import { storyRowPosition } from '../../lib/story/storyRowAddress';
 import type { NpcArchive } from '../../lib/story/npcArchive';
 import { appearanceLookup, sharedAppearances } from '../../lib/story/sharedAppearances';
 import data from '../../lib/story/sharedAppearanceData.json';
@@ -99,11 +100,12 @@ test('reproduce the entire pinned index and verify every linked scene against it
   for (const person of people.cast) {
     for (const { art, self } of sharedAppearances(people, person.id)) {
       const lines: StoryLine[] = read(self.chapter + '/' + self.part);
-      const { frame, person: source } = lines[self.line];
+      const position = storyRowPosition(lines, self.line);
+      const { frame, person: source } = lines[position];
       assert.ok(source && frame);
       assert.equal(profileId(source, people.redirects), person.id);
       assert.equal(actor(frame)?.split(/[/$#.]/)[0], art.split(/[/$#.]/)[0]);
-      assert.ok(visibleStoryIndices(lines, {}).includes(self.line));
+      assert.ok(visibleStoryIndices(lines, {}).includes(position));
     }
   }
 });

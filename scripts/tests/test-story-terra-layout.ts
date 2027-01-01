@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bundledStoryLibrary, bundledStoryMap } from '../../lib/story/storyMapData';
-import { nearestLandmark, TERRA_LIBRARY_PLACES, TERRA_ANCHORS, TERRA_HEIGHT, TERRA_LABELS, TERRA_LANDMARKS, TERRA_PLACES, TERRA_STORY_SITES, TERRA_WIDTH } from '../../lib/story/terraAtlas';
+import { nearestLandmark, scenePlace, TERRA_LIBRARY_PLACES, TERRA_ANCHORS, TERRA_HEIGHT, TERRA_LABELS, TERRA_LANDMARKS, TERRA_PLACES, TERRA_SITES, TERRA_STORY_SITES, TERRA_WIDTH } from '../../lib/story/terraAtlas';
 import { buildTerraGraph, standaloneStory } from '../../lib/story/terraGraph';
 import { ROUTE_ARROW, connector, focusLandmark, inspectLandmark, storyDetailScale, storyline, type Point } from '../../lib/story/terraLayout';
 
@@ -125,17 +125,23 @@ test('the long optional route from Operational Intelligence has both ends on scr
 });
 
 test('story close-ups frame the model near the middle without covering cards or paths', () => {
+  // Measure each real miniature once, including library-only models. A card
+  // without its own model has no inspection geometry to include here.
+  const extras = bundledStoryLibrary().filter(entry => TERRA_LIBRARY_PLACES[entry.id]).map(standaloneStory);
+  const scenes = [...arcs, ...extras].flatMap(arc => arc.nodes.flatMap(active => {
+    const id = active.link?.story;
+    return id && TERRA_STORY_SITES[id] ? [{ arc, active, id }] : [];
+  }));
+  assert.deepEqual(scenes.map(({ id }) => id).sort(), TERRA_SITES.map(site => site.story).sort());
   // Map surface sizes after subtracting the navigation and selected story.
   for (const [width, height] of [[390, 665], [390, 646], [375, 469], [360, 440], [393, 465], [320, 330], [667, 233], [844, 211],
     [390, 589], [1024, 560], [1095, 566], [1095, 706], [1366, 618], [1440, 747]]) {
     const compact = width < 560;
     const scale = storyDetailScale({ width, height });
     const offsets: number[] = [];
-    for (const arc of arcs) for (const active of arc.nodes) {
-      const id = active.link?.story ?? '';
-      const place = TERRA_PLACES[id] ?? arc.id;
-      if (!TERRA_LANDMARKS[TERRA_STORY_SITES[id] ?? place]) continue;
-      const layout = storyline(arc, active, compact, nodes, edges, { width, height });
+    for (const { arc, active, id } of scenes) {
+      const place = scenePlace(id, arc.id);
+      const layout = storyline(arc, active, compact, nodes, extras.includes(arc) ? [] : edges, { width, height });
       const site = focusLandmark({ width, height }, layout, scale, compact, place);
       const title = active.title + ' at ' + width + '×' + height;
       assert.ok(site, title);

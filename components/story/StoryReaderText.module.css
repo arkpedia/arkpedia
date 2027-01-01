@@ -1,0 +1,103 @@
+.sheet { position: relative; }
+.sheet > [data-below] { mask-image: linear-gradient(black calc(100% - 36px), transparent); }
+.sheet:has(> [data-below])::after {
+  pointer-events: none;
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border: solid var(--scrim-teal);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.previous[aria-hidden] {
+  position: absolute;
+  inset: auto 0 0;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+.ink[data-card] { background: linear-gradient(transparent 65%, var(--black)); }
+.print[hidden], .stamp[hidden] { display: none; }
+.print {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--paper);
+  text-shadow: 0 1px 3px var(--black), 0 0 9px var(--black);
+}
+.print[data-reader-dialogue] {
+  pointer-events: auto;
+  touch-action: pan-x pinch-zoom;
+  cursor: pointer;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.print[role='region'] { overflow-y: auto; cursor: auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain; }
+.print:focus-visible { outline: 1px solid var(--scrim-teal); outline-offset: -1px; }
+.print[data-print-overlay]:not([data-print-script]) { inset: max(106px, calc(var(--top) + 84px)) var(--edge) 37%; }
+.print[data-print-script] { inset: 3%; }
+.print[data-story-leave-text] { opacity: 0; pointer-events: none; user-select: none; }
+.print .card[data-print-align] {
+  position: absolute;
+  width: clamp(min(100%, 24rem), var(--print-width), 100%);
+  left: min(var(--print-x), 100% - clamp(min(100%, 24rem), var(--print-width), 100%));
+  top: 0;
+  margin: 0;
+  font: 500 clamp(var(--print-size), var(--print-font), 42px)/1.4 var(--font-body);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.card[data-print-align="center"] { text-wrap: balance; }
+.part { display: block; }
+.stamp {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 12px;
+  color: var(--scrim-teal);
+  line-height: 1.38;
+  font-size: calc(1em * var(--stamp-scale));
+  font-weight: 700;
+  white-space: pre-line;
+}
+.stamp > span { display: block; }
+.stamp > span + span, .stamp[data-story-label='medium'] {
+  margin-top: 3px;
+  font: 500 .85em/1.45 var(--font-mono);
+  color: var(--paper);
+}
+.stamp[data-story-label='fire'] { color: var(--amber); }
+.stamp:is([data-story-label='fire'], [data-story-label='sami']) { font-family: var(--font-display); }
+.stamp:is([data-story-label='fire'], [data-story-label='sami']) > span + span { font-family: var(--font-body); font-style: italic; }
+.float {
+  position: absolute;
+  inset: max(108px, var(--top)) var(--edge) 38%;
+  text-shadow: 0 1px 4px var(--black), 0 0 12px var(--black);
+  font-size: clamp(18px, 2vw, 32px);
+  pointer-events: none;
+}
+.float .stamp {
+  position: absolute;
+  top: clamp(0%, var(--stamp-top), 68%);
+  left: clamp(0%, var(--stamp-left), max(0%, 100% - 34rem));
+  width: min(100%, 34rem);
+}
+.float[data-print-script] { inset: 3%; font-size: 15px; }
+.float[data-print-above] .stamp { top: 0; }
+@media (max-height: 480px) {
+  .float:not([data-print-script]) { inset-block: 58px 52%; font-size: 15px; }
+  .float .stamp { top: min(var(--stamp-top), 30%); }
+  .print[data-print-overlay]:not([data-print-script]) { inset-block: 54px 43%; }
+  .print .card[data-print-align] {
+    width: clamp(min(100%, 38rem), var(--print-width), 100%);
+    left: min(var(--print-x), 100% - clamp(min(100%, 38rem), var(--print-width), 100%));
+    line-height: 1.3;
+  }
+}

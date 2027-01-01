@@ -1,10 +1,9 @@
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import type { StoryPageProps } from './storyPageData';
-import { storyLibraryArt } from './storyLibraryArt';
 import type { StoryChapters } from './storyChapters';
 import type { StoryLibraryEntry } from './storyLibrary';
-import { assertStoryMap, type StoryMap } from './storyMap';
-import { shippedStoryMap, shippedStoryLibrary, shippedStoryChapters } from './storyMapData';
+import type { StoryMap } from './storyMap';
+import { bundledStoryMap, shippedStoryMap, shippedReaderCatalogue, storyMapAndLibrary } from './storyMapData';
 import { LOCAL_STORY, storyReleaseUrl } from './storyRelease';
 import { storySha256 } from './storyDigest';
 
@@ -34,20 +33,17 @@ async function read<T>(file: keyof typeof storyCatalogueDigests): Promise<T> {
 
 export async function storyCatalogueMap(): Promise<StoryMap> {
   if (!packagedStory) return shippedStoryMap();
-  const map = await read<StoryMap>('story-catalogue/story-map.json');
-  assertStoryMap(map);
-  return map;
+  return bundledStoryMap(await read<StoryMap>('story-catalogue/story-map.json'));
 }
 
 export async function storyCatalogue(): Promise<StoryPageProps> {
-  const [map, catalogue, library] = await Promise.all([
+  const [map, catalogue] = await Promise.all([
     storyCatalogueMap(),
     packagedStory ? Promise.all([
       read<{ chapters: StoryChapters; completeLibrary: boolean }>('story-catalogue/story-chapters.json'),
       read<StoryChapters>('story-reader/native-sections.json'),
-    ]).then(([data, native]) => ({ ...data, chapters: { ...native, ...data.chapters } })) : shippedStoryChapters(),
-    packagedStory ? read<{ entries: StoryLibraryEntry[] }>('story-catalogue/story-library.json').then(data => data.entries)
-      : shippedStoryLibrary(),
+      read<{ entries: StoryLibraryEntry[] }>('story-catalogue/story-library.json'),
+    ]).then(([data, native, library]) => ({ ...data, ...library, chapters: { ...native, ...data.chapters } })) : shippedReaderCatalogue(),
   ]);
-  return { map, chapters: catalogue.chapters, chaptersComplete: catalogue.completeLibrary === true, library: storyLibraryArt(library, map) };
+  return { ...storyMapAndLibrary(map, catalogue.entries), chapters: catalogue.chapters, chaptersComplete: catalogue.completeLibrary === true };
 }

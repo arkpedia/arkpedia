@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { StoryLine } from '@/lib/story/nativeStory';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
@@ -8,17 +8,22 @@ import styles from './StoryReader.module.css';
 
 export type AnswerChoice = (line: number, option: number) => void;
 
-export default function StoryReaderChoices({ line, number, answer, choose, active, size }: {
-  line: StoryLine; number: number; answer?: number; choose: AnswerChoice; active: boolean; size?: number;
+export default function StoryReaderChoices({ line, number, answer, choose, active, size, pending }: {
+  line: StoryLine; number: number; answer?: number; choose: AnswerChoice; active: boolean; size?: number; pending?:boolean;
 }) {
   const t = useSiteText(STORY_TEXT);
   const group = useRef<HTMLDivElement>(null);
+  const before = useRef<Element | null>(null);
   useClientLayoutEffect(() => {
+    if (pending) { before.current = document.activeElement; return; }
     if (!active || readerOverlayOpen()) return;
+    // Let readers who tabbed to another tool during a long wait keep it.
+    const focus = document.activeElement;
+    if (before.current && focus !== before.current && focus !== document.body && !focus?.matches('[data-show-text]')) return;
     group.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-  }, [active, number]);
-  useEffect(() => {
-    if (!active) return;
+  }, [active, number, pending]);
+  useClientLayoutEffect(() => {
+    if (!active || pending) return;
     const key = (event: KeyboardEvent) => {
       if (!/^[1-9]$/.test(event.key) || event.shiftKey || event.repeat || readerKeyBlocked(event)) return;
       const option = Number(event.key) - 1;
@@ -28,12 +33,13 @@ export default function StoryReaderChoices({ line, number, answer, choose, activ
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [active, choose, line, number]);
+  }, [active, choose, line, number, pending]);
 
-  return <div ref={group} data-reader-choice={number} data-line={size ? number : undefined}
+  return <div ref={group} data-reader-choice={number} data-line={size ? line.rowId ?? number : undefined}
     role="group" aria-label={t('reader.choice')} className={styles.replies} style={{ fontSize: size }}>
     {line.decision?.map(({ label }, option) => <button type="button" className="btn-bare" key={option}
-      data-answer={option} aria-pressed={answer === option} aria-keyshortcuts={active && option < 9 ? String(option + 1) : undefined}
+      data-answer={option} aria-pressed={answer === option} disabled={pending}
+      aria-keyshortcuts={active && !pending && option < 9 ? line.decision?.length === 1 && answer === undefined ? '1 ArrowRight' : String(option + 1) : undefined}
       onKeyDown={event => {
         // Space turns pages. It must not implicitly choose the first response.
         if (event.key === ' ' || (event.key === 'Enter' && event.repeat)) event.preventDefault();

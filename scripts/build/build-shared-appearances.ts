@@ -46,7 +46,8 @@ export function sharedAppearanceIndex(people: StoryPeople, archive: NpcArchive) 
     for (const [part, lines] of sections) {
       const visible = new Set(visibleStoryIndices(lines, {}));
       const best = new Map<Evidence, { count: number; line: number; file: string; rank: number }>();
-      for (const [line, { kind, frame, person: source, speaker }] of lines.entries()) {
+      for (const [position, { kind, frame, person: source, speaker, rowId }] of lines.entries()) {
+        const line = rowId ?? position;
         if (!source || !speaker || kind !== 'dialogue') continue;
         const id = profileId(source, people.redirects);
         const person = cast.get(id);
@@ -70,7 +71,7 @@ export function sharedAppearanceIndex(people: StoryPeople, archive: NpcArchive) 
         }
         // Prefer focused, unconditional, self-labelled dialogue, then the
         // episode with the most supporting cues. Keep its first matching line.
-        const rank = (frame.focus ? 4 : 0) + (visible.has(line) ? 2 : 0) + Number(speaker === people.cast[person].name);
+        const rank = (frame.focus ? 4 : 0) + (visible.has(position) ? 2 : 0) + Number(speaker === people.cast[person].name);
         const current = best.get(row);
         if (!current || rank > current.rank) best.set(row, { count: 1, line, file, rank });
         else if (rank === current.rank) current.count++;

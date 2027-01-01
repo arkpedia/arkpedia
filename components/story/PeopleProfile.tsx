@@ -7,7 +7,7 @@ import type { NpcProfile } from '@/lib/story/npcArchive';
 import { NpcBio } from './NpcArtDialog';
 import { nativeReaderUrl, type StoryJourney, type StorySpeaker } from '@/lib/story/nativeStory';
 import { useTerraChronology } from '@/lib/story/useTerraChronology';
-import { isChapterSpeaker, journeyStops } from '@/lib/story/storyConnections';
+import { isChapterSpeaker, journeyCategoryKey, journeyStops } from '@/lib/story/storyConnections';
 import { STORY_TEXT } from './strings';
 import styles from './People.module.css';
 
@@ -107,7 +107,7 @@ function JourneyList({ person, entries, chronology, records = false }: JourneyPr
           <Link href={nativeReaderUrl(chapter, firstPart) + '#line-' + firstLine}
             prefetch={false} title={t('people.first', { name: person.name, story: label })}>
             <span><strong>{label}</strong>
-              <small>{records ? (recordTitle ? entry.title : '') : t(category === 'main' ? 'people.main' : category === 'mini' ? 'people.mini' : 'people.side')}</small>
+              <small>{records ? (recordTitle ? entry.title : '') : t(journeyCategoryKey(category))}</small>
             </span>
             <span>{t('people.lines', { count: lines })}</span>
           </Link>

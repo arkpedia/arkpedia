@@ -6,14 +6,14 @@ import SearchInput from '@/components/ui/SearchInput';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useSnapshot } from '@/lib/story/nativeStoryHooks';
 import { nativeReaderUrl, sceneImage, type StoryStats } from '@/lib/story/nativeStory';
-import { sharedArtRevision, type AppearanceUse, type SharedAppearance } from '@/lib/story/sharedAppearances';
-import { cleanName, matchesName } from '@/lib/story/storyConnections';
+import { matchingAppearances, sharedArtRevision, type AppearanceUse, type SharedAppearance } from '@/lib/story/sharedAppearances';
+import { cleanName } from '@/lib/story/storyConnections';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { personUrl } from './PeopleProfile';
 import { STORY_TEXT } from './strings';
 import styles from './SharedAppearances.module.css';
 
-const INITIAL_ROWS = 12;
+const INITIAL_ROWS = 8;
 
 function SceneLink({ use, episodes }: { use: AppearanceUse; episodes?: StoryStats | null }) {
   const scene = episodes?.sections?.find(section => section.index === use.part)?.title ?? use.title;
@@ -36,7 +36,7 @@ function AppearanceList({ group: { art, self, others } }: { group: SharedAppeara
     if (all) next.current?.focus({ preventScroll: true });
   }, [all]);
   const needle = cleanName(query);
-  const rows = needle ? others.filter(use => matchesName(use.speaker, needle) || cleanName(use.title).includes(needle)) : others;
+  const rows = matchingAppearances(others, needle);
   const source = sceneImage(sharedArtRevision, art, true);
   const group = [self, ...others];
   const dreams = group.some(use => use.speaker.id === 'char_122_beagle' && use.chapter === 'act21mini') &&

@@ -1,5 +1,7 @@
 import type { StoryFrame, StoryJourney, StoryLine, StoryPeople, StorySpeaker, StoryStats } from '../../lib/story/nativeStory';
 import { isNpcArchive, type NpcArchive, type NpcEntry } from '../../lib/story/npcArchive';
+import { isNamedSpeaker } from '../../lib/story/namedSpeakers';
+import { isImpersonation } from './story-npc-aliases';
 
 type SourceEntry = Omit<NpcEntry, 'journeys' | 'lines' | 'peopleId' | 'speakerIds'> & {
   roles?: Record<string, string[]>;
@@ -58,6 +60,18 @@ export function npcArchiveBuilder(source: Source, revision: string, artRevision:
     const id = npcRole(chapter, part, name, frame);
     return id ? byId.get(id) : undefined;
   }
+  function claimed(chapter: string, name: string, frame?: StoryFrame) {
+    const role = roles.get(chapter)?.get(name);
+    if (role?.focus && actor(frame)?.split(/[/$#.]/)[0] !== role.focus) return;
+    return role?.entry;
+  }
+  // Only a scoped claim can turn a printed name into an archive identity.
+  // Leave aliases local until finish() has checked all uses of the label.
+  function canonical(chapter: string, label: string, name: string, frame?: StoryFrame) {
+    const entry = claimed(chapter, label, frame);
+    if (!entry || entry.name !== name || !isNamedSpeaker(entry.id)) return;
+    return { id: entry.id, name: entry.name, icon: entry.icon };
+  }
   function identify(chapter: string, part: number, name: string, frame?: StoryFrame) {
     const entry = reviewed(chapter, part, name, frame);
     if (!entry) return;
@@ -68,21 +82,24 @@ export function npcArchiveBuilder(source: Source, revision: string, artRevision:
   }
 
   function record(chapter: Chapter, part: number, lines: StoryLine[]) {
-    const scope = roles.get(chapter.chapter);
     let frame: StoryFrame | undefined;
     for (const [i, line] of lines.entries()) {
       frame = line.frame ?? frame;
-      if (!line.speaker || !line.person) continue;
-      const role = scope?.get(line.speaker);
-      const entry = reviewed(chapter.chapter, part, line.speaker, frame)
-        ?? (role?.focus && actor(frame)?.split(/[/$#.]/)[0] !== role.focus ? undefined : role?.entry);
+      if (!line.speaker || !line.person || isImpersonation(chapter.chapter, part, line.speaker)) continue;
+      // The early rescue party includes multiple guards (main_0/0:105,
+      // main_1/15:39). Only the survivor alone with Ace is identifiable.
+      // This is an archive scene reference, never a People assignment.
+      const survivor = chapter.chapter === 'main_1' && part === 15 && line.speaker === 'Guard';
+      const entry = (survivor ? byId.get('npc_Guard') : undefined)
+        ?? reviewed(chapter.chapter, part, line.speaker, frame)
+        ?? claimed(chapter.chapter, line.speaker, frame);
       if (!entry) continue;
       if (entry.name !== line.speaker && !entry.aliases?.includes(line.speaker)) (entry.aliases ??= []).push(line.speaker);
       const counts = labels.get(entry)!;
       counts.set(line.person, (counts.get(line.person) ?? 0) + 1);
       const previous = entry.journeys.at(-1);
       if (previous?.chapter === chapter.chapter) previous.lines++;
-      else entry.journeys.push({ ...chapter, firstPart: part, firstLine: i, lines: 1 });
+      else entry.journeys.push({ ...chapter, firstPart: part, firstLine: line.rowId ?? i, lines: 1 });
       entry.lines++;
     }
   }
@@ -103,7 +120,7 @@ export function npcArchiveBuilder(source: Source, revision: string, artRevision:
     if (!isNpcArchive(result)) throw Error('Invalid NPC archive.');
     return result;
   }
-  return { identify, record, finish };
+  return { identify, canonical, record, finish };
 }
 
 /** Copy only the audited portrait onto each cast. Preserve the original speaker

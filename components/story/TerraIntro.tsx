@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useStoryWords } from './useStoryWords';
+import { useTerraCue } from './useTerraSounds';
 import type { TerraFrame } from './terraIntroRender';
 import styles from './TerraIntro.module.css';
 
@@ -32,6 +33,7 @@ function firstVisit() {
 export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActiveChange }: IntroProps) {
   const { t } = useStoryWords();
   const [active, setActive] = useState(false);
+  const sound = useTerraCue('intro', active);
   const start = useRef<boolean | null>(null);
   const last = useRef(replay);
   const latest = useRef({ viewBox, ready });
@@ -95,6 +97,7 @@ export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActive
         if (t >= 1 || !view.width || !view.height) { stop(); return; }
         try { draw(t, view); } catch { stop(); return; }
         if (t === 0) root.dataset.drawn = '';
+        sound.current?.(t);
         root.style.setProperty('--assembly', String(t));
         root.style.opacity = String(Math.min(1,(1-t)/(shown ? .106 : .05)));
         frame = requestAnimationFrame(tick);
@@ -108,7 +111,7 @@ export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActive
       controller.abort();
       if (document.activeElement === document.body && focusBefore instanceof HTMLElement) focusBefore.focus({ preventScroll: true });
     };
-  }, [active, stop]);
+  }, [active, sound, stop]);
   return active ? <div className={styles.intro} data-terra-intro="" ref={panel}>
     <canvas ref={canvas} aria-hidden="true" />
     <div className={styles.readout} aria-hidden="true">

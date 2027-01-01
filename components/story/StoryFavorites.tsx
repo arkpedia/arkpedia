@@ -6,6 +6,7 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { mangaId, mangaReaderUrl, useMangaSeries } from '@/lib/story/mangaReader';
 import { nativeReaderUrl, useStoryStats, type StoryLine, type StoryStats } from '@/lib/story/nativeStory';
 import { favoriteKey, setStoryFavorite, useStoryFavorites, type StoryFavorite } from '@/lib/story/storyFavorites';
+import { savedLineNumber, storyRowPosition } from '@/lib/story/storyRowAddress';
 import { ReaderGlyph, Tool } from './StoryReaderTools';
 import { STORY_TEXT } from './strings';
 import utility from './StoryUtility.module.css';
@@ -42,10 +43,10 @@ function Entry({ row, active, onJump, onClose, onRemove }: Options & { onClose: 
   const stats = useStoryStats(!comic && active?.id !== id ? id : undefined);
   const chapter = active?.id === id ? active.chapter : stats;
   const episode = chapter?.sections.find(section => section.index === part);
-  const passage = active?.id === id && active.part === part ? active.lines[line] : undefined;
+  const passage = active?.id === id && active.part === part ? active.lines[storyRowPosition(active.lines, line)] : undefined;
   const title = series?.title || chapter?.title || id;
   const position = comic ? t('shelf.bookmark', { chapter:part, page:line })
-    : [episode?.code, episode?.title || t('favorites.section', { number:part + 1 }), t('chapter.savedLine', { line:line + 1 })].filter(Boolean).join(' · ');
+    : [episode?.code, episode?.title || t('favorites.section', { number:part + 1 }), t('chapter.savedLine', { line:savedLineNumber(id, part, line) })].filter(Boolean).join(' · ');
   const href = comic ? mangaReaderUrl(id, part, line) : nativeReaderUrl(id, part) + '#bookmark-' + line;
   const remove = t('favorites.removeNamed', { title:title + ' · ' + position });
   return <li>

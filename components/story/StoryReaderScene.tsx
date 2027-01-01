@@ -1,20 +1,35 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { ContentImg } from '@/components/content/ContentImage';
-import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useReducedMotion } from '@/lib/settings/useReducedMotion';
+import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { endingSeconds, storyEnding } from '@/lib/story/storyPicture';
+import { storyAudioIndex } from '@/lib/story/storyAudioIndex';
 import type { StoryLine, StoryEpisode, StoryStats } from '@/lib/story/nativeStory';
 import { STORY_TEXT } from './strings';
 import styles from './StoryReader.module.css';
 import tools from './StoryReaderTools.module.css';
-import { Tool } from './StoryReaderTools';
+import { readerOverlayOpen, Tool } from './StoryReaderTools';
 import { useStoryTurns } from './StoryReaderTurns';
 import StoryReaderChoices, { type AnswerChoice } from './StoryReaderChoices';
 import StoryReaderPicture from './StoryReaderPicture';
+import { storyFilmCue, storyFilmOpening, storyFilmSource } from '@/lib/story/storyFilms';
+import { storyClientHandoff } from '@/lib/story/storyClient';
+import { StoryFilmCaption, StoryFilmPresentation } from './StoryReaderPanelVideo';
+import { StoryReaderPanelNotice } from './StoryReaderPanelNotice';
+import { SequenceContext, privateStoryIllustrations, useLocalSequence } from './StoryReaderPanelSequence';
+import { storyTextFrame } from '@/lib/story/storyText';
+import { cueTime, dialogueTiming } from '@/lib/story/storyCueTiming';
+import { StoryPrint, StoryStamps, StoryWords, useReaderScroll } from './StoryReaderText';
+import textStyles from './StoryReaderText.module.css';
 
 interface Props {
+  library: string;
   chapter: StoryStats;
   section: StoryEpisode;
+  next?: StoryEpisode;
+  setFilmActive: (active:boolean)=>void;
   lines: StoryLine[];
   index: number;
   indices: number[];
@@ -26,6 +41,9 @@ interface Props {
   script: boolean;
   initialScroll?: number;
   turn: boolean;
+  ending?: StoryLine;
+  effectsActive: RefObject<boolean>;
+  setEnding: (line?:StoryLine) => void;
   seek: (index: number) => void;
   move: (index: number) => void;
   finish: () => void;
@@ -34,29 +52,30 @@ interface Props {
   bookmark:ReactNode;
 }
 
-function Dialogue({ children, label, advance, initialScroll }: { initialScroll?: number; children: ReactNode; label:string; advance:()=>void }) {
-  const scroll = useRef<HTMLDivElement>(null);
-  const initial = useRef(initialScroll);
-  const [overflow, setOverflow] = useState(false);
-  const [below, setBelow] = useState(false);
-  useClientLayoutEffect(() => {
-    const node = scroll.current;
-    if (!node) return;
-    if (initial.current) node.scrollTop = initial.current;
-    const check = () => {
-      const extra = node.scrollHeight - node.clientHeight;
-      setOverflow(extra > 1);
-      setBelow(extra - node.scrollTop > 1);
-    };
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(node);
-    if (node.lastElementChild) observer.observe(node.lastElementChild);
-    node.addEventListener('scroll', check, { passive:true });
-    return () => { observer.disconnect(); node.removeEventListener('scroll', check); };
-  }, []);
-  return <div className={styles.speech} data-below={below || undefined}>
-    <div ref={scroll} data-reader-dialogue="" className={styles.dialogue} lang="en" tabIndex={overflow ? 0 : -1}
+interface DialogueProps {
+  initialScroll?:number; children:ReactNode; label:string; advance:()=>void;
+  timing?:ReturnType<typeof dialogueTiming>; previous?:StoryLine; size:number; closing:boolean; pendingChoice:boolean;
+}
+
+function Dialogue({ children, label, advance, initialScroll, timing, previous, size, closing, pendingChoice }:DialogueProps) {
+  const { scroll, overflow, below } = useReaderScroll(initialScroll);
+  const clear = timing?.duration ? {
+    'data-story-leave-text':'', style:{ '--print-exit':timing.duration + 's', '--print-at':timing.start + 's' } as CSSProperties,
+  } : undefined;
+  const reveal = timing?.showAt ? {
+    'data-story-dialogue-at':timing.showAt, 'data-story-dissolve':'',
+    style:{ '--show-at':timing.showAt + 's', '--text-at':timing.showAt + 's', '--show-time':'var(--dur-1)' } as CSSProperties,
+  } : undefined;
+  return <div className={styles.speech + ' ' + textStyles.sheet}>
+    {!closing && clear && previous && previous.kind !== 'choice' && !previous.card &&
+      <div className={styles.dialogue + ' ' + textStyles.previous} aria-hidden="true" inert {...clear}
+        onAnimationEnd={event => { if (event.target === event.currentTarget) event.currentTarget.hidden = true; }}>
+        {previous.speaker && <strong className={styles.name}>{previous.speaker}</strong>}
+        <p style={{ fontSize:size }}>{previous.text}</p>
+      </div>}
+    <div ref={scroll} data-reader-dialogue="" data-below={!pendingChoice && below || undefined} className={styles.dialogue} lang="en"
+      tabIndex={overflow && !pendingChoice ? 0 : -1} inert={pendingChoice} aria-hidden={pendingChoice || undefined}
+      {...(closing ? clear : reveal)}
       role={overflow ? 'region' : undefined} aria-label={overflow ? label : undefined}
       onClick={event => {
         if (!overflow && !(event.target as Element).closest('a, button, [data-reader-choice]') && !window.getSelection()?.toString()) advance();
@@ -67,49 +86,168 @@ function Dialogue({ children, label, advance, initialScroll }: { initialScroll?:
 }
 
 /** Keep one continuous scene mounted above both the full-screen and script views. */
-export default function StoryReaderScene({ chapter, section, lines, index, indices, total, size, script, move, seek, turn, finish, finishLabel, sources, bookmark, initialScroll, waiting, choose, answer }: Props) {
+export default function StoryReaderScene({ chapter, section, lines, index, indices, total, size, script, move, seek, turn, finish, finishLabel, sources, bookmark, initialScroll, waiting, choose, answer, ending, setEnding, library, effectsActive, setFilmActive, next }: Props) {
   const t = useSiteText(STORY_TEXT);
   const line = lines[index];
-  const number = indices[index];
+  const print = useMemo(() => storyTextFrame(lines, index), [lines, index]);
+  const printed = print.cards.find(card => card.parts.at(-1)?.index === index);
+  const sticker = !printed && line.sticker;
+  const position = indices[index];
+  const number = line.rowId ?? position;
   const options = !!line.decision?.length;
   const jump = (destination: number) => {
-    const next = destination < number ? indices.findLast(n => n <= destination) : indices.find(n => n >= destination);
+    const next = destination < position ? indices.findLast(n => n <= destination) : indices.find(n => n >= destination);
     if (next !== undefined) seek(next);
   };
   const speaker = section.cast.find(member => member.id === line.person);
-  const { stage, advance, last, preventDuplicateTap } = useStoryTurns(index, lines.length, move, finish);
-  const label = t('reader.line', { current:number + 1, total });
+  const singleReply = waiting && line.decision?.length === 1 ? () => choose(position, 0) : undefined;
+  const reduced = useReducedMotion();
+  const playing = ending && index === lines.length - 1;
+  const outroLine:StoryLine = { kind:'narration', text:'', cues:line.endCues };
+  const lastLine = index === lines.length - 1;
+  const handoff = lastLine ? storyClientHandoff(outroLine) : undefined;
+  const opening = lastLine && storyFilmOpening(section, next);
+  const closing = lastLine && storyFilmCue(outroLine);
+  const after = closing || (opening && { ...opening, at:endingSeconds(outroLine) + opening.at });
+  const endingFilm = !script && !reduced && after && storyFilmSource(after.film) ? after : undefined;
+  const finished = useEffectEvent(finish);
+  useEffect(() => {
+    if (!playing || !ending || endingFilm) return;
+    if (script) { setEnding(undefined); return; }
+    const sounds = effectsActive.current ? storyAudioIndex()?.effectSeconds : undefined;
+    const timer = setTimeout(finished, reduced ? 0 : Math.max(endingSeconds(ending, sounds), handoff?.at ?? 0) * 1000);
+    return () => clearTimeout(timer);
+  }, [playing, reduced, ending, effectsActive, endingFilm, handoff?.at, script, setEnding]);
+  function continueReading() {
+    if (waiting) return;
+    const outro = !playing && !script && !reduced && (endingFilm || handoff ? outroLine : storyEnding(line, lines));
+    if (outro) setEnding(outro);
+    else { setEnding(undefined); finish(); }
+  }
+  const scenes = useMemo(() => ending ? [...lines, ending] : lines, [lines, ending]);
+  const sequence = useLocalSequence(lines, index);
+  const label = t('reader.line', { current:position + 1, total });
+
+  const animate = turn && !reduced && !playing && !script;
+  const clock = useMemo(() => !script && !reduced && (animate || playing)
+    ? dialogueTiming(playing ? ending : line) : undefined, [script, reduced, animate, playing, ending, line]);
+  // Arrows and named navigation remain direct jumps. A tap on the
+  // scene or Space first reveals the current words during a wait.
+  const [shown, setShown] = useState<{ clock:typeof clock; skipped:boolean }>();
+  const skipped = clock && shown?.clock === clock && shown.skipped;
+  const pending = !playing && clock && clock.showAt > 0 && shown?.clock !== clock;
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setShown({ clock, skipped:false }), clock.showAt * 1000);
+    return () => clearTimeout(timer);
+  }, [pending, clock]);
+  const reveal = pending ? () => setShown({ clock, skipped:true }) : undefined;
+  const pendingChoice = options && !!pending;
+  // Keep the measured reply area inert until the authored wait has ended.
+  // At that point its controls must be fully visible before taking focus.
+  const timing = skipped || options && !pendingChoice && !playing ? undefined : clock;
+  const revealButton = useRef<HTMLButtonElement>(null);
+  useClientLayoutEffect(() => {
+    if (pendingChoice && !readerOverlayOpen()) revealButton.current?.focus({ preventScroll:true });
+  }, [pendingChoice, number]);
+  const forwardReply = singleReply ?? (waiting ? reveal : undefined);
+  const { stage, advance, last, preventDuplicateTap } = useStoryTurns(index, lines.length, move, continueReading, forwardReply, reveal);
+  const textTurn = animate && !skipped;
+  const printProps = { lines, index, number, script, size, label, advance:reveal ?? advance, turn:textTurn, showAt:timing?.showAt };
+  const labels = <StoryStamps stamps={print.stamps} line={line} turn={animate} />;
+  const floating = print.stamps.length === 1;
+  const timedLabel = floating && print.stamps[0].kind === 'location' && print.stamps[0].until !== undefined;
+  const colored = printed?.parts[0]?.ink?.some(run => run.color);
+  const art = line.cues?.findLast(cue => cue.kind === 'panel' && cue.animeKv);
+  const compact = !!art && privateStoryIllustrations();
+  const inline = storyFilmCue(line);
+  // The standalone 14-22 opening has no dialogue row. Describe it during
+  // the following scene's existing lead-in, after the 14-21 fade.
+  const prior = index === 0 ? chapter.sections[chapter.sections.findIndex(s => s.index === section.index) - 1] : undefined;
+  const description = playing ? closing : inline ?? (prior && storyFilmOpening(prior, section));
+  const caption = !script && description && !storyFilmSource(description.film) && (!animate || pending)
+    ? <StoryFilmCaption key={number + description.film} cue={description} timed={animate || !!playing} /> : null;
+  const film = playing ? endingFilm : inline || closing;
+  const filmSection = playing && opening && next ? next : section;
+  const filmTag = playing && opening ? 'before' : filmSection.tag;
+  const filmLabel = [filmSection.code, filmSection.title, filmTag === 'before' ? t('chapter.beforeFull') :
+    filmTag === 'after' ? t('chapter.afterFull') : ''].filter(Boolean).join(' · ');
+  const action = film && storyFilmSource(film.film) ? <StoryFilmPresentation key={number + (playing ? '-outro' : '-line')}
+    cue={film} stage={filmLabel} timed={!!playing || animate && !script && !!inline}
+    suspend={setFilmActive} finish={playing ? finish : undefined} tail={playing ? Math.max(0, endingSeconds(outroLine) - film.at) : 0} />
+    : !playing && <StoryReaderPanelNotice key={number} line={line} last={last}
+    compact={compact} section={section} next={next} handoff={handoff?.kind} revision={chapter.revision} library={library} finish={continueReading} />;
+  const exits = playing ? print.cards.flatMap(card => {
+    const clear = ending.cues?.find(c => c.kind === 'textEnd' && c.target === card.kind && (!c.id || card.id === c.id));
+    if (clear?.kind !== 'textEnd') return [];
+    const at = cueTime(ending, clear);
+    return at || clear.duration ? [{ card, duration:clear.duration ?? 0, at }] : [];
+  }) : textTurn ? print.leaving : [];
+  const leaving = exits.map(({ card, duration, at }) =>
+    <StoryPrint key={number + '-' + card.id} {...printProps} cards={[card]} exit={duration || .001} exitAt={at} overlay={!printed} />);
 
   return <article ref={stage} aria-label={t('reader.scene')} className={styles.stage + ' ' + tools.dark}
     onClickCapture={preventDuplicateTap}>
-    <div className={styles.picture}>
-      <StoryReaderPicture {...{ chapter, section, lines, index, turn }} />
-      <button type="button" className={'btn-bare ' + styles.turn} aria-label={t('reader.turn')} disabled={waiting} onClick={advance} />
+    <SequenceContext.Provider value={sequence}>
+    <div className={styles.picture} data-story-ending={playing || undefined}>
+      <StoryReaderPicture chapter={chapter} section={section} lines={scenes}
+        index={playing ? index + 1 : index} turn={playing ? !reduced : turn} />
+      {(!printed || script) && !playing && print.cards.length > 0 &&
+        <StoryPrint key={number} {...printProps} cards={print.cards} overlay />}
+      {(!printed || script) && leaving}
+      {floating && (!timedLabel || animate) && !playing && <div key={'label-' + number} className={textStyles.float}
+        data-print-script={script || undefined} data-print-above={!!printed || undefined} aria-hidden="true">{labels}</div>}
+      {sticker && !playing && <p className={styles.inscription} key={number} lang="en" aria-hidden="true"
+        data-line={!script ? number : undefined} data-story-sticker="" data-story-card={textTurn && 'sticker' || undefined}
+        data-story-dialogue-at={textTurn && timing?.showAt || undefined}
+        style={{
+          '--stamp-width':sticker.width + 'px', '--stamp-x':sticker.x / 19.2 + '%', '--stamp-y':-sticker.y / 10.8 + '%',
+          '--stamp-time':sticker.duration + 's', '--text-at':(timing?.showAt ?? 0) + 's', color:sticker.color, textAlign:sticker.alignment,
+          fontSize:script ? Math.min(size, 17) : Math.max(size, Math.min(32, sticker.size)),
+        } as CSSProperties}>{line.text}</p>}
+      <button type="button" className={'btn-bare ' + styles.turn} aria-label={t('reader.turn')}
+        disabled={waiting && !pendingChoice} onClick={reveal ?? advance} />
     </div>
-    <div className={styles.storyText} data-card={!script && line.card || undefined} data-choosing={!script && options || undefined}>
-      <div aria-live="polite" aria-atomic="true">
-        {script ? <span className="visually-hidden">
+    {!compact && action}
+    <div className={styles.storyText + (colored ? ' ' + textStyles.ink : '')} data-card={!script && !sticker && (printed?.kind ?? line.card) || undefined} data-choosing={!script && options || undefined}>
+      <div aria-live="polite" aria-atomic="true" aria-busy={pendingChoice || undefined} className={printed ? textStyles.sheet : undefined}>
+        {script || sticker ? <span className="visually-hidden">
           {options ? null : <>{line.caption} {line.speaker} {line.text}</>}
-        </span> : <Dialogue key={number} label={label} advance={advance} initialScroll={initialScroll}>
-          {line.caption && <span className={styles.stamp} data-story-stamp={turn || undefined}>{line.caption}</span>}
-          {options && <StoryReaderChoices {...{ line, number, answer, choose, size }} active />}
+        </span> : printed ? <>
+          {leaving}
+          {!playing && <StoryPrint key={number} {...printProps} cards={print.cards} initialScroll={initialScroll} />}
+          {line.caption && <span className="visually-hidden">{line.caption}</span>}
+        </> : playing && !timing?.duration ? null : <Dialogue key={number} label={label} advance={reveal ?? advance} initialScroll={initialScroll}
+          timing={timing} previous={lines[index - 1]} size={size} closing={!!playing} pendingChoice={pendingChoice}>
+          {line.caption && (floating ? <span className="visually-hidden">{line.caption}</span> : print.stamps.length ? labels :
+            <span className={styles.stamp} data-story-stamp={turn || undefined}>{line.caption}</span>)}
+          {options && <StoryReaderChoices {...{ line, number:position, answer, choose, size }} active pending={pendingChoice} />}
           {line.speaker && (speaker?.icon
             ? <Link className={styles.name} prefetch={false} href={'/story/people?person=' + encodeURIComponent(speaker.id)} title={t('chapter.person', { name:speaker.name })}>
               <ContentImg src={speaker.icon} alt="" width={36} height={36} onError={event => { event.currentTarget.hidden = true; }} />
               {line.speaker}
             </Link>
             : <strong className={styles.name}>{line.speaker}</strong>)}
-          {!options && <p style={{ fontSize:size }} data-line={number} data-story-card={turn && line.card || undefined}>{line.text}</p>}
+          {!options && print.speech.map(part => <p key={part.index} style={{ fontSize:size }}
+            data-line={part.index === index ? number : undefined} data-story-card={textTurn && line.card || undefined}>
+            <StoryWords part={part} text={lines[part.index].text} turn={textTurn && part.index === index} />
+          </p>)}
         </Dialogue>}
       </div>
+      {caption}
       <div className={styles.lineControls} data-line-controls="">
         <Tool label={t('reader.previousLine')} disabled={!index} icon="prev" onClick={() => move(index - 1)} />
         <input aria-label={t('reader.seek')} aria-valuetext={label} type="range" min={1} max={total}
-          className={tools.rail} style={{ '--read': number / Math.max(total - 1, 1) * 100 + '%' } as CSSProperties}
-          value={number + 1} onChange={event => jump(Number(event.target.value) - 1)}
+          className={tools.rail} style={{ '--read': position / Math.max(total - 1, 1) * 100 + '%' } as CSSProperties}
+          value={position + 1} onChange={event => jump(Number(event.target.value) - 1)}
           onKeyDown={event => {
-            if (waiting && ['ArrowRight', 'ArrowUp'].includes(event.key)) { event.preventDefault(); return; }
-            if (last && event.key === 'ArrowRight' && !event.repeat && !event.shiftKey && !event.metaKey && !event.altKey && !event.ctrlKey) {
+            const deliberate = !event.repeat && !event.shiftKey && !event.metaKey && !event.altKey && !event.ctrlKey && !event.nativeEvent.isComposing;
+            if (waiting && ['ArrowRight', 'ArrowUp'].includes(event.key)) {
+              event.preventDefault();
+              if (deliberate) forwardReply?.();
+              return;
+            }
+            if (last && event.key === 'ArrowRight' && deliberate) {
               event.preventDefault();
               advance();
             }
@@ -122,17 +260,23 @@ export default function StoryReaderScene({ chapter, section, lines, index, indic
               if (pane && current) pane.scrollTop += current.getBoundingClientRect().top -
                 pane.getBoundingClientRect().top - pane.clientTop;
             }}>
-              {t('reader.episodeOf', { current:number + 1, total })}
-          </button> : t('reader.episodeOf', { current:number + 1, total })}
+              {t('reader.episodeOf', { current:position + 1, total })}
+          </button> : reveal && clock && clock.showAt >= 1.5 ?
+            <button type="button" ref={revealButton} className="btn-bare" data-show-text="" aria-keyshortcuts="Space" onClick={reveal}>
+              {t(options ? 'reader.revealChoices' : 'reader.reveal')}
+            </button>
+            : t('reader.episodeOf', { current:position + 1, total })}
         </span>
+        {compact && action}
         {bookmark}
         <Tool icon="next" disabled={waiting} label={last && !waiting ? finishLabel : t('reader.nextLine')} onClick={advance} />
       </div>
       {!script && <div className={styles.credit}>
         <span>{t('chapter.minutes', { count:section.minutes })}</span>
-        <span>{t(line.kind === 'choice' ? 'reader.parallel' : 'reader.hint')}</span>
+        <span>{t(singleReply ? 'reader.singleReply' : pendingChoice ? 'reader.waitChoices' : line.kind === 'choice' ? 'reader.parallel' : 'reader.hint')}</span>
         {sources}
       </div>}
     </div>
+    </SequenceContext.Provider>
   </article>;
 }

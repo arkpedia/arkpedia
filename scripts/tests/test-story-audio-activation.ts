@@ -25,9 +25,12 @@ test('WebKit activation and early audio decoding', async t => {
 
   let unlock!: () => void, deny!: () => void;
   let decodes = 0;
+  let time = 0;
   const starts: boolean[] = [];
+  const ramps: number[][] = [];
   class Context {
     state = 'suspended';
+    get currentTime() { return time; }
     resume() {
       return new Promise<void>((resolve, reject) => {
         unlock = () => { this.state = 'running'; resolve(); };
@@ -38,7 +41,11 @@ test('WebKit activation and early audio decoding', async t => {
     async decodeAudioData() { decodes++; return { length:12, numberOfChannels:1 }; }
     createGain() {
       return { context:this, connect() {}, disconnect() {},
-        gain:{ cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} } };
+        gain:{ value:1, cancelScheduledValues() {}, setValueAtTime(value:number) { this.value = value; },
+          linearRampToValueAtTime(value:number, end:number) {
+            ramps.push([this.value, value, end - time]);
+            this.value = value;
+          } } };
     }
     createBufferSource() {
       return {
@@ -141,6 +148,68 @@ test('WebKit activation and early audio decoding', async t => {
     player.change({ ...on, volume: { ...on.volume, effects:.8 } });
     await flush();
     assert.deepEqual(starts, [true, true]);
+    assert.deepEqual(errors, []);
+  });
+
+  await t.test('a film pauses scheduled sounds and resumes the same loop without replaying it', async () => {
+    const source = storyAudioFrames([row(), row(loop), row({ kind:'sound', key:'drop', at:2 })]);
+    player.step(source, 2, []);
+    await flush();
+    const before = starts.length;
+    const beat = () => [...timers].find(([,delay]) => delay > 1700 && delay <= 2000)?.[0];
+    assert.ok(beat());
+    player.holdForFilm(true);
+    assert.equal(beat(), undefined);
+    player.holdForFilm(false);
+    unlock();
+    await flush();
+    assert.equal(starts.length, before);
+    const resume = beat();
+    assert.ok(resume);
+    timers.delete(resume);
+    resume();
+    await flush();
+    assert.deepEqual(starts.slice(before), [false]);
+    assert.deepEqual(errors, []);
+  });
+
+  await t.test('a seek past a live boost settles its level without restarting the loop or replaying a long fade', async () => {
+    player.change(off);
+    const source = storyAudioFrames([row({ ...loop, volume:.2 }),
+      row({ kind:'soundVolume', channel:'rain', volume:2, fade:50 }), row(), row()]);
+    player.step(source, 0, []);
+    player.change(on);
+    unlock();
+    await flush();
+    const before = starts.length;
+    player.step(source, 1, []);
+    assert.deepEqual(ramps.at(-1), [.2,2,50]);
+    player.step(source, 3, []);
+    const timer = [...timers].find(([,delay]) => delay > 90 && delay <= 125);
+    assert.ok(timer);
+    fire(timer[1]);
+    assert.deepEqual(ramps.at(-1), [2,2,0]);
+    assert.equal(starts.length, before);
+    assert.deepEqual(errors, []);
+  });
+
+  await t.test('a film pauses a boosted stop fade and frees its voice only after the remaining audio time', async () => {
+    player.change(off);
+    const source = storyAudioFrames([row({ ...loop, volume:3 }), row({ kind:'stopSound', channel:'rain', fade:2 })]);
+    player.step(source, 0, []);
+    player.change(on);
+    unlock();
+    await flush();
+    player.step(source, 1, []);
+    assert.deepEqual(ramps.at(-1), [3,0,2]);
+    assert.ok([...timers.values()].includes(2020));
+    time += .5;
+    player.holdForFilm(true);
+    assert.ok(![...timers.values()].includes(2020));
+    player.holdForFilm(false);
+    unlock();
+    await flush();
+    fire(1520);
     assert.deepEqual(errors, []);
   });
 });

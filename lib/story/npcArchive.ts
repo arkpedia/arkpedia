@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useReleaseTable } from '../content/context';
 import { sceneImage, type StoryJourney } from './nativeStory';
+import { linkedNpcArchive } from './storySpeakerLinks';
 import { useSnapshot } from './nativeStoryHooks';
 
 export interface NpcProfile {
@@ -106,5 +107,5 @@ export function useNpcArchive(enabled = true, attempt = 0): Snapshot {
   const illustrations = useReleaseTable<Record<string, string[]>>('story-npc-art');
   const value = useSnapshot<unknown>(enabled ? 'npcs' : undefined, attempt);
   return useMemo(() => value === undefined ? undefined : isNpcArchive(value)
-    ? withNpcIllustrations(value, illustrations) : null, [value, illustrations]);
+    ? withNpcIllustrations(linkedNpcArchive(value), illustrations) : null, [value, illustrations]);
 }

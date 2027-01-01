@@ -19,7 +19,7 @@ const file = (path, text = path) => {
   return { path, body, bytes: body.length, sha: hash('sha1', Buffer.concat([Buffer.from(`blob ${body.length}\0`), body])) };
 };
 
-test('build and mirror collect the same independently pinned event, poll and CCB art', async t => {
+test('build and mirror collect the same independently pinned Story Reader, event, poll and CCB art', async t => {
   const root = await mkdtemp(join(tmpdir(), 'event-media-map-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'data/assets'), { recursive: true });
@@ -30,6 +30,16 @@ test('build and mirror collect the same independently pinned event, poll and CCB
   await writeFile(join(root, 'config/pull-poll-art.json'), JSON.stringify({ banner: { repository: image, revision: c, path: 'headhunting-banner-images/banner.webp' } }));
   const interfaceRevision = '1'.repeat(40);
   await writeFile(join(root, 'config/interface-art.json'), JSON.stringify({ repository: image, revision: interfaceRevision }));
+  const motionRevision = '3'.repeat(40);
+  await writeFile(join(root, 'config/story-motion.json'), JSON.stringify({ repository: image, revision: motionRevision }));
+  await mkdir(join(root, 'lib/story'), { recursive: true });
+  await writeFile(join(root, 'lib/story/storyMotionManifest.json'), JSON.stringify({ illustrations: { act3mainss_01: {} } }));
+  const scene = 'story-motion/illustrations/act3mainss_01';
+  const folders = ['story-motion', 'story-motion/videos', scene, scene + '/act3mainss_01[ui]'];
+  const motionMap = { version: 2, baseRevision: b,
+    overrides: { ...Object.fromEntries(folders.map(path => [path, motionRevision])), 'story-motion-copy': c },
+    files: { [a]: { 'unused-icons': ['other.webp'] } } };
+  const motionReceipt = { native: motionMap, files: 5, bytes: 5, shards: Object.fromEntries(folders.map(path => [hash('sha256', path), '2'.repeat(64)])) };
   const itemRevision = 'e'.repeat(40), previewRevision = 'f'.repeat(40);
   await writeFile(join(root, 'config/endfield-poll-items.json'), JSON.stringify({ currency: { repository: image, revision: itemRevision, path: 'item-icons/endfield/Oroberyl.png' },
     permit: { repository: image, revision: c, path: 'item-icons/endfield/permit.png' } }));
@@ -54,27 +64,39 @@ test('build and mirror collect the same independently pinned event, poll and CCB
     const match = String(input).match(/\\/__ready\\/(arkpedia-[a-z0-9-]+)\\/([a-f0-9]{40})$/);
     if (!match) throw Error('Unexpected network request');
     const [, repository, revision] = match;
+    const motion = ${JSON.stringify(motionReceipt)};
+    if (process.env.BAD_MOTION === 'file') motion.native.files['${a}']['${folders[3]}'] = ['0.png'];
+    if (process.env.BAD_MOTION === 'folder') delete motion.native.overrides['story-motion/videos'];
+    if (process.env.BAD_MOTION === 'missing') delete motion.shards['${hash('sha256', scene)}'];
     return new Response(JSON.stringify({version:1,repository,revision,files:1,bytes:1,shards:{['1'.repeat(64)]:'2'.repeat(64)},
       ...(repository===${JSON.stringify(art)} ? {native:{version:1,baseRevision:${JSON.stringify(a)},overrides:{'event-transitions/players/cn/new/pack':${JSON.stringify(b)}}}} : {}),
       ...(revision===${JSON.stringify(previewRevision)} ? {native:${JSON.stringify(previewMap)}} : {}),
       ...(revision===${JSON.stringify(medal)} ? {native:${JSON.stringify(medalMap)}} : {}),
+      ...(revision===${JSON.stringify(motionRevision)} ? motion : {}),
       ...(revision===${JSON.stringify(c)} ? {native:${JSON.stringify(bannerMap)}} : {}),
       ...(repository===${JSON.stringify(image)} && revision===${JSON.stringify(ccbRevision)}
         ? {native:{version:1,baseRevision:${JSON.stringify(a)},overrides:{'content-art/contingency-contract/runeicon':${JSON.stringify(c)}}}} : {})
     }), {headers:{'content-type':'application/json'}});
   };`);
-  execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../build/load-media-delivery.mjs', import.meta.url))], {
-    cwd: root, encoding: 'utf8', env: { ...process.env, ARKPEDIA_CONTENT_DISABLED: '0' },
+  const build = (badMotion = '') => execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../build/load-media-delivery.mjs', import.meta.url))], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ARKPEDIA_CONTENT_DISABLED: '0', BAD_MOTION: badMotion }, stdio: 'pipe',
   });
+  build();
   const maps = JSON.parse(await readFile(join(root, '.cache/native-media-delivery.json'), 'utf8'));
   const evidence = JSON.parse(await readFile(join(root, '.cache/native-media-evidence.json'), 'utf8'));
   const plan = JSON.parse(execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../content/asset-mirror-plan.mjs', import.meta.url))], {
     cwd: root, encoding: 'utf8',
   }));
-  const expected = [a, c, medal, interfaceRevision, itemRevision, ccbRevision, previewRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
+  const expected = [a, c, medal, interfaceRevision, itemRevision, ccbRevision, previewRevision, motionRevision].map(revision => `${image}/${revision}`).concat(`${art}/${b}`);
   assert.deepEqual(Object.keys(evidence).sort(), expected.sort());
   assert.deepEqual(plan.map(pin => `${pin.repository}/${pin.revision}`).sort(), [...expected, `arkpedia-data/${a}`].sort());
   assert.equal(evidence[`${image}/${a}`], 'materialized');
+  assert.equal(evidence[`${image}/${motionRevision}`], mediaEvidence(motionMap));
+  assert.equal(mediaRevision(maps, image, motionRevision, 'story-motion/videos/SS01.mp4.json'), motionRevision);
+  assert.equal(mediaRevision(maps, image, motionRevision, 'story-motion/illustrations/act3mainss_01/act3mainss_01%5Bui%5D/0.png'), motionRevision);
+  assert.equal(maps[image][motionRevision].overrides['story-motion-copy'], undefined);
+  assert.deepEqual(maps[image][motionRevision].files, {});
+  for (const bad of ['missing', 'folder', 'file']) assert.throws(() => build(bad), /Missing or relocated Story Reader media/);
   for (const [revision, native, path] of [[c, bannerMap, 'headhunting-banner-images/banner.webp'], [previewRevision, previewMap, 'stages-images/test-full.webp']]) {
     assert.equal(evidence[`${image}/${revision}`], mediaEvidence(native));
     assert.equal(mediaRevision(maps, image, revision, path), revision);
@@ -91,9 +113,7 @@ test('build and mirror collect the same independently pinned event, poll and CCB
     set: background, other: background.replace('profile-medals', 'unused-icons'),
   } }));
   await writeFile(join(root, 'data/dynamic-art.json'), JSON.stringify({ url: `https://assets.arkpedia.net/arkpedia/${image}/${c}/unused-icons/new.webp` }));
-  execFileSync(process.execPath, ['--import', pathToFileURL(mock).href, fileURLToPath(new URL('../build/load-media-delivery.mjs', import.meta.url))], {
-    cwd: root, encoding: 'utf8', env: { ...process.env, ARKPEDIA_CONTENT_DISABLED: '0' },
-  });
+  build();
   const broad = JSON.parse(await readFile(join(root, '.cache/native-media-delivery.json'), 'utf8'));
   assert.deepEqual(broad[image][c], bannerMap);
   assert.deepEqual(broad[image][medal], medalMap);

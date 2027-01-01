@@ -111,28 +111,28 @@ for (const [id, [width, height, place]] of Object.entries(metrics)) {
   if (place) details.set(id, { width: place, height: 18 });
 }
 const countries: Record<string, number[]> = {
-  'chernobog': [63, 15],
-  'victoria': [43, 15],
+  'chernobog': [98, 22],
+  'victoria': [74, 22],
   'ursus': [69, 27],
   'bolivar': [76, 27],
-  'siesta': [35, 15],
+  'siesta': [63, 22],
   'higashi': [80, 27],
   'sargon': [77, 27],
   'aegir': [61, 27],
   'minos': [71, 27],
   'kazimierz': [98, 27],
-  'leithania': [58, 15],
-  'laterano': [49, 15],
-  'siracusa': [48, 15],
+  'leithania': [92, 22],
+  'laterano': [81, 22],
+  'siracusa': [80, 22],
   'rhine-lab': [96, 27],
   'sami': [62, 27],
-  'kjerag': [37, 15],
+  'kjerag': [65, 22],
   'sui': [54, 27],
   'rim-billiton': [105, 27],
-  'kazdel': [39, 15],
+  'kazdel': [68, 22],
   'columbia': [94, 27],
   'iberia': [67, 27],
-  'lungmen': [53, 15],
+  'lungmen': [85, 22],
 };
 const pins = Object.entries(countries).map(([id, [width, height]]) => ({ ...countryLabel(id, true), width, height }));
 

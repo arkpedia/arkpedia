@@ -10,6 +10,8 @@ export interface StoryLibraryEntry {
   id: string;
   category: StoryCategory;
   title: string;
+  /** First Global publication day, YYYY-MM-DD. Unknown dates remain absent. */
+  releaseDate?: string;
   url: string;
   image?: string;
   imageKind?: 'portrait' | 'art';

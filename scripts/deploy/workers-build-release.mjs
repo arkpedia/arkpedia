@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { approvePilotRelease } from './pilot-release-gate.mjs';
-import { publishPilotRelease } from './pilot-release.mjs';
 import { createPilotProvider, PILOT, readPilotIdentity } from './pilot-release-provider.mjs';
 import { readPilotConfig, readPilotBuild } from './cloudflare-pilot.mjs';
 import { readContentReaders } from './deploy-targets.mjs';
@@ -19,8 +18,9 @@ export function workersBuildSource(environment, head) {
   requireValue(environment.WORKERS_CI === '1' && environment.CI === 'true'
     && environment.WORKERS_CI_BRANCH === 'main'
     && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(environment.WORKERS_CI_BUILD_UUID ?? ''),
-  'only a main Cloudflare Workers Build may publish production');
+  'only a main Cloudflare Workers Build may stage a release');
   requireValue(environment.ARKPEDIA_DEPLOYMENT_OWNER === 'cloudflare-builds', 'Cloudflare deployment ownership is not enabled');
+  requireValue(environment.ARKPEDIA_APP_RELEASE_MODE === 'staged', 'ARKPEDIA_APP_RELEASE_MODE must be staged');
   const source = environment.WORKERS_CI_COMMIT_SHA;
   requireValue(/^[a-f0-9]{40}$/.test(source ?? '') && head === source, 'checkout differs from Cloudflare source');
   return source;
@@ -102,15 +102,6 @@ export async function waitForCheckedWorkersBuild(
   }
 }
 
-export async function deployWorkersBuild({ source, build, github, provider, sleep, checkWaitMs = 0, checkPollMs = 15_000 }) {
-  const checked = await waitForCheckedWorkersBuild(source, github, { waitMs: checkWaitMs, pollMs: checkPollMs, ...(sleep ? { sleep } : {}) });
-  return publishPilotRelease({ source, checkRun: checked.checkRun, build, provider, sleep,
-    approve: async () => {
-      const current = await checkedWorkersBuild(source, github);
-      requireValue(current.checkRun === checked.checkRun, 'Check changed during release');
-    } });
-}
-
 export async function stageWorkersBuild({ source, build, github, provider, review = uploadAppReview, sleep, checkWaitMs = 0, checkPollMs = 15_000 }) {
   const { checkRun } = await waitForCheckedWorkersBuild(source, github, { waitMs: checkWaitMs, pollMs: checkPollMs, ...(sleep ? { sleep } : {}) });
   const previous = provider.observe();
@@ -132,9 +123,8 @@ async function main() {
   const build = readPilotBuild(source, codeFingerprint(source));
   execFileSync(process.execPath, ['scripts/deploy/check-public-assets-ready.mjs'], { stdio: 'inherit' });
   const github = githubReader();
-  const release = process.env.ARKPEDIA_APP_RELEASE_MODE === 'staged' ? stageWorkersBuild : deployWorkersBuild;
   const result = await alreadyServedBuild({ source, build, github })
-    ?? await release({ source, build, github, provider: createPilotProvider(), checkWaitMs: 12 * 60_000, checkPollMs: 15_000 });
+    ?? await stageWorkersBuild({ source, build, github, provider: createPilotProvider(), checkWaitMs: 12 * 60_000, checkPollMs: 15_000 });
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/workers-build-release.json', JSON.stringify({ ...result, cloudflareBuild: process.env.WORKERS_CI_BUILD_UUID }, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));

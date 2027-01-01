@@ -171,6 +171,7 @@ __pycache__/
 
 # Per-chapter reader snapshots and text slices from arkpedia-data.
 /public/story-reader/
+/public/story-reader-supplement/
 
 # Opt-in local Terra art and availability indexes.
 /public/local-terra-v2/

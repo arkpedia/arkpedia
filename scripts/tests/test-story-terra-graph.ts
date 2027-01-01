@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { storyListSections, withManga, type StoryElement } from '../../lib/story/storyMap';
-import { bundledStoryMap } from '../../lib/story/storyMapData';
+import { bundledStoryLibrary, bundledStoryMap, storyMapAndLibrary } from '../../lib/story/storyMapData';
+import { storyPageEntries } from '../../lib/story/storyLibrary';
+import { encodeStoryProps, restoreStoryProps } from '../../lib/story/storyPageData';
+import { TERRA_STORY_SITES } from '../../lib/story/terraAtlas';
 import { buildTerraGraph } from '../../lib/story/terraGraph';
 
 const map = bundledStoryMap();
+const library = bundledStoryLibrary();
 const graph = buildTerraGraph(map);
 const { nodes, arcs, edges } = graph;
 const pictures = map.elements.filter(element => element.type === 'picture');
@@ -32,7 +36,35 @@ test('Terra preserves every board picture and added manga once, with the same se
     assert.ok(arc.nodes.every(node => node.arcId === arc.id));
   }
   assert.ok(arcs.find(arc => arc.id === 'unplaced')!.nodes.every(node => node.manga));
-  assert.equal(story('Relaunch Anchor').link, undefined);
+});
+
+test('Relaunch Anchor keeps the original board point and reading order while opening its own catalogue group', () => {
+  const anchor = story('Relaunch Anchor');
+  const entry = library.find(row => row.id === 'sandbox_2')!;
+  assert.equal(entry.category, 'sandbox');
+  assert.equal(anchor.id, 'MAHdC2AP9x8');
+  assert.deepEqual(anchor.link, { story: entry.id, title: entry.title, url: entry.url });
+  assert.notEqual(TERRA_STORY_SITES[entry.id], TERRA_STORY_SITES.main_16);
+  assert.equal(story('Abnormal Spectrum').link?.story, 'main_16');
+  assert.equal(TERRA_STORY_SITES.main_16, 'ursus');
+  assert.ok(edges.some(edge => edge.from === story('Critical Phase Transition').id && edge.to === anchor.id));
+  const page = { map, library: storyPageEntries(library), chapters: {} };
+  const restored = restoreStoryProps(JSON.parse(JSON.stringify(encodeStoryProps(page))));
+  assert.deepEqual(buildTerraGraph(restored.map).nodes.find(row => row.id === anchor.id)?.link, anchor.link);
+});
+
+test('the cover follows the supplied reader URL, preserves authored destinations and never borrows a missing chapter', () => {
+  const anchor = story('Relaunch Anchor');
+  const entry = library.find(row => row.id === 'sandbox_2')!;
+  const override = { ...entry, title: 'Reader title', url: 'https://example.org/reader' };
+  const unlinked = { ...map, elements: map.elements.map(row => row.type === 'picture' && row.id === anchor.id ? { ...row, link: undefined } : row) };
+  assert.deepEqual(nodes.map(id), buildTerraGraph(unlinked).nodes.map(id));
+  const link = (source: typeof map) => buildTerraGraph(source).nodes.find(row => row.id === anchor.id)?.link;
+  assert.equal(link(bundledStoryMap(unlinked)), undefined, 'an isolated board must not borrow the bundled library URL');
+  assert.deepEqual(link(storyMapAndLibrary(unlinked, [override]).map), { story: entry.id, title: override.title, url: override.url });
+  assert.deepEqual(link(storyMapAndLibrary(map, [override]).map), anchor.link);
+  assert.deepEqual(link(storyMapAndLibrary(unlinked, []).map), { title: 'Relaunch Anchor', url: null });
+  assert.equal(link(unlinked), undefined);
 });
 
 test('each arrow on the board maps to exactly its covers, direction and dash style, and points forward in reading order', () => {

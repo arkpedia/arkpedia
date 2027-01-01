@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pullStorySupplement } from './pull-story-supplement.mjs';
 const root = path.resolve(process.argv[2] || '');
 if (!process.argv[2] || root === process.cwd()) throw new Error('Specify a separate data repository checkout');
 const source = path.join(root, 'source');
@@ -86,4 +87,6 @@ for (const [file, bytes] of incoming) {
   fs.writeFileSync(file, bytes);
 }
 if (untimestamped.length) console.warn(`${untimestamped.length} lyric file(s) have no timestamps and will render no lyrics: ${untimestamped.join(', ')}`);
+// Content release tests hydrate their own checkout and bypass npm pretest.
+if (incoming.has('data/story-library.json') && fs.existsSync('config/story-supplement.json')) await pullStorySupplement();
 console.log(`Loaded ${incoming.size} public source records.`);

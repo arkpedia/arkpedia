@@ -64,16 +64,162 @@
   width: 100%;
   height: 100%;
 }
-.layers { filter: var(--tone-to); }
+.layers { filter: var(--tone-to); isolation: isolate; }
+.effectPlane { position: absolute; inset: 0; pointer-events: none; }
+.scenery, .exposure { position: absolute; inset: 0; isolation: isolate; }
+.exposure { background: black; }
 .camera { transform: var(--pan-end); }
-.camera[data-story-matte="black"] { opacity: .32; }
-.camera[data-story-matte="white"]::after {
+.camera[data-story-matte="black"] { background: black; }
+.camera[data-story-matte="white"] { background: white; }
+.camera .backdrop {
+  inset: 50% auto auto 50%;
+  width: var(--art-width, 100%);
+  height: var(--art-height, 100%);
+  transform: translate(-50%, -50%) scale(var(--pan-cover, 1));
+}
+.backdrop[data-story-tiled]::before {
+  content: "";
+  position: absolute;
+  inset: -100%;
+  background: var(--tile-image) center / calc(100% / 3) calc(100% / 3) repeat;
+}
+.backdrop[data-story-tiled] img { object-fit: fill; }
+.canvas { background: var(--black); pointer-events: none; container-type: size; }
+.canvas { --stage-unit: max(.078125cqw, .138889cqh); }
+.camera[data-story-fit="showall"] .backdrop img { object-fit: contain; object-position: center; }
+.panorama {
+  display: grid;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.panorama img { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.panel { position: absolute; inset: 0; }
+.panel > :is(img, canvas, [data-story-ambient]) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  translate: var(--panel-offset);
+  scale: var(--panel-scale);
+  rotate: var(--panel-rotation);
+}
+/* The boat scene frames two faces across the right half of the CG.
+ * On portrait screens let the lower edge fall behind the dialogue. */
+@container (aspect-ratio < 1 / 1) {
+  .panel[data-story-key-art="act49side_02"] > canvas { object-position: 65% center; }
+  .panel:is([data-story-key-art="act47side_01"], [data-story-key-art="act49side_01"]) {
+    background: var(--black);
+    display: grid;
+    align-items: center;
+  }
+  .panel:is([data-story-key-art="act47side_01"], [data-story-key-art="act49side_01"]) > :is(img, canvas) {
+    object-position: 61% center;
+    height: min(100cqh, 148cqw);
+    mask-image: linear-gradient(transparent, black 12%, black 84%, transparent);
+  }
+  .panel[data-story-key-art="act49side_01"] > :is(img, canvas) { object-position: 69% center; }
+  .panel[data-story-key-art="act3mainss_01"] > :is(img, canvas) {
+    position: absolute;
+    left: 50%;
+    width: 177.778cqh;
+    max-width: none;
+    transform: translateX(-50%);
+    transform-origin: left center;
+  }
+}
+.panel:is([data-story-panel="cutin"], [data-story-panel="interlude"]) {
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--black) 80%, transparent);
+  border-inline: 1px solid color-mix(in srgb, white 50%, transparent);
+}
+.panel[data-panel-shape="horizontal"] { border-inline: none; border-block: 1px solid white; }
+.panel img[data-panel-sprite] {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  width: min(120cqh, 165cqw);
+  object-fit: contain;
+  max-width: none;
+  height: min(120cqh, 165cqw);
+  transform: translateX(-50%);
+  transform-origin: left center;
+}
+.panel img[data-panel-sprite="horizontal"] { top: 45%; transform: translate(-50%, -20%); }
+.panel img[data-panel-art] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: max(100%, calc(var(--art-height, 720) * min(.138889cqh, .14cqw)));
+  width: auto;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  transform-origin: left top;
+}
+.panel[data-panel-shape="horizontal"] img[data-panel-bg] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100cqh;
+  width: 100cqw;
+  transform-origin: left top;
+  transform: translate(-50%, -50%);
+}
+.panel[data-panel-shape="square"] { border-block: 1px solid color-mix(in srgb, white 50%, transparent); }
+.panel[data-panel-shape="square"] img[data-panel-sprite] { width: 277%; height: auto; top: 0; }
+/* Centre the padded face above the speaker label. Keep the panel's own motion. */
+.panel[data-panel-shape="square"] img[data-padded-portrait] { transform: translate(-46%, -21%); }
+.panel[data-story-panel="cutin"]::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--paper) 66%, transparent);
+  background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 16%) 3px 4px);
 }
-.canvas { background: var(--black); pointer-events: none; }
+.panel[data-story-panel="item"] { inset: 14% 12% 32%; }
+.panel[data-story-panel="item"] img { object-fit: contain; }
+.panel[data-panel-style="photo"] img { filter: drop-shadow(0 6px 12px rgb(0 0 0 / 55%)); }
+.panelSpeaker {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3px 4px;
+  font-size: clamp(11px, 1.4cqw, 18px);
+  color: white;
+  background: rgb(0 0 0 / 76%);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.panel[data-panel-style="2"] .panelSpeaker { inset: 8px auto auto 2cqw; }
+.panel[data-panel-style="3"] .panelSpeaker { inset: 8px 2cqw auto auto; }
+.panel[data-story-panel="cgitem"] { display: grid; place-items: center; grid-template: 100% / 100%; }
+.panel[data-story-panel="cgitem"] img { max-width: none; width: var(--art-width, 0); height: auto; }
+.panel[data-story-panel="theater"] { border-block: 10cqh solid black; }
+.trigger, .panel[data-story-panel="timer"] {
+  position: absolute;
+  right: auto;
+  bottom: auto;
+  width: max-content;
+  padding: 3px 8px;
+  background: rgb(0 0 0 / 78%);
+  color: white;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.trigger {
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  pointer-events: auto;
+  max-width: min(94%, 360px);
+  z-index: 1;
+}
+.trigger > button { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: inherit; margin: auto; }
+.trigger > button span { pointer-events: none; }
+.panel[data-story-panel="timer"] { font-size: clamp(13px, 2cqw, 22px); }
+.panel[data-story-panel="timer"]::before { content: '●'; margin-right: .4em; color: var(--danger, red); }
 .curtain {
   position: absolute;
   inset: 0;
@@ -88,14 +234,56 @@
   transform: translateX(var(--edge-open));
 }
 .curtain[data-story-curtain="6"] { rotate: 180deg; }
+.curtain:not([data-gradient="true"]) { background: black; }
+.wash img { width: 100%; height: 100%; object-fit: cover; }
 .curtain:is([data-story-curtain="1"], [data-story-curtain="3"], [data-story-curtain="5"], [data-story-curtain="7"]) {
   inset: -30%;
   rotate: var(--edge-angle);
 }
 .atmosphere { position: absolute; inset: 0; overflow: hidden; }
 .atmosphere[data-story-passing] { opacity: 0; }
+.particles {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Keep the static textures while loading, and when canvas is unavailable. */
+.atmosphere:is([data-story-ambient="snow"], [data-story-ambient="rain"], [data-story-ambient="petals"],
+  [data-story-ambient="birds"], [data-story-ambient="dust"], [data-story-ambient="embers"],
+  [data-motif="steam_sw"], [data-motif="064cg_slash"], [data-motif="hoshiguma_slashscreen"]):has([data-painted])::before {
+  content: none;
+}
 .atmosphere[data-story-ambient="dot"]::before {
   background: radial-gradient(circle at 50% 50%, var(--danger) 2px, transparent 5px);
+}
+.atmosphere[data-story-ambient="stage"]::before {
+  background: conic-gradient(from 131deg at 16% -16%, transparent, var(--paper) 14deg, transparent 26deg),
+    conic-gradient(from 198deg at 88% -12%, transparent, var(--amber) 14deg, transparent 34deg);
+  opacity: .14;
+}
+.atmosphere[data-story-ambient="frost"]::before {
+  background: radial-gradient(ellipse, transparent 47%, var(--scrim-teal) 89%, var(--paper)),
+    repeating-conic-gradient(from 5deg, transparent 0 7deg, var(--paper) 8deg, transparent 10deg 22deg);
+  mask-image: radial-gradient(ellipse, transparent 46%, black 70%);
+  opacity: .35;
+}
+.atmosphere[data-story-ambient="birds"]::before {
+  inset: 18% auto auto 26%;
+  width: 4cqw;
+  height: 1.4cqw;
+  background: var(--black);
+  clip-path: polygon(0 15%, 28% 22%, 50% 70%, 68% 30%, 100% 0, 68% 52%, 50% 100%, 28% 42%);
+  opacity: .72;
+}
+.atmosphere[data-story-ambient="petals"]::before {
+  inset: -148px -76px;
+  background: radial-gradient(ellipse 4px 2px at 16% 36%, var(--paper), transparent) 0 0 / 127px 139px,
+    radial-gradient(ellipse 3px 6px at 72% 54%, var(--amber), transparent) 0 0 / 169px 176px;
+  opacity: .68;
 }
 .atmosphere[data-story-ambient="speed"]::before {
   background: repeating-conic-gradient(transparent 0deg 7deg, var(--paper) 7.2deg, transparent 7.5deg 12deg);
@@ -120,7 +308,9 @@
 }
 .atmosphere[data-story-ambient="dust"]::before { opacity: .4; }
 .atmosphere[data-story-ambient="embers"]::before { color: var(--amber); }
-.atmosphere[data-story-ambient="embers"] { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--amber) 25%, transparent)); }
+.atmosphere:is([data-motif="burn"], [data-motif="scorchedearth"], [data-motif="yellow_fire"]) {
+  background: linear-gradient(transparent 65%, color-mix(in srgb, var(--amber) 16%, transparent));
+}
 .atmosphere[data-story-ambient="signal"]::before {
   inset-block: -8px;
   background: repeating-linear-gradient(transparent 0 2px, var(--black) 2px 4px);
@@ -130,13 +320,37 @@
   inset: -12%;
   background: radial-gradient(ellipse at 25% 75%, var(--black), transparent 60%),
     radial-gradient(ellipse at 80% 20%, var(--paper), transparent 60%);
-  opacity: .38;
+  opacity: .18;
+}
+.atmosphere[data-motif="sheepshow"]::before {
+  background: radial-gradient(ellipse 20% 16% at 48% 43%, var(--paper), transparent),
+    radial-gradient(ellipse 20% 17% at 59% 36%, var(--paper), transparent),
+    radial-gradient(ellipse 17% 15% at 66% 45%, var(--paper), transparent);
+  opacity: .72;
 }
 .atmosphere[data-story-ambient="light"]::before {
-  background: radial-gradient(ellipse at 35% 0, var(--paper), transparent 70%);
-  opacity: .42;
+  background: radial-gradient(ellipse at var(--light-source, 50% 0), var(--paper), transparent 70%);
+  opacity: .24;
 }
+.atmosphere[data-motif="sunlight_l"] { --light-source: 5% 0; }
+.atmosphere[data-motif="sunlight_r"] { --light-source: 95% 0; }
+.atmosphere:is([data-motif^="glow_"], [data-motif="lantern"], [data-motif="gateopen"]) { --light-source: center; }
+.atmosphere[data-motif="whitemask"]::before { background: radial-gradient(ellipse, transparent 26%, var(--paper) 90%); }
 .atmosphere[data-story-ambient="vignette"]::before { background: radial-gradient(ellipse, transparent 26%, var(--black) 90%); }
+.atmosphere:is([data-motif^="073_blink"], [data-motif="dim_openeye"], [data-motif="dim_closeeye"])::before {
+  box-shadow: 0 0 0 100cqmax var(--black);
+}
+.atmosphere[data-motif^="073_blink"]::before { opacity: var(--fx-alpha, .5); }
+.atmosphere[data-motif="073_blink_02"]::before { scale: 1 .04; }
+.atmosphere[data-motif="confusion_loop"]::before {
+  background: repeating-radial-gradient(ellipse, transparent 0 11%, var(--fx-tint, var(--black)) 13%, transparent 16%);
+  mask-image: radial-gradient(ellipse, transparent 20%, var(--black) 80%);
+  opacity: .25;
+}
+.atmosphere[data-motif^="wlfmster_eye_"]::before {
+  background: radial-gradient(ellipse 4% 1.5% at 43% 43%, var(--fx-tint, var(--danger)) 16%, transparent),
+    radial-gradient(ellipse 4% 1.5% at 57% 43%, var(--fx-tint, var(--danger)) 16%, transparent);
+}
 .atmosphere[data-story-ambient="rain"]::before {
   inset: -92px -32px;
   background: repeating-linear-gradient(101deg, transparent 0 18px, var(--paper) 18px 19px, transparent 19px 46px);
@@ -147,9 +361,20 @@
   position: absolute;
   width: 72%;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--paper), transparent);
-  transform: translate(-50%, -50%) rotate(var(--hit-angle));
+  background: linear-gradient(90deg, transparent, var(--strike-color, var(--paper)), transparent);
+  transform: translate(-50%, -50%) rotate(var(--hit-angle)) var(--hit-flip, scale(1));
   opacity: 0;
+}
+.impact:is([data-motif="bladeline_red"], [data-motif^="chixiao"]) { --strike-color: var(--danger); }
+.impact[data-motif="daoguang_blue"] { --strike-color: var(--scrim-teal); }
+.impact[data-motif="goldenslash_hit"] { --strike-color: var(--amber); }
+.impact[data-story-impact="slash"] .particles { width: 126%; height: auto; aspect-ratio: 3; }
+.impact[data-motif^="slash_cross"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  rotate: 57deg;
+  background: inherit;
 }
 .impact[data-story-impact="accent"] {
   width: 9%;
@@ -158,12 +383,22 @@
   background: repeating-conic-gradient(transparent 0 24deg, var(--paper) 25deg 30deg);
   mask-image: radial-gradient(circle, transparent 26%, var(--black) 28% 55%, transparent 58%);
 }
+.impact[data-story-impact="accent"]:has([data-painted]) { background: none; mask-image: none; }
+.impact[data-story-impact="accent"] .particles { width: 200%; height: 200%; }
+.impact[data-story-impact="lattice"] {
+  width: 100%;
+  height: 32%;
+  background: repeating-linear-gradient(22deg, transparent 0 34px, var(--paper) 35px 36px, transparent 37px),
+    repeating-linear-gradient(-22deg, transparent 0 34px, var(--scrim-teal) 35px 36px, transparent 37px);
+  mask-image: radial-gradient(ellipse, black, transparent 70%);
+}
 .impact[data-story-impact="ripple"] {
   width: 42%;
   height: auto;
   aspect-ratio: 1;
   background: radial-gradient(circle, transparent 30%, var(--paper) 32%, transparent 34% 54%, var(--paper) 56%, transparent 57%);
 }
+.impact:is([data-story-impact="burst"], [data-story-impact="ripple"]) .particles { width: 135%; height: 135%; }
 .impact[data-story-impact="burst"] {
   width: 45%;
   height: auto;
@@ -172,8 +407,62 @@
     repeating-conic-gradient(transparent 0 14deg, var(--amber) 15deg, transparent 16deg 28deg);
   mask-image: radial-gradient(circle, var(--black), transparent 67%);
 }
+.impact:is([data-story-impact="burst"], [data-story-impact="ripple"]):has([data-painted]) {
+  background: radial-gradient(circle, color-mix(in srgb, var(--paper) 25%, transparent), transparent 32%);
+  mask-image: none;
+}
+/* Controller-only effects. The outer node owns the authored transform.
+   The inner sweep has a separate local rotation and trigger clock. */
+.impact[data-story-overlay][data-story-impact="slash"] {
+  background: none;
+  width: 75%;
+  height: auto;
+  aspect-ratio: 3;
+}
+.impact[data-story-overlay][data-story-impact="slash"][data-motif$="_s"] { width: 47%; }
+.impact[data-story-overlay][data-story-impact="slash"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 54% 92% at 50% 105%,
+    transparent calc(96% - var(--hit-width, 6%)), var(--hit-tint, var(--paper)) 96%,
+    transparent calc(96% + var(--hit-width, 6%) / 2));
+  mask-image: linear-gradient(90deg, transparent, var(--black) 33% 65%, transparent);
+}
+.impact[data-story-overlay][data-motif^="fist_"] {
+  background: radial-gradient(circle, transparent 30%, var(--black) 34%, var(--hit-tint, var(--paper)) 38%, transparent 48%),
+    repeating-conic-gradient(transparent 0 10deg, var(--hit-tint, var(--paper)) 12deg, transparent 16deg 29deg);
+}
+.impact[data-motif="dust_step"] {
+  width: 100%;
+  height: 22%;
+  background: radial-gradient(ellipse 12% 34% at 48% 57%, var(--paper), transparent),
+    radial-gradient(ellipse 6% 20% at 58% 47%, var(--paper), transparent);
+}
+.impact[data-story-impact="ripple"]:is([data-motif="blackmask"], [data-motif="whitemask"], [data-motif="confusion_connect"]) {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse, transparent 28%, var(--hit-tint, var(--black)) 86%);
+}
 .stamp { display: block; white-space: pre-line; font-size: .88em; line-height: 1.45; font-weight: 600; margin-bottom: 12px; color: var(--signal); }
 .dialogue .stamp { color: var(--scrim-teal); }
+.inscription {
+  position: absolute;
+  margin: 0;
+  width: min(var(--stamp-width), 94%);
+  left: clamp(3%, calc(50% + var(--stamp-x) - var(--stamp-width) / 2), max(3%, 97% - var(--stamp-width)));
+  top: clamp(25%, calc(50% + var(--stamp-y)), 62%);
+  transform: translateY(-50%);
+  text-wrap: balance;
+  line-height: 1.4;
+  font-weight: 700;
+  white-space: pre-line;
+  text-shadow: 0 0 3px white, 0 0 10px white;
+}
+.reader[data-mode='script'] .inscription { top: 50%; }
+@media (max-height: 600px) {
+  .inscription { top: 45%; }
+}
 .storyText[data-card] {
   top: 0;
   display: flex;
@@ -191,23 +480,68 @@
   .storyText[data-card] p { line-height: 1.38; }
 }
 .backdrop img { object-fit: cover; object-position: center 44%; }
-.wash { opacity: 0; background: var(--fade-color); }
-.figures { pointer-events: none; }
+.wash, .layers[data-story-previous] { opacity: 0; }
+.figures {
+  pointer-events: none;
+  container-type: size;
+  --slot-spacing: 21%;
+  --slot-edge: 13%;
+  --portrait-width: 82cqw;
+  --portrait-height: 124%;
+  --portrait-top: 6%;
+  /* The face sits about a tenth down the painted square, 6% + 124% / 10
+     on the reference stage. Keep it framed through close-ups when width,
+     a shorter Script window or the phone controls change that position. */
+  --zoom-shift: calc(18.4% - var(--portrait-top) - min(var(--portrait-height), var(--portrait-width)) / 10);
+}
 .figures[data-story-tableau] { opacity: 0; }
 .figures img {
   position: absolute;
-  top: 6%;
-  height: 124%;
+  top: var(--portrait-top);
+  height: var(--portrait-height);
   width: auto;
-  max-width: 82%;
+  max-width: var(--portrait-width);
   object-fit: contain;
   object-position: center top;
   left: 50%;
   transform: translateX(-50%);
 }
-.actor[data-performer='l'] img { left: 29%; }
-.actor[data-performer='r'] img { left: 71%; }
+.figures img[data-close-portrait] {
+  transform: translateX(-50%) scale(.72);
+  transform-origin: center min(50%, calc(var(--portrait-width) / 2));
+}
+/* Align the padded face with the rest of the cast by anchoring the painted
+   square at the bottom, including when a phone constrains its width. */
+.figures img[data-padded-portrait] {
+  transform: translateX(-50%) scale(1.25);
+  transform-origin: center min(100%, var(--portrait-width));
+}
+/* A compact canvas stays centred on the stage. On phones the whole
+   painting fits beside the other actor, even for two wide creatures. */
+.figures img[data-story-compact] {
+  --compact-size: min(62cqh, 46cqw);
+  width: var(--compact-size);
+  height: var(--compact-size);
+  top: 48%;
+  transform: translate(-50%, -50%);
+}
+.figures img[data-story-compact="256"] { --compact-size: min(31cqh, 23cqw); }
+.figures img[data-story-silhouette] { filter: brightness(0); }
+/* A low camera deliberately crops the head. Constraining the legs to a
+   phone's width would leave the boots suspended halfway up the screen. */
+.actor[data-story-low-angle] img { max-width: none; }
+.actor[data-story-front] { z-index: 1; }
+.actor[data-performer='l'] img { left: calc(50% - var(--slot-spacing)); }
+.actor[data-performer='r'] img { left: calc(50% + var(--slot-spacing)); }
 .actor[data-dim] { filter: brightness(.6); }
+.actor[data-story-glitch] img:not([data-story-silhouette]) {
+  filter: drop-shadow(3px 0 rgb(255 60 60 / 55%)) drop-shadow(-3px 0 rgb(20 180 255 / 55%));
+}
+.actor[data-story-material] img:not([data-story-silhouette]) {
+  filter: sepia(var(--screen-strength, .28)) hue-rotate(86deg)
+    drop-shadow(2px 0 rgb(80 255 148 / 58%)) drop-shadow(-2px 0 rgb(12 122 90 / 30%));
+}
+.actor[data-story-material="greenscreen_middle"] { --screen-strength: .62; }
 .actor img[data-story-out], .backdrop img[data-story-out] { opacity: 0; }
 .picture .turn, .dialogue:not([role='region']) { cursor: pointer; touch-action: pan-x pinch-zoom; }
 .storyText {
@@ -232,18 +566,6 @@
   -webkit-user-select: text;
 }
 .speech { position: relative; }
-.speech[data-below] .dialogue { mask-image: linear-gradient(black calc(100% - 36px), transparent); }
-.speech[data-below]::after {
-  content: '';
-  position: absolute;
-  bottom: 3px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  border: solid var(--scrim-teal);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
 .dialogue:focus-visible { outline: 1px solid var(--scrim-teal); outline-offset: -1px; }
 .dialogue p { white-space: pre-line; margin: 0; }
 .name, .choice {
@@ -291,7 +613,7 @@ a.name:hover { text-decoration: underline; }
 .reader[data-mode='script'][data-focus] .picture { bottom: 0; }
 .reader[data-mode='script'][data-focus] .stage { height: min(calc(var(--story-height) * .48), 56.25vw); }
 .stage { --rule: color-mix(in srgb, var(--paper) 21%, transparent); }
-.reader[data-mode='script'] .figures img { top: 0; height: 132%; max-width: 88%; }
+.reader[data-mode='script'] .figures { --portrait-top: 0%; --portrait-height: 132%; --portrait-width: 88cqw; }
 .reader[data-mode='script'] .storyText { padding-block: 0; background: var(--black); }
 .reader[data-mode='script'] .lineControls { margin: 0 auto; }
 .transcript {
@@ -405,12 +727,9 @@ a.voice:hover { text-decoration: underline; }
   .voice { min-height: 0; font-size: .8em; margin-block: 0 3px; }
   .voice img { width: 21px; height: 21px; }
   .line .jump { grid-area: 2 / 2; }
-  .reader[data-mode='script'] .figures img { max-width: 107%; }
-  .reader[data-mode='script'] .actor[data-performer='l'] img { left: 28%; }
-  .reader[data-mode='script'] .actor[data-performer='r'] img { left: 72%; }
-  .figures img { height: 108%; max-width: 144%; top: 11%; }
-  .actor[data-performer='l'] img { left: 22%; }
-  .actor[data-performer='r'] img { left: 78%; }
+  .reader[data-mode='script'] .figures { --slot-spacing: 22%; --slot-edge: 12%; --portrait-width: 107cqw; }
+  .figures { --slot-spacing: 25%; --slot-edge: 9%; --portrait-height: 108%; --portrait-top: 11%; --portrait-width: 144cqw; }
+  .panel[data-story-panel="cutin"] img[data-panel-sprite] { top: 11%; }
   .dialogue { line-height: 1.43; max-height: min(62dvh, calc(var(--story-height) - 218px)); }
   .name, .choice { font-size: 15px; margin-bottom: 8px; }
   .name img { width: 28px; height: 28px; }
@@ -439,7 +758,7 @@ a.voice:hover { text-decoration: underline; }
 @media (max-height: 480px) and (max-width: 570px) {
   .controls { display: grid; }
   .navigation { margin: 0; }
-  .figures img { top: 17%; height: 103%; }
+  .figures { --portrait-top: 17%; --portrait-height: 103%; }
 }
 @media (max-height: 480px) and (max-width: 360px) {
   .controls > div[role='group'] button span { display: none; }
@@ -464,6 +783,8 @@ a.voice:hover { text-decoration: underline; }
 /* A choice stays in the dialogue area so it never covers the reader tools.
    Long replies scroll together in the existing speech or transcript pane. */
 .storyText[data-choosing] .speech { width: min(100%, 720px); }
+.storyText[data-choosing] [data-reader-dialogue][inert] { visibility: hidden; pointer-events: none; }
+.storyText[data-choosing] [data-show-text] { font-size: 11px; }
 .storyText[data-choosing] .dialogue {
   min-height: 0;
   padding-block: 5px;
@@ -472,7 +793,6 @@ a.voice:hover { text-decoration: underline; }
   -webkit-user-select: none;
   cursor: default;
 }
-.speech[data-below]::after { pointer-events: none; }
 .replies { display: grid; gap: 9px; }
 .replies > button {
   width: 100%;

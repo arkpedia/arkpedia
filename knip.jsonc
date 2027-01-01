@@ -26,8 +26,8 @@
   // TypeScript resolves these declarations with their .mjs twins implicitly;
   // their runtime export names are checked separately rather than deleting them.
   "ignoreFiles": ["**/*.d.mts"],
-  // System tools used by offline fixtures and manual WebP importers.
-  "ignoreBinaries": ["jq", "cwebp"],
+  // System tools used by offline fixtures, manual WebP importers and Story motion review.
+  "ignoreBinaries": ["jq", "cwebp", "ffmpeg", "ffprobe"],
   "exclude": ["enumMembers", "duplicates"],
   // Modules shared with arkpedia-data's importer (test-importer-copies.ts holds them equal), whose
   // exports the import's own scripts use.

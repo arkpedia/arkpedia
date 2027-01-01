@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { alreadyServedBuild, checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, waitForCheckedWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { alreadyServedBuild, githubReader, stageWorkersBuild, waitForCheckedWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
 import { appReviewConfig, uploadAppReview } from '../deploy/app-review-upload.mjs';
 import { REVIEW_COOKIE, reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
 
@@ -11,7 +11,8 @@ const source = 'a'.repeat(40);
 const prefix = 'repos/arkpedia/arkpedia';
 const runs = `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`;
 const environment = { CI: 'true', WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main', WORKERS_CI_COMMIT_SHA: source,
-  WORKERS_CI_BUILD_UUID: '11111111-2222-3333-4444-555555555555', ARKPEDIA_DEPLOYMENT_OWNER: 'cloudflare-builds' };
+  WORKERS_CI_BUILD_UUID: '11111111-2222-3333-4444-555555555555', ARKPEDIA_DEPLOYMENT_OWNER: 'cloudflare-builds',
+  ARKPEDIA_APP_RELEASE_MODE: 'staged' };
 function fixture() {
   const data = {
     [prefix]: { id: 1455377998, full_name: 'arkpedia/arkpedia', default_branch: 'main' },
@@ -29,20 +30,19 @@ function fixture() {
   };
   const github = async path => { assert.ok(Object.hasOwn(data, path), path); return data[path]; };
   const calls = [];
-  let current = 'previous';
+  const current = 'previous';
   const provider = {
     observe: () => ({ id: current }),
     activeVersionId: () => current,
     health: async () => { calls.push('health'); },
-    deploy: () => { calls.push('deploy'); current = 'new'; return { id: current }; },
-    recover: async () => { calls.push('recover'); current = 'previous'; return { action: 'rolled-back' }; },
+    deploy: () => assert.fail('Workers Builds must never activate a version'),
   };
   const build = { version: 1, commit: source, codeFingerprint: 'b'.repeat(64), contentSchema: 2,
     contentChannel: 'live', deploymentRole: 'production', dirty: false };
   return { data, github, calls, provider, build };
 }
 
-test('only the exact main Workers Build with explicitly enabled ownership may publish', () => {
+test('only the exact main Workers Build with explicitly enabled ownership may stage', () => {
   assert.equal(workersBuildSource(environment, source), source);
   for (const patch of [{ WORKERS_CI: '' }, { CI: '' }, { WORKERS_CI_BRANCH: 'feature' },
     { WORKERS_CI_COMMIT_SHA: 'b'.repeat(40) }, { WORKERS_CI_BUILD_UUID: '' },
@@ -51,11 +51,11 @@ test('only the exact main Workers Build with explicitly enabled ownership may pu
   }
 });
 
-test('release requires the replacement repository and a fully checked current main commit', async () => {
-  const f = fixture();
-  assert.equal((await checkedWorkersBuild(source, f.github)).checkRun, 123);
-  assert.equal((await deployWorkersBuild({ source, ...f })).action, 'published');
-  assert.deepEqual(f.calls, ['health', 'deploy', 'health']);
+test('Workers Builds fails closed unless the release mode is exactly staged', () => {
+  for (const mode of [undefined, '', 'stage', 'staged ', 'STAGED', 'direct', 'publish']) {
+    assert.throws(() => workersBuildSource({ ...environment, ARKPEDIA_APP_RELEASE_MODE: mode }, source),
+      /ARKPEDIA_APP_RELEASE_MODE must be staged/);
+  }
 });
 
 test('a checked main build uploads a private review and an inactive version without deploying', async () => {
@@ -189,22 +189,23 @@ for (const [name, mutate] of [
   ['a draft-only check', d => { d[`${prefix}/actions/runs/123/jobs?per_page=100`].jobs[0].steps = []; }],
 ]) test(`Workers Builds refuses ${name} before provider access`, async () => {
   const f = fixture(); mutate(f.data);
-  await assert.rejects(() => deployWorkersBuild({ source, ...f }), /release refused/);
+  await assert.rejects(() => stageWorkersBuild({ source, ...f }), /release refused/);
   assert.deepEqual(f.calls, []);
 });
 
-test('main moving during preflight prevents deployment', async () => {
+test('main moving during review upload prevents staging', async () => {
   const f = fixture();
-  f.provider.health = async () => { f.data[`${prefix}/branches/main`].commit.sha = 'c'.repeat(40); };
-  await assert.rejects(() => deployWorkersBuild({ source, ...f }), /main moved/);
-  assert.deepEqual(f.calls, []);
+  const review = async () => { f.data[`${prefix}/branches/main`].commit.sha = 'c'.repeat(40); return 'https://review.example'; };
+  await assert.rejects(() => stageWorkersBuild({ source, ...f, review }), /main moved/);
+  assert.deepEqual(f.calls, ['health']);
 });
 
-test('an unhealthy deployed version uses the existing ownership-aware recovery', async () => {
-  const f = fixture(); let checks = 0;
-  f.provider.health = async () => { if (++checks === 2) throw new Error('unhealthy'); };
-  await assert.rejects(() => deployWorkersBuild({ source, ...f }), e => e.recovery?.action === 'rolled-back');
-  assert.deepEqual(f.calls, ['deploy', 'recover']);
+test('an unhealthy production baseline prevents review upload and staging', async () => {
+  const f = fixture();
+  f.provider.health = async () => { throw new Error('unhealthy'); };
+  const review = async () => assert.fail('Review must not be uploaded');
+  await assert.rejects(() => stageWorkersBuild({ source, ...f, review }), /unhealthy/);
+  assert.deepEqual(f.calls, []);
 });
 
 test('GitHub requests never forward credentials through redirects or arbitrary paths', async () => {

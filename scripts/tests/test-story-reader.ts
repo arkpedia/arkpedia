@@ -3,8 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { sceneFrames, sceneImage, parseNativeStory, nativeReaderUrl, nativeScriptUrl, type StoryPeople, type StoryStats, type StoryLine } from '../../lib/story/nativeStory';
 import { estimateMinutes, measureEpisode } from '../../lib/story/nativeStoryStats';
+import { storyRowPosition } from '../../lib/story/storyRowAddress';
 import { nativeChapterRows, type StoryChapters } from '../../lib/story/storyChapters';
-import { shippedStoryChapters } from '../../lib/story/storyMapData';
+import { shippedReaderCatalogue } from '../../lib/story/storyMapData';
+import { mergeReaderCatalogue } from '../build/story-reader-catalogue';
+import type { StoryLibraryEntry } from '../../lib/story/storyLibrary';
+import { namedStoryStats } from '../../lib/story/namedSpeakers';
 
 test('alternating turns stay inside one scene and one branch, ignoring anonymous lines', () => {
   const lines = parseNativeStory([
@@ -42,6 +46,43 @@ test('imported cues span skipped rows without moving scenes, choices, people or 
 const read = (file: string) => JSON.parse(readFileSync(file + '.json', 'utf8'));
 const generated = existsSync('public/story-reader/people.json');
 
+test('anonymous roles interrupt exchanges without joining the adjacent named speakers', () => {
+  const lines = parseNativeStory('[name="Amiya"]First\n[name="Guard"]Roger!\n[name="Ace"]Last');
+  const ids = new Map([['Amiya', 'char_002_amiya'], ['Guard', 'npc_Guard'], ['Ace', 'npc_Ace']]);
+  const { cast, pairs } = measureEpisode(lines, name => ({ name, id: ids.get(name)! }));
+  const stats = namedStoryStats({ title: 'Chapter', url: '', minutes: 1, revision: '', cast, pairs,
+    sections: [{ index: 0, code: '', tag: '', title: '', path: '', minutes: 1, cast, pairs }] });
+  for (const group of [stats, stats.sections[0]]) {
+    assert.deepEqual(group.cast.map(s => s.name), ['Amiya', 'Ace']);
+    assert.deepEqual(group.pairs, []);
+  }
+});
+
+test('compiled episodes keep role dialogue and artwork without creating profiles', { skip: !generated }, () => {
+  const people: StoryPeople = read('public/story-reader/people');
+  const lines: StoryLine[] = read('public/story-reader/main_0/0');
+  const guard = lines.find(line => line.speaker === 'Guard' && line.text === 'Roger!')!;
+  assert.equal(guard.frame?.m, 'char_013_riop.png');
+  assert.equal(guard.person, undefined);
+  assert.ok(lines.some(line => line.speaker === 'Medic' && !line.person));
+  assert.ok(lines.some(line => line.speaker === 'Amiya' && line.person === 'char_002_amiya'));
+  for (const id of ['npc_Guard', 'npc_Butler', 'main_0_Medic', 'act11mini_Passerby A']) {
+    assert.ok(!people.cast.some(s => s.id === id));
+    assert.ok(!people.pairs.some(p => p.a === id || p.b === id));
+    assert.equal(people.journeys[id], undefined);
+    assert.equal(people.chapters[id], undefined);
+  }
+  assert.ok(people.chapters.npc_Doctor.includes('act33side'));
+  assert.ok(!people.chapters.npc_Doctor.includes('story_breeze_set_2'));
+  assert.ok(!people.chapters.char_198_blackd.includes('act33side'));
+  assert.ok(!people.chapters.char_501_durin.includes('act20side'));
+  assert.ok(people.chapters.char_198_blackd.includes('story_blackd_set_1'));
+  assert.ok(people.chapters.char_501_durin.includes('story_durin_set_1'));
+  const garcia = people.cast.find(member => member.id === 'act17side_Chief Mate')!;
+  assert.equal(garcia.name, 'Garcia');
+  assert.ok(garcia.aliases?.includes('Chief Mate'));
+});
+
 test('only absent catalogue groups use native order, including repeated names and paired tags', () => {
   const source = [
     { code: 'A-1', title: 'First', tag: 'before' }, { code: 'A-1', title: 'First', tag: 'after' },
@@ -56,10 +97,69 @@ test('only absent catalogue groups use native order, including repeated names an
   assert.equal(chapters.new, undefined);
 });
 
+test('native titles and sparse bookmark slots survive later external changes without reviving old external entries', () => {
+  const entry = (id: string, title = id): StoryLibraryEntry => ({ id, title, category: 'rogue', url: '/' + id });
+  const external = { entries: [entry('new'), entry('current'), entry('end')],
+    chapters: { new: [[3, '', 'New external', '']], current: [[0, '', 'Replacement', '']] } as StoryChapters };
+  const reader = { entries: [entry('removed'), entry('current', 'Native'), entry('native'), entry('end')],
+    chapters: { current: [[7, '', 'First', ''], [12, '', 'Second', '']], native: [[9, '', 'Month', '']] } as StoryChapters };
+  const merged = mergeReaderCatalogue(external, reader, ['current', 'native']);
+  assert.deepEqual(merged.entries.map(e => e.title), ['new', 'Native', 'native', 'end']);
+  assert.deepEqual(merged.chapters, { new: external.chapters.new, ...reader.chapters });
+  assert.equal(external.chapters.current[0][0], 0);
+  assert.throws(() => mergeReaderCatalogue(external, reader, ['missing']), /missing from the reader/);
+  assert.throws(() => mergeReaderCatalogue(external, reader, ['end']), /bookmark slots/);
+});
+
+test('compiled native groups retain every imported script and exclude the 14-22 opening video', {
+  skip: !generated || !existsSync('data/story-reader-library.json'),
+}, async () => {
+  const { chapters, entries } = await shippedReaderCatalogue();
+  const native: StoryChapters = read('data/story-reader-chapters').chapters;
+  const original: StoryLibraryEntry[] = read('data/story-reader-library').entries;
+  for (const id of read('data/story-reader/index').ids as string[]) {
+    const item = original.find(entry => entry.id === id)!;
+    assert.deepEqual(entries.find(entry => entry.id === id), item, id);
+    assert.deepEqual(chapters[id], native[id], id);
+    const compiled: StoryStats = read('public/story-reader/' + id);
+    assert.equal(compiled.title, item.title);
+    assert.equal(compiled.url, item.url);
+    const source = read('data/story-reader/' + id).sections as { path: string }[];
+    assert.deepEqual(compiled.sections.map(part => part.path).sort(), source.map(part => part.path).sort(), id);
+  }
+  const episode: StoryStats = read('public/story-reader/main_14');
+  assert.deepEqual(episode.sections.filter(part => part.code === '14-22').map(part => [part.index, part.tag]), [[41, 'after']]);
+});
+
+test('Relaunch Anchor keeps its seven Timo slots and maps each native slot to its own sandbox script', {
+  skip: !generated || !existsSync('data/story-reader/index.json'),
+}, async () => {
+  const { entries, chapters } = await shippedReaderCatalogue();
+  const anchor = entries.filter(entry => entry.id === 'sandbox_2');
+  assert.equal(anchor.length, 1);
+  assert.equal(anchor[0].title, 'Relaunch Anchor');
+  assert.equal(anchor[0].category, 'sandbox');
+  assert.equal(anchor[0].url, 'https://arknights.timo.beer/story.html#sandbox&sandbox_2&0');
+  const titles = ['Prologue', 'Ending 1', 'Ending 2', 'Ending 3', 'Ending 4', 'Part 1', 'Part 2'];
+  assert.deepEqual(chapters.sandbox_2, titles.map((title, i) => [i, '', title, '']));
+  assert.equal(entries.find(entry => entry.id === 'main_16')?.title, 'Chapter 16: Abnormal Spectrum');
+  assert.notEqual(read('public/story-reader/main_16').next?.chapter, 'sandbox_2');
+  const native = read('data/story-reader/index').ids.includes('sandbox_2');
+  assert.equal(existsSync('public/story-reader/sandbox_2.json'), native);
+  if (!native) return;
+  const chapter: StoryStats = read('public/story-reader/sandbox_2');
+  const scripts = ['entry', 'ending_1', 'ending_2', 'ending_3', 'ending_4', 'xb2smy', 'xb2amy'];
+  assert.deepEqual(chapter.sections.map(part => [part.index, part.title, part.path]),
+    scripts.map((script, i) => [i, titles[i], 'obt/sandboxperm/sandbox_2/sandbox_2_' + script]));
+  for (const { index } of chapter.sections) assert.ok(read('public/story-reader/sandbox_2/' + index).length > 0);
+  assert.deepEqual(read('public/story-reader/main_17').next, { chapter: 'sandbox_2', part: 0 });
+});
+
 test('every native episode shares the chapter dialog index, title, and before/after tag', { skip:!generated }, async () => {
-  const { chapters: catalog } = await shippedStoryChapters();
+  const { chapters: catalog } = await shippedReaderCatalogue();
   const base: StoryChapters = read('data/story-chapters').chapters;
-  for (const [id, sections] of Object.entries(base)) assert.deepEqual(catalog[id], sections, id);
+  const owned = new Set<string>(existsSync('data/story-reader-library.json') ? read('data/story-reader/index').ids : []);
+  for (const [id, sections] of Object.entries(base)) if (!owned.has(id)) assert.deepEqual(catalog[id], sections, id);
   const people: StoryPeople = read('public/story-reader/people');
   const ids = new Set(Object.values(people.chapters).flat());
   for (const key of ['main_0','act30side','act11d0']) assert.ok(ids.has(key), key);
@@ -74,8 +174,11 @@ test('every native episode shares the chapter dialog index, title, and before/af
       assert.ok(nativeScriptUrl(chapter.revision, part.path));
       const lines: StoryLine[] = read('public/story-reader/' + key + '/' + part.index);
       assert.ok(lines.length > 0 && part.minutes > 0);
-      for (const member of part.cast) assert.equal(lines[member.firstLine].person, member.id);
-      for (const pair of part.pairs) assert.ok([pair.a, pair.b].includes(lines[pair.firstLine!].person!));
+      const members = new Set(part.cast.map(member => member.id));
+      for (const line of lines) if (line.person) assert.ok(members.has(line.person), line.person);
+      for (const pair of part.pairs) assert.ok(members.has(pair.a) && members.has(pair.b));
+      for (const member of part.cast) assert.equal(lines[storyRowPosition(lines, member.firstLine)].person, member.id);
+      for (const pair of part.pairs) assert.ok([pair.a, pair.b].includes(lines[storyRowPosition(lines, pair.firstLine!)].person!));
     }
     if (['main_0','act30side','act11d0'].includes(key)) assert.equal(indices.size, rows.length);
   }

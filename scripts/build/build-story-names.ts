@@ -13,12 +13,12 @@ export function storyNameIndex() {
   function record(chapter: string, part: number, lines: StoryLine[]) {
     const rows = chapters.get(chapter) ?? new Map<string, Appearance>();
     chapters.set(chapter, rows);
-    for (const [firstLine, { person, speaker }] of lines.entries()) {
+    for (const [index, { person, speaker, rowId }] of lines.entries()) {
       if (!person || !speaker) continue;
       const key = JSON.stringify([person, speaker]);
       const row = rows.get(key);
       if (row) row.lines++;
-      else rows.set(key, { person, speaker, part, firstLine, lines: 1 });
+      else rows.set(key, { person, speaker, part, firstLine:rowId ?? index, lines: 1 });
     }
   }
 
