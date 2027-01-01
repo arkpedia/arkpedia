@@ -1,7 +1,7 @@
 import pin from '../../config/story-catalogue-supplement.json';
 import { companionBucket, companionTextRows } from './companionBucket.mjs';
 import { nativeScriptUrl, type StoryLine } from './nativeStory';
-import { isStoryLanguage, type RegionalLanguage, type StoryLanguage } from './readerLanguage';
+import { isStoryLanguage, regionalScriptUrl, type RegionalLanguage, type StoryLanguage } from './readerLanguage';
 import { isCompanionEpisode } from './storyRelease';
 
 const archivedLocale = (language:RegionalLanguage) =>
@@ -16,6 +16,12 @@ export function companionTextUrl(id:string, part:number, language:StoryLanguage)
   return '/story-reader-supplement/' + pin.revision + '/' + language + '/' + companionBucket(id, part) + '.json';
 }
 
+/** The section picker and the text loader agree on missing translations
+ * without fetching any story text to build the list. */
+export function storyTextUrl(revision:string, id:string, part:number, path:string, language:StoryLanguage) {
+  return isCompanionEpisode(id, part) ? companionTextUrl(id, part, language) : regionalScriptUrl(revision, path, language);
+}
+
 export function companionSourceUrl(revision:string, path:string, language:RegionalLanguage) {
   if (!isStoryLanguage(language)) return;
   try {
@@ -27,6 +33,10 @@ export function companionSourceUrl(revision:string, path:string, language:Region
       if (locale) return english.replace('/en_US/', '/' + locale + '/');
       if (language === 'cn') return 'https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/' +
         pin.archiveChinaRevision + '/zh_CN/gamedata/story/' + path + '.txt';
+      if (revision === pin.miniRevision && language === 'tw') {
+        return 'https://raw.githubusercontent.com/aelurum/ArknightsGameData/' +
+          pin.archiveTaiwanRevision + '/zh_TW/gamedata/story/' + path + '.txt';
+      }
       if (revision === pin.archiveRevision && language === 'tw') {
         return nativeScriptUrl(pin.source, path).replace('/en/gamedata/', '/tw/gamedata/');
       }
@@ -48,7 +58,8 @@ export function companionRows(raw:string, id:string, part:number, path:string, l
     const episode = data.episodes[id + '/' + part];
     const archive = id === 'act13mini' ? pin.miniRevision
       : id === 'act1sandbox' || id === 'act17d1' ? pin.archiveRevision : undefined;
-    const localizedArchive = archive && (language === 'cn' ? pin.archiveChinaRevision : language === 'tw' ? pin.source : archive);
+    const localizedArchive = archive && (language === 'cn' ? pin.archiveChinaRevision :
+      language === 'tw' ? (archive === pin.miniRevision ? pin.archiveTaiwanRevision : pin.source) : archive);
     if (!episode || episode.path !== path || episode.archiveRevision !== localizedArchive ||
         (archive && !companionSourceUrl(archive, path, language)) || !companionTextRows(episode.rows)) return;
     if (episode.reflowed === true) {

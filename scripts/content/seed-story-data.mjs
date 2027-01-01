@@ -5,6 +5,8 @@ import { pullStoryCatalogue } from './pull-story-catalogue.mjs';
 import { pullStoryBattle } from './pull-story-battle.mjs';
 import { pullStoryLore } from './pull-story-lore.mjs';
 import { pullStoryRelated } from './pull-story-related.mjs';
+import { pullStoryLanguageTitles } from './pull-story-language-titles.mjs';
+import { pullStoryLanguageSynopses } from './pull-story-language-synopses.mjs';
 import { pullStoryGuide } from './pull-story-guide.mjs';
 import { pullStoryWritings } from './pull-story-writings.mjs';
 import { pullStoryTutorials } from './pull-story-tutorials.mjs';
@@ -17,6 +19,8 @@ export const storyPins = {
   'story-lore':pullStoryLore,
   'story-related':pullStoryRelated,
   'story-guide':pullStoryGuide,
+  'story-language-titles':pullStoryLanguageTitles,
+  'story-language-synopses':pullStoryLanguageSynopses,
   'story-writings':pullStoryWritings,
   'story-tutorials':pullStoryTutorials,
 };

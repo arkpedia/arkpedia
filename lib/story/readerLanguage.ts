@@ -1,16 +1,10 @@
 import supplement from '../../config/story-supplement.json';
 import { nativeScriptUrl, type StoryLine } from './nativeStory';
+import { reconcileSpeakers } from './regionalSpeakers';
+import { isStoryLanguage, type RegionalLanguage, type StoryLanguage } from './storyLanguages';
 import type { StoryTextCue } from './storyText';
 
-export const STORY_LANGUAGE_KEY = 'arkpedia.reader-language.local.v1';
-export const storyLanguages = ['en', 'jp', 'kr', 'cn', 'tw'] as const;
-export type StoryLanguage = typeof storyLanguages[number];
-export type RegionalLanguage = Exclude<StoryLanguage, 'en'>;
-export const storyLanguageTags = { en:'en', jp:'ja', kr:'ko', cn:'zh-Hans', tw:'zh-Hant' };
-
-export function isStoryLanguage(value:unknown):value is StoryLanguage {
-  return storyLanguages.some(language => language === value);
-}
+export * from './storyLanguages';
 
 // These 27 scripts have no Traditional Chinese file at this revision.
 const missingTW = /^(?:activities\/act21mini\/|obt\/(?:roguelike\/ro6|rogue\/rogue_6)\/|obt\/memory\/story_(?:tanya_1|doberm_1|rfalcn_2|turdus_1)_1$)/;
@@ -53,6 +47,23 @@ function sameValues(a?:string[], b?:string[]) {
   return a?.length === b?.length && (!a || a.every((value, i) => value === b?.[i]));
 }
 
+// In this edition two conversations trade places around the same narration.
+// The original charslot poses (4184 #4, then 4184 #1 and 4182 #14) identify
+// each pair. Their order matters for the portrait, source link and parallel EN.
+function alignMujicaOpening(source:StoryLine[], rows:StoryLine[]) {
+  if (source.length !== 221 || rows.length !== 221) return;
+  const mapped = rows.slice();
+  for (const [i, at, speaker, name] of [
+    [39,43,'Uika Misumi','三角初华'], [40,44,'Uika Misumi','三角初华'],
+    [43,39,'Uika Misumi','三角初华'], [44,40,'Sakiko Togawa','丰川祥子'],
+  ] as const) {
+    if (source[i]?.speaker !== speaker || rows[at]?.speaker !== name || rows[at].kind !== 'dialogue' ||
+        rows[at].branch || rows[at].join !== undefined || rows[at].decision) return;
+    mapped[i] = rows[at];
+  }
+  return mapped;
+}
+
 function textShape(line:StoryLine, formatting:boolean) {
   return line.stageText?.filter(t => t.kind !== 'speech' && (!formatting || t.kind !== 'clear')).map(t => t.kind).join() ?? '';
 }
@@ -90,6 +101,11 @@ function translatedCues(original:StoryLine, translated:StoryLine) {
 export function regionalLines(source:StoryLine[], regional:StoryLine[], language:RegionalLanguage, path:string) {
   const adjust = language === 'cn' ? chineseLayout[path] : undefined;
   if (!source.length || adjust && source.length !== adjust.count) return;
+  if (language === 'cn' && path === 'activities/act45side/level_act45side_st01') {
+    const mapped = alignMujicaOpening(source, regional);
+    if (!mapped) return;
+    regional = mapped;
+  }
   const lines:StoryLine[] = [];
   const english = new Set<number>();
   const decisions = new Map<number,number>();
@@ -132,5 +148,6 @@ export function regionalLines(source:StoryLine[], regional:StoryLine[], language
       decision:original.decision?.map((reply, j) => ({ ...reply, label:local.decision![j].label })),
       stageText:translatedCues(original, local) });
   }
-  return cursor === regional.length ? { lines, english } : undefined;
+  if (cursor !== regional.length) return;
+  return { lines, english, unlinked:reconcileSpeakers(source, lines, language, path) };
 }

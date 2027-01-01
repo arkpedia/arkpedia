@@ -71,7 +71,7 @@ test('stage-only matches are discoverable without supplying numeric episode addr
   assert.deepEqual(grouped.get(11)?.map(stage => stage.code), ['TR-6']);
 });
 
-test('all 899 verified stage translations resolve and the remaining TW stage requests only English', { skip }, async () => {
+test('all 900 stage and language pairs resolve without a fallback, including BW-S-1', { skip }, async () => {
   const stages = Object.keys(pin.index).flatMap(id => battleStages(id));
   assert.equal(Object.keys(pin.index).length, 71);
   assert.equal(stages.length, 180);
@@ -90,16 +90,6 @@ test('all 899 verified stage translations resolve and the remaining TW stage req
     let count = 0, answers = 0, prompts = 0, named = 0;
     for (const stage of stages) {
       const route = battleTextFile(stage, language);
-      if (stage.id === 'act13mini_s01' && language === 'tw') {
-        assert.equal(route, undefined);
-        const fallback = await loadBattleText(stage, language, signal, (url, init) => {
-          assert.ok(String(url).includes('/battle/en/'));
-          return file(url, init);
-        });
-        assert.equal(fallback?.language, 'en');
-        assert.equal(fallback.rows.length, 5);
-        continue;
-      }
       assert.ok(route);
       urls.add(route.url);
       const rows = await loadBattleText(stage, language, signal, file);
@@ -110,6 +100,10 @@ test('all 899 verified stage translations resolve and the remaining TW stage req
         if (language === 'en') {
           assert.deepEqual(rows.rows.map(row => row.speaker), ['Luo Xiaohei','Ink Spirit','Dusk','Luo Xiaohei','Dusk']);
           assert.deepEqual(rows.rows.map(row => row.text?.length), [43,4,92,32,29]);
+        }
+        if (language === 'tw') {
+          assert.deepEqual(rows.rows.map(row => row.speaker), ['羅小黑','墨魎','夕','羅小黑','夕']);
+          assert.match(rows.rows[0].text ?? '', /小傢伙/);
         }
       }
       if (training.has(stage.id)) {
@@ -145,7 +139,7 @@ test('all 899 verified stage translations resolve and the remaining TW stage req
         else assert.ok(row.text !== '\\' && !row.text.includes('[battle.') && !row.text.includes('<@'));
       }
     }
-    assert.deepEqual([count,named,prompts,answers], language === 'tw' ? [1893,1668,13,18] : [1898,1673,13,18]);
+    assert.deepEqual([count,named,prompts,answers], [1898,1673,13,18]);
   }
   assert.equal(urls.size, 80);
 });

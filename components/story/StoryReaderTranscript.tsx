@@ -145,7 +145,7 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
   onLine: (line:number) => void; setAutomatic:(active:boolean) => void; children: ReactNode;
 }) {
   const t = useSiteText(STORY_TEXT);
-  const { tag } = useContext(StoryTextContext);
+  const { tag, unlinked } = useContext(StoryTextContext);
   const article = useRef<HTMLElement>(null);
   const initial = useRef(initialScroll);
   const free = useRef<{ index:number; indices:number[]; position:ReturnType<typeof anchor> } | undefined>(undefined);
@@ -243,7 +243,7 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
           const row = <TranscriptLine key={number} {...{ line, number, onLine, choose }} active={i === index}
             near={i >= annotated.first && i <= annotated.last}
             answer={answers[number]} english={english?.[number]} portrait={options.scriptPortraits}
-            person={line.person ? cast.get(line.person) : undefined}
+            person={line.person && !unlinked.has(number) ? cast.get(line.person) : undefined}
             start={!!line.speaker && (line.scene || lines[i - 1]?.speaker !== line.speaker)} />;
           const src = pictures?.[i];
           return src ? <div key={number}>

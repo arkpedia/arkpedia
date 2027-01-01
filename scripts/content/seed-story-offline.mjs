@@ -8,7 +8,7 @@ import { seedStoryData } from './seed-story-data.mjs';
 const paths = new Set([
   'supplement/manifest', 'supplement/story-manga-dates', 'supplement/story-release-dates', 'supplement/sandbox_2',
   ...Array.from({ length:7 }, (_, i) => 'supplement/sandbox_2/' + i),
-  'catalogue-supplement', 'related', 'guide',
+  'catalogue-supplement', 'related', 'guide', 'language-titles', 'language-synopses',
 ]);
 for (const language of ['en', 'jp', 'kr', 'cn', 'tw']) {
   if (language !== 'en') paths.add('catalogue-languages/' + language);

@@ -24,7 +24,7 @@ export type ShelfEntry = StoryLibraryEntry & {
 };
 
 const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g, '-');
-type LocalTitle = (id: string, code: string, name: string) => string | undefined;
+type LocalTitle = (id: string, code: string, name: string, index?: number | string) => string | undefined;
 
 /** Stable ties and unknown dates last, in both the list and reading guide. */
 export function byGlobalRelease(order: 'oldest' | 'newest') {
@@ -35,7 +35,7 @@ export function byGlobalRelease(order: 'oldest' | 'newest') {
 }
 
 /** Use the published index even when the catalogue skips a battle slot. */
-export function shelfPart(id: string, parts: readonly Section[], query: string, title?: LocalTitle): ShelfEntry['matchedPart'] {
+export function shelfPart(id: string, parts: readonly Section[], query: string, title?: LocalTitle, lang?: string): ShelfEntry['matchedPart'] {
   const needle = normalize(query.trim());
   if (!needle) return;
   const stage = /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(needle);
@@ -44,33 +44,34 @@ export function shelfPart(id: string, parts: readonly Section[], query: string, 
       (local && normalize(stage ? local : [code, local].join(' ')).includes(needle));
   }
   // The exact alias "Opening" must find Prologue before the partial match Grand Opening.
-  const aliases = storyAliases(id);
-  for (const [, index, name] of aliases) {
-    if (normalize(name) === needle && parts.some(row => row[0] === index)) return { index, label:name };
+  const aliases = storyAliases(id).flatMap(([alternate, index, name]) =>
+    parts.some(row => row[0] === index) ? [{ index, name, local:title?.(id, name, name, alternate) }] : []);
+  for (const { index, name, local } of aliases) {
+    if (normalize(name) === needle || (local && normalize(local) === needle)) return { index, label:local || name };
   }
   for (const [index, code, name] of parts) {
-    const local = title?.(id, code, name);
+    const local = title?.(id, code, name, index);
     if (matches(code, name, local)) {
       const primary = canonicalStoryPart(id, index);
       return { index:primary !== index && parts.some(row => row[0] === primary) ? primary : index,
         label: [code, local || name].filter(Boolean).join(' · ') };
     }
   }
-  for (const [, index, name] of aliases) {
-    if (parts.some(row => row[0] === index) && matches('', name)) return { index, label:name };
+  for (const { index, name, local } of aliases) {
+    if (matches('', name, local)) return { index, label:local || name };
   }
   for (const battle of battleStages(id)) {
     if (!parts.some(([index]) => index === battle.anchor)) continue;
     const { code, title:name } = battle;
-    const local = title?.(id, code, name);
+    const local = title?.(id, code, name, battle.id);
     if (matches(code, name, local)) {
       return { battle:battle.id, label:[code, local || name].join(' · ') };
     }
   }
   if (id === 'act1sandbox' || id === 'sandbox_1') {
-    const route = loreRoutes(id).find(route => parts.some(([index]) => index === route.after) &&
-      (route.id === needle || normalize(route.title).includes(needle)));
-    if (route) return { route:route.id, label:route.title };
+    const route = loreRoutes(id, lang).find(route => parts.some(([index]) => index === route.after) &&
+      (route.id === needle || matches('', route.title, route.local)));
+    if (route) return { route:route.id, label:route.local ?? route.title };
   }
   // An operation without an episode opens its verified stage page list.
   // Keep actual episodes and in-battle transcripts ahead of the link.
@@ -104,7 +105,7 @@ export function storyShelf(entries: ShelfEntry[], filters: ShelfFilters, languag
     if (!needle || normalize(`${storySeason(entry.id)} ${entry.title} ${entry.id} ${entry.name}`).includes(needle)) {
       matches.push(entry);
     } else if (entry.category !== 'manga' && sections && Object.hasOwn(sections, entry.id)) {
-      const matchedPart = shelfPart(entry.id, sections[entry.id], needle, title);
+      const matchedPart = shelfPart(entry.id, sections[entry.id], needle, title, entry.lang);
       if (matchedPart) (sort ? matches : episodeMatches).push({ ...entry, matchedPart });
     }
   }

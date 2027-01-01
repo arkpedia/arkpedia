@@ -10,10 +10,14 @@ import { nativeReaderUrl } from '@/lib/story/nativeStory';
 import type { StoryChapters } from '@/lib/story/storyChapters';
 import { subscribeDoctorName } from '@/lib/story/storyDoctorStorage';
 import { favoriteKey, setStoryFavorite, useStoryFavorites, type StoryFavorite } from '@/lib/story/storyFavorites';
+import { storyLanguageTags } from '@/lib/story/storyLanguages';
 import { STORY_CATEGORIES } from '@/lib/story/storyLibrary';
 import { useStoryProgress } from '@/lib/story/storyProgress';
 import { STORY_REPLIES_EVENT, STORY_REPLIES_KEY } from '@/lib/story/storyReplies';
 import type { ShelfEntry } from '@/lib/story/storyShelf';
+import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
+import { subscribeStoryLanguage, useStoryLanguagePreference } from '@/lib/story/useStoryLanguagePreference';
+import StoryLanguageSelect from './StoryLanguageSelect';
 import { ReaderGlyph } from './StoryReaderTools';
 import DialogueComparison from './StoryDialogueComparison';
 import { useStoryWords } from './useStoryWords';
@@ -35,6 +39,8 @@ export default function StoryDialogueSearch({ entries, sections, saved, onRestor
 
 function Search({ targets, allowed, restore }: { targets: DialogueSection[]; allowed: string; restore?: DialogueReturn }) {
   const { t } = useStoryWords();
+  const { language } = useStoryLanguagePreference();
+  const titles = useOfficialStoryTitles();
   const [category, setCategory] = useState(restore?.category ?? '');
   const [chapter, setChapter] = useState(restore?.chapter ?? '');
   const [query, setQuery] = useState(restore?.query ?? '');
@@ -68,10 +74,12 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
   const remaining = scope.filter(row => !scanned.has(row.key));
   const failed = scope.filter(row => scanned.get(row.key)?.status === 'failed');
   const skipped = scope.filter(row => scanned.get(row.key)?.status === 'unavailable').length;
+  const notices = { missing:0, mismatch:0, partial:0, reflowed:0 };
   let count = 0;
   const rows = scope.flatMap(target => {
     const result = scanned.get(target.key);
     if (result?.status !== 'searched') return [];
+    if (result.notice) notices[result.notice]++;
     const visible = shown - count;
     count += result.matches.length;
     return visible > 0 ? result.matches.slice(0, visible).map(row => ({ target, row, result })) : [];
@@ -89,12 +97,14 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
   }
   useEffect(() => {
     const stop = subscribeDoctorName(reset);
+    const stopLanguage = subscribeStoryLanguage(reset);
     const storage = (event: StorageEvent) => { if (event.key === STORY_REPLIES_KEY || event.key === null) reset(); };
     window.addEventListener('storage', storage);
     window.addEventListener(STORY_REPLIES_EVENT, reset);
     return () => {
       request.current?.abort();
       stop();
+      stopLanguage();
       window.removeEventListener('storage', storage);
       window.removeEventListener(STORY_REPLIES_EVENT, reset);
     };
@@ -108,7 +118,7 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
     setNote('');
     setCompare('');
     const { signal } = controller;
-    await searchDialogueBatch(batch, query, signal, dialogueSource(signal), (key, result) => {
+    await searchDialogueBatch(batch, query, signal, dialogueSource(signal, language), (key, result) => {
       setScanned(previous => new Map(previous).set(key, result));
     });
     if (!signal.aborted) setState('done');
@@ -120,7 +130,10 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
   }
 
   return <div className={styles.search}>
-    <p>{t('dialogue.scope')}</p>
+    <div className={styles.scope}>
+      <p>{t('dialogue.scope')}</p>
+      <StoryLanguageSelect />
+    </div>
     {(categories.length > 1 || books.size > 1) && <div className={styles.filters}>
       <StyledSelect label={t('dialogue.category')} value={category}
         options={[{ value: '', label: t('dialogue.all') }, ...categories.map(([value]) => ({ value, label: t(`category.${value}`) }))]}
@@ -145,6 +158,10 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
       [state === 'stopped' && t('dialogue.stopped'), t('dialogue.done', { done: scanned.size, total: scope.length }),
         t('reader.results', { count }), note].filter(Boolean).join(' · ')}</p>
     {!!skipped && <p>{t('dialogue.skipped', { count: skipped })}</p>}
+    {!!notices.missing && <p>{t('dialogue.fallback', { count:notices.missing })}</p>}
+    {!!notices.mismatch && <p>{t('dialogue.mismatch', { count:notices.mismatch })}</p>}
+    {!!notices.partial && <p>{t('reader.languagePartial')}</p>}
+    {!!notices.reflowed && <p>{t('reader.languageReflowed')}</p>}
     {!!failed.length && !running && <p>{t('dialogue.failed', { count: failed.length })}{' '}
       <button type="button" className="ghost btn-sm" onClick={() => void run(failed)}>{t('dialogue.retry')}</button>
     </p>}
@@ -158,12 +175,18 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
         const number = row.index + 1;
         const save = t(marked ? 'reader.removeLine' : 'reader.bookmarkLine', { number });
         const side = tag === 'before' || tag === 'after' ? t(`chapter.${tag}`) : undefined;
+        const section = titles.section(id, code, title, part);
+        const edition = row.english ? 'en' : language;
         return <li key={key}>
           <Link prefetch={false} href={nativeReaderUrl(id, part) + '#line-' + row.line} data-result={key}
-            onNavigate={() => rememberDialogue({ scope: allowed, category, chapter, query, scanned, shown,
+            onNavigate={() => rememberDialogue({ scope: allowed, language, category, chapter, query, scanned, shown,
               focused: key, scroll: list.current?.scrollTop ?? 0 })}>
-            <small id={'section-' + key}><span lang={target.lang}>{name}</span> · {[code, title, side, t('chapter.savedLine', { line: number })].filter(Boolean).join(' · ')}</small>
-            <span lang="en">{row.caption && <em>{row.caption} </em>}{row.speaker && <strong>{row.speaker} </strong>}{row.text}</span>
+            <small id={'section-' + key}>
+              <span lang={target.lang}>{name}</span> · {code && code + ' · '}
+              {(section || title) && <><span lang={section ? titles.lang : 'en'}>{section || title}</span> · </>}
+              {[side, t('chapter.savedLine', { line: number }), row.english && t('reader.en')].filter(Boolean).join(' · ')}
+            </small>
+            <span lang={storyLanguageTags[edition]}>{row.caption && <em>{row.caption} </em>}{row.speaker && <strong>{row.speaker} </strong>}{row.text}</span>
           </Link>
           <div className={styles.actions}>
             <button type="button" className="btn-bare" aria-label={save} aria-describedby={'section-' + key} title={save} aria-pressed={marked}
@@ -172,7 +195,7 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
               aria-label={t('dialogue.compareLine', { number })}
               onClick={() => setCompare(compare === key ? '' : key)}>{t('dialogue.compare')}</button>
           </div>
-          {compare === key && <DialogueComparison target={target} revision={revision} row={row} answers={answers} />}
+          {compare === key && <DialogueComparison target={target} revision={revision} row={row} answers={answers} edition={edition} />}
         </li>;
       })}
       {shown < count && <li><LoadOnScroll shown={shown} total={count} onMore={() => setShown(previous => previous + 24)} /></li>}

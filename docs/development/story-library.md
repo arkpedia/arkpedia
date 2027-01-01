@@ -10,10 +10,68 @@ audit](story-timo-catalogue.md) and [command evidence](story-timo-commands.md).
 **List → Next** offers library, filtered, category and Global release
 orders plus 17 storylines. The [guide](../../tests/browser/story-next.spec.ts)
 separates skipping for this tab from explicit completion. **Dialogue**
-searches completed English sections on their saved paths. **Furniture**
-searches the selected edition on demand. The chapter picker also exposes
+searches completed sections in the selected Story language, including
+speakers and chosen replies on saved paths. Each explicit search checks
+up to 12 sections. Queries and the Doctor name stay in the browser.
+English fallback is marked, failed sections can be retried and **Compare**
+checks another language without changing the reader preference.
+**Furniture** searches the selected edition on demand. The chapter picker also exposes
 stage links, optional transcripts, mode lore, writings, operator files
 and viewing links where matching sources exist.
+
+**Story language** is available on the Stories shelf, the chapter header
+and in Reading settings. An explicit choice of Japanese, Korean,
+Simplified Chinese or Traditional Chinese loads the selected title index.
+Search accepts the original English labels, translated labels and operation
+codes. The chapter, section and line addresses stay fixed. Returning to
+English clears the device preference and restores the site’s own library
+labels. A site locale alone never selects a script. The title file contains
+no dialogue. A known missing translation is labeled English in the chapter
+picker, and the reader reports failed or unavailable text separately.
+
+Opening **Synopsis** loads the selected official text for that section.
+The English package supplies 1,962 originals. Another 14 archive summaries
+cover the three hidden stories in `act13side` and 11 IS2, IS3 and IS7
+endings. Four legacy IS2 links use the same summaries. The reader checks
+the chapter, part, script path, source revision and English digest before
+showing a translation. Fourteen missing Traditional Chinese summaries
+show a labeled English fallback. A failed download offers **Retry**.
+The [synopsis seed](../../scripts/content/pull-story-language-synopses.mjs)
+keeps text out of the [file index](../../config/story-language-synopses.json).
+The [browser tests](../../tests/browser/story-language-synopses.spec.ts)
+cover keyboard disclosure, language changes, fallbacks and retry.
+
+The [title seed](../../scripts/content/pull-story-language-titles.mjs) checks
+the exact `arkpedia-data` commit and source digest in
+[`config/story-language-titles.json`](../../config/story-language-titles.json).
+Follow the data repository’s `docs/importer.md` for the pinned game tables
+and per-edition digests. Run the following from the app worktree with
+`$DATA` pointing to the local data worktree containing those commits.
+
+~~~sh
+node scripts/content/seed-story-offline.mjs "$DATA"
+STORY_LOCAL_DATA_ROOT="$DATA" node --test scripts/content/seed-story-offline.test.mjs
+node --import tsx --test scripts/content/pull-story-language-titles.test.mjs scripts/tests/test-story-language-titles.ts
+STORY_READER_FIXTURE_DIR="$READER" node --import tsx --test scripts/content/pull-story-language-synopses.test.mjs scripts/tests/test-story-language-synopses.ts
+~~~
+
+Set `$READER` to the packaged `runtime/story-reader` directory for
+the full synopsis comparison against the local source cache.
+
+The generated files live in
+`public/story-reader-supplement/<revision>/titles/{jp,kr,cn,tw}.json`.
+The browser checks the digest before using a file, and only applies a
+section title at the matching chapter, index, code and English name.
+The selected Story language uses the matching stage ID, code and English
+name for all 180 battle labels. A code alone cannot distinguish a reused
+stage number or a different episode title. Search accepts English and
+regional archive aliases even when the shelf combines the two addresses.
+An exact alternate title such as the IS2 opening takes precedence over a
+partial match on another episode. The original progress address stays
+unchanged. The [coverage table](story-languages.md) lists the source gaps.
+The [browser tests](../../tests/browser/story-language-titles.spec.ts)
+cover language changes, original addresses, nested battle transcripts and
+fallbacks.
 
 Release sorting uses the first Global publication day. The server projects
 `data/story-release-dates.json` and `data/story-manga-dates.json` by ID onto

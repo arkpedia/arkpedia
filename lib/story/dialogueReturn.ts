@@ -1,10 +1,13 @@
 import type { DialogueResult } from './dialogueSearch';
+import { initialRelatedLanguage } from './relatedLanguage';
 import { readDoctorName } from './storyDoctorStorage';
+import type { StoryLanguage } from './storyLanguages';
 import { STORY_REPLIES_KEY } from './storyReplies';
 import { currentVisit } from './storyTrail';
 
 export interface DialogueReturn {
   scope: string;
+  language: StoryLanguage;
   category: string;
   chapter: string;
   query: string;
@@ -37,6 +40,7 @@ export function takeDialogueReturn() {
   if (!saved || saved.visit !== currentVisit()) return;
   previous = undefined;
   try {
-    if (saved.doctor === readDoctorName() && saved.replies === localStorage.getItem(STORY_REPLIES_KEY)) return saved.search;
+    if (saved.search.language === initialRelatedLanguage() && saved.doctor === readDoctorName() &&
+        saved.replies === localStorage.getItem(STORY_REPLIES_KEY)) return saved.search;
   } catch { /* Storage is no longer available. */ }
 }

@@ -6,7 +6,8 @@ import {
   dialogueRows, finishedSections, SEARCH_BATCH, searchDialogueBatch, type DialogueResult, type DialogueSection,
 } from '../../lib/story/dialogueSearch';
 import { dialogueSource } from '../../lib/story/dialogueSearchSource';
-import { parseNativeStory } from '../../lib/story/nativeStory';
+import { parseNativeStory, type StoryLine } from '../../lib/story/nativeStory';
+import { projectRegionalText } from '../../lib/story/regionalScript';
 import { DOCTOR_NAME_KEY } from '../../lib/story/storyDoctorStorage';
 import { STORY_REPLIES_KEY } from '../../lib/story/storyReplies';
 import type { ShelfEntry } from '../../lib/story/storyShelf';
@@ -60,6 +61,37 @@ test('text and speaker matching supports accents, literal numbers, and punctuati
   }
 });
 
+test('Japanese and Korean search folds width and composition without splitting a voiced kana or Hangul syllable', async () => {
+  const rows = parseNativeStory('こ\nご\n가\n각\nカ\nガ');
+  for (const [query, expected] of [['こ',0], ['こ\u3099',1], ['가',2], ['각',3], ['ｶ',4], ['ｶﾞ',5]] as const) {
+    const results: DialogueResult[] = [];
+    await searchDialogueBatch([section(0)], query, new AbortController().signal,
+      async () => ({ revision, lines:rows, path:'sample', answers:{} }), (_, result) => results.push(result));
+    assert.ok(results[0].status === 'searched');
+    assert.deepEqual(results[0].matches.map(row => row.index), [expected]);
+  }
+});
+
+test('a mixed CN search marks only the missing English rows and preserves both neighboring addresses', async () => {
+  const path = 'activities/act45side/level_act45side_07_beg';
+  const speakers = new Map([[20,'Father'],[34,'Sakiko Togawa']]);
+  const rows = Array.from({ length:77 }, (_, i) => '[name="' + (speakers.get(i) ?? 'Guide') + '"]Test ' + i);
+  const raw = rows.flatMap((_, i) => speakers.has(i) ? [] : ['[name="向导"]测试 ' + i]).join('\n');
+  const aligned = projectRegionalText(parseNativeStory(rows.join('\n')), raw, '', 'cn', 'act45side', 13, path);
+  assert.ok(aligned);
+  const results: DialogueResult[] = [];
+  await searchDialogueBatch([section(13,'act45side')], '2', new AbortController().signal, async () => ({
+    revision, path, answers:{}, lines:aligned.lines, english:aligned.english, notice:'partial',
+  }), (_, result) => results.push(result));
+  assert.ok(results[0].status === 'searched');
+  const matches = results[0].matches;
+  assert.equal(results[0].notice, 'partial');
+  assert.deepEqual(matches.filter(row => row.english).map(row => row.index), [20]);
+  assert.deepEqual(matches.slice(0,3).map(row => row.text), ['测试 2','测试 12','Test 20']);
+  assert.equal(matches[3].text, '测试 21');
+  assert.equal(matches[3].line, 21);
+});
+
 test('work is bounded, missing and failed scripts are distinct, and cancellation discards late responses', async () => {
   const targets = Array.from({ length: 100 }, (_, i) => section(i));
   const states: string[] = [];
@@ -99,6 +131,21 @@ test('the pinned reader search restores dialogue, honors the Doctor name and ign
   const localStorage = { getItem: (key: string) => storage.get(key) ?? null };
   const files: string[] = [];
   const fetch = async (url: string, init: RequestInit) => {
+    if (url.endsWith('/kr/gamedata/story/obt/memory/story_flower_2_1.txt')) {
+      assert.equal(init.credentials, 'omit');
+      assert.equal(init.referrerPolicy, 'no-referrer');
+      assert.equal(init.redirect, 'error');
+      // The raw package lacks these subtitle and clear commands. A regional
+      // search must apply Scene's local metadata before checking alignment.
+      const rows: StoryLine[] = JSON.parse(readFileSync(join(root, 'story_flower_set_2/0.json'), 'utf8'));
+      const text = rows.map((row, i) => {
+        if (i === 162 || i === 163) return '[Subtitle(text="A",alignment="center")]';
+        if (i === 164) return '[Subtitle]\nB';
+        const speaker = i === 49 || i === 50 ? '팔라스' : i === 51 ? '퍼퓨머' : 'A';
+        return (row.speaker ? '[name="' + speaker + '"]' : '') + 'KR ' + i;
+      });
+      return new Response(text.join('\n'), { headers:{ 'Content-Type':'text/plain; charset=utf-8' } });
+    }
     const match = /\/story-reader\/([\w-]+(?:\/\d+)?\.json)$/.exec(url);
     assert.ok(match);
     assert.equal(init.referrerPolicy, 'no-referrer');
@@ -128,6 +175,12 @@ test('the pinned reader search restores dialogue, honors the Doctor name and ign
     const turn = dialogueRows(restored.lines, restored.answers).find(row => row.line === 231);
     assert.equal(turn?.speaker, 'Closure');
     assert.equal(turn?.index, 37);
+    const localized = await dialogueSource(new AbortController().signal, 'kr')(section(0, 'story_flower_set_2'));
+    assert.ok(localized);
+    assert.equal(localized.notice, undefined);
+    assert.equal(localized.lines[50].speaker, '퍼퓨머');
+    assert.equal(localized.lines[51].text, 'KR 51');
+    assert.equal(localized.lines[162].stageText?.[0].kind, 'subtitle');
   } finally {
     for (const [key, descriptor] of previous) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);

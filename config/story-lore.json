@@ -1,12 +1,24 @@
 {
   "repository": "arkpedia/arkpedia-data",
-  "revision": "6b32dbd5b8c8e24188b982fe285ac7e439a011cb",
+  "revision": "aa99a8a76049d2c15039febec58a236d84cbae94",
   "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
   "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
   "v3Metadata": "57c5d4b7459e0ea015fe3a106a3a89fdbda7d98b",
   "archived": {
-    "rogue_0": "1be695b5f0b768dc2db6702fa6d0c9d8438ed601",
-    "act1sandbox": "0d714c5426d7f3d947607122eab688fa72d5f4eb"
+    "rogue_0": {
+      "en": "1be695b5f0b768dc2db6702fa6d0c9d8438ed601",
+      "jp": "1be695b5f0b768dc2db6702fa6d0c9d8438ed601",
+      "kr": "1be695b5f0b768dc2db6702fa6d0c9d8438ed601",
+      "cn": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+      "tw": "d410def93ce625273635667a5509073be3dc6b33"
+    },
+    "act1sandbox": {
+      "en": "0d714c5426d7f3d947607122eab688fa72d5f4eb",
+      "jp": "0d714c5426d7f3d947607122eab688fa72d5f4eb",
+      "kr": "0d714c5426d7f3d947607122eab688fa72d5f4eb",
+      "cn": "c9e02612fd2129653135c27b6e4409440caf14cf",
+      "tw": "3c14731ed552fe5e86c9684185423734e4e981c8"
+    }
   },
   "languages": {
     "en": {
@@ -55,10 +67,10 @@
       }
     },
     "cn": {
-      "sha256": "efdf2351002a511f1221fed915caf1c7c7691db21ce46c76540c0e6f65573df8",
+      "sha256": "cede5b2b584d6d6ffd5c505ada1aa8f390eddd68b58ef4f820e07a22bb44c706",
       "hashes": {
         "rogue_0": "05ae756218da2b088f34453de76df149b0d65703e798724016f490fa8d9a81be",
-        "act1sandbox": "78c1c240cc61978119aa79942f389a20011a68c71ba76f369dda5e5bef8b39c3",
+        "act1sandbox": "fce8dba489e56bdcd175b822d514ba2c2cd60b6ed0139cba941a202bb0ef5674",
         "rogue_1": "f9d61902d572529ced5247959eb166eb157685ff1836cc43ccfe2a32dedeb3d3",
         "rogue_2": "e1f69d3dcb6aa66368033b7bb841e5c3170d3aec9e1a969357644c800c7dd323",
         "rogue_3": "7db0ee7309240dc0cf43bbb51256098986e0dd83cb2fce55f9a85acd8ceb9202",
@@ -70,8 +82,10 @@
       }
     },
     "tw": {
-      "sha256": "cded05dda0ecb3be448c755e7604f49f7690349151883b0cf5402500403bea16",
+      "sha256": "1d0ac7d4bd0a23b70c0b365c9dddfc2684e9955c48e59657a330e704cc2d7b4e",
       "hashes": {
+        "rogue_0": "ab80bd85b2187dd50a24a810fa752fb9e768cc5387429cb0e2ae18cf57d93984",
+        "act1sandbox": "bbfb5abccbe2f920c57eafb530a0a814dc136f2406c22f67058adafb58ffad79",
         "rogue_1": "d138c20e9de257b29dda94f6b37d4088fd37a75e52ad65522f3117e0096eedce",
         "rogue_2": "b6c6bb5c299c47be81f175ff530edfc7232ed28b55dbea95fecceb51aead183f",
         "rogue_3": "0d3ad1cd04b608449f46bcfc22aa61839cd60b9d69efbf583a7bcb1b947eea02",
@@ -92,49 +106,103 @@
       {
         "id": "mantic-1-click",
         "title": "Manticore Killer",
-        "after": 4
+        "after": 4,
+        "titles": {
+          "jp": "殺し屋のマンティコア",
+          "kr": "맨티코어 킬러",
+          "cn": "曼提柯杀手",
+          "tw": "曼提柯殺手"
+        }
       },
       {
         "id": "trademan-1-click",
         "title": "Liaison",
-        "after": 4
+        "after": 4,
+        "titles": {
+          "jp": "連絡員",
+          "kr": "연락책",
+          "cn": "联络员",
+          "tw": "聯絡員"
+        }
       }
     ],
     "sandbox_1": [
       {
         "id": "main1-1-op",
         "title": "Act 1: The Mad Plunderer",
-        "after": 1
+        "after": 1,
+        "titles": {
+          "jp": "第一幕 狂気の略奪者",
+          "kr": "제1막. 광기의 약탈자",
+          "cn": "第一幕 疯狂的掠夺者",
+          "tw": "第一幕 瘋狂的掠奪者"
+        }
       },
       {
         "id": "main2-1-op",
         "title": "Act 2: Darksand Surge",
-        "after": 3
+        "after": 3,
+        "titles": {
+          "jp": "第二幕 蠢く黒砂",
+          "kr": "제2막. 꿈틀대는 모래",
+          "cn": "第二幕 暗沙涌动",
+          "tw": "第二幕 暗沙湧動"
+        }
       },
       {
         "id": "main3-1-op",
         "title": "Act 3: Shadow of Arsalan",
-        "after": 5
+        "after": 5,
+        "titles": {
+          "jp": "第三幕 アルサランを覆う暗雲",
+          "kr": "제3막. 아르살란의 그림자",
+          "cn": "第三幕 阿尔萨兰之影",
+          "tw": "第三幕 阿爾薩蘭之影"
+        }
       },
       {
         "id": "miner-1-op",
         "title": "Warrior of Freedom",
-        "after": 7
+        "after": 7,
+        "titles": {
+          "jp": "自由なる女戦士",
+          "kr": "자유의 여전사",
+          "cn": "自由的女战士",
+          "tw": "自由的女戰士"
+        }
       },
       {
         "id": "xbele-1-ed",
         "title": "Missing Stone Statue",
-        "after": 7
+        "after": 7,
+        "titles": {
+          "jp": "消えた石像",
+          "kr": "사라진 석상",
+          "cn": "不翼而飞的石像",
+          "tw": "不翼而飛的石像"
+        }
       },
       {
         "id": "clking-1-react",
         "title": "Treasure Hunt Adventure",
-        "after": 7
+        "after": 7,
+        "titles": {
+          "jp": "宝探しの旅",
+          "kr": "보물의 기우",
+          "cn": "寻宝奇遇",
+          "tw": "尋寶奇遇"
+        }
       },
       {
         "id": "cook-1-op",
         "title": "What's For Chow Time",
-        "after": 7
+        "after": 7,
+        "titles": {
+          "jp": "何が食べたい？",
+          "kr": "맛있는 거 가져와",
+          "cn": "要吃点啥",
+          "tw": "要吃點什麼"
+        }
       }
     ]
   }

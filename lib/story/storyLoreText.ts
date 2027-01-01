@@ -12,12 +12,11 @@ export function loreFile(id:string, language:StoryLanguage, route?:string) {
       hash:tutorials.hashes[language], source:tutorials.source, metadata:undefined };
   }
   if (loreTheme(id) !== id) return;
-  if (route !== undefined && (!loreRoutes(id).some(link => link.id === route) ||
-      id === 'act1sandbox' && language === 'cn')) return;
+  if (route !== undefined && !loreRoutes(id).some(link => link.id === route)) return;
   const hashes:Record<string,string> = pin.languages[language].hashes;
-  const archives:Record<string,string> = pin.archived;
+  const archives:Record<string,Record<StoryLanguage,string>> = pin.archived;
   if (!Object.hasOwn(hashes, id)) return;
-  const source = ['en','jp','kr'].includes(language) && Object.hasOwn(archives, id) ? archives[id] : pin.source;
+  const source = Object.hasOwn(archives, id) ? archives[id][language] : pin.source;
   const metadata = id === 'sandbox_2' && ['en','jp','kr'].includes(language) ? pin.v3Metadata : undefined;
   return { url:'/story-reader-supplement/' + pin.revision + '/lore/' + language + '/' + id + '.json',
     hash:hashes[id], source, metadata };

@@ -20,6 +20,10 @@ import type { StoryLink } from '@/lib/story/storyMap';
 import type { StoryCategory } from '@/lib/story/storyLibrary';
 import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, writeStoryProgress } from '@/lib/story/storyProgress';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
+import { storyTextUrl } from '@/lib/story/companionText';
+import { useStoryLanguagePreference } from '@/lib/story/useStoryLanguagePreference';
+import StoryLanguageSelect from './StoryLanguageSelect';
+import { StorySynopsis } from './StorySynopsis';
 import { useStoryWords } from './useStoryWords';
 
 import { currentVisit, useStoryDeparture } from '@/lib/story/storyTrail';
@@ -61,9 +65,11 @@ export default function ChapterDialog({ link, category, image, sections, search 
   const progress = useStoryProgress();
   const officialNames = useOfficialRecordNames();
   const officialStories = useOfficialStoryTitles();
+  const { language } = useStoryLanguagePreference();
   const title = officialStories.group(link.story);
+  const fallbackTitle = officialStories.explicitLanguage ? link.title : officialNames.eventName(link.title);
   const result = search && ![link.story, link.title, title].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))
-    ? shelfPart(link.story, sections, search, officialStories.section) : undefined;
+    ? shelfPart(link.story, sections, search, officialStories.section, officialStories.lang) : undefined;
   const words = useStoryWords();
   const { t } = words;
   const { status, next: firstUnread } = chapterProgress(progress, link.story, sections);
@@ -71,7 +77,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
   const [lore, setLore] = useState<boolean | string>(false);
   const tutorial = tutorialTheme(link.story);
   const theme = loreTheme(link.story) ?? tutorial;
-  const routes = loreRoutes(link.story);
+  const routes = loreRoutes(link.story, officialStories.lang);
   const modeStages = storyStageModeUrl(link.story);
   const [justMarked, setJustMarked] = useState<number[]>([]);
   const stats = useStoryStats(link.story);
@@ -105,7 +111,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
     body.querySelectorAll('details').forEach((item, i) => { item.open = saved.expanded.includes(i); });
     body.scrollTop = saved.scroll;
     if (saved.page) window.scrollTo({ top: saved.page, behavior: 'instant' });
-  }, [pending, link.story, result?.index, result?.battle, result?.stage]);
+  }, [pending, link.story, result?.index, result?.battle, result?.stage, result?.route]);
   const visible = stats && distinctStorySections(link.story, stats.sections);
   const episodes = new Map(visible?.map(episode => [episode.index, episode]));
   const minutes = stats && visible && visible.length !== stats.sections.length
@@ -167,6 +173,8 @@ export default function ChapterDialog({ link, category, image, sections, search 
   function episode(index: number, name: string, code: string, lang?: string) {
     const entry = episodes.get(index);
     const kind = parts.get(index)![3];
+    const english = language !== 'en' && stats && entry &&
+      !storyTextUrl(stats.revision, link.story, index, entry.path, language);
     const kindLabel = kind === 'before' ? t('chapter.beforeFull') : kind === 'after' ? t('chapter.afterFull')
       : kind === 'intro' ? t(entry ? 'chapter.intro' : 'chapter.openingVideo')
         : category === 'sandbox' || category === 'module' ? undefined : t('chapter.interlude');
@@ -177,7 +185,8 @@ export default function ChapterDialog({ link, category, image, sections, search 
     const cutscene = link.story === 'main_8' && index === 33 && code === 'JT8-1' && kind === 'before' &&
       parts.get(34)?.[1] === code && parts.get(34)?.[3] === 'after';
     const label = code ? `${code} ${name}` : name;
-    const alternate = storyAliases(link.story).find(([, target, old]) => target === index && old !== name)?.[2];
+    const alternate = storyAliases(link.story).find(([, target, old]) => target === index && old !== name);
+    const localAlternate = alternate && officialStories.section(link.story, alternate[2], alternate[2], alternate[0]);
     const partLabel = kind === 'before' ? t('chapter.beforeLabel', { label }) : kind === 'after' ? t('chapter.afterLabel', { label }) : label;
     const read = isRead(index);
     const markLabel = t('chapter.mark', { label: partLabel, state: t(read ? 'chapter.markUnread' : 'chapter.markRead') });
@@ -196,7 +205,9 @@ export default function ChapterDialog({ link, category, image, sections, search 
         <div className="story-episode-sub">
           {code && <strong>{code}</strong>}
           {kindLabel}
-          {alternate && <span lang="en">{alternate}</span>}
+          {english && <strong lang="en">{t('reader.en')}</strong>}
+          {alternate && localAlternate !== name &&
+            <span lang={localAlternate ? officialStories.lang : 'en'}>{localAlternate || alternate[2]}</span>}
           {film && <Link prefetch={false} className="ghost btn-sm" data-story-film={filmPart.film}
             href={nativeReaderUrl(link.story, index)}>{t('reader.video.open')}</Link>}
           {resumed && <strong>{t('chapter.savedLine', { line:savedLineNumber(...saved) })}</strong>}
@@ -205,7 +216,8 @@ export default function ChapterDialog({ link, category, image, sections, search 
           <Link prefetch={false} className="story-chapter-name" lang={lang || 'en'}
             {...(local ? { href: nativeReaderUrl(link.story, index) } : external(index))}
             aria-label={local ? partLabel : t(teaser ? 'chapter.teaser' : 'chapter.opens', { label:partLabel })}>{name}{!local && <span aria-hidden="true"> ↗</span>}</Link>}
-        {entry?.summary && <details className={styles.synopsis}><summary>{t('chapter.synopsis')}</summary><p lang="en">{entry.summary}</p></details>}
+        {entry && stats && <StorySynopsis id={link.story} index={index} revision={stats.revision}
+          path={entry.path} summary={entry.summary} language={language} />}
         {pending && <div className="story-episode-foot" aria-hidden="true"><span className={styles.controlSpace} /></div>}
         {entry && <div className="story-episode-foot">
           <Cast people={entry.cast} redirects={stats?.redirects} />
@@ -214,7 +226,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
         </div>}
         {battles.get(index)?.map(stage =>
           <StoryBattle key={stage.id} stage={stage} match={stage.id === result?.battle}
-            title={officialStories.section(link.story, stage.code, stage.title)} lang={officialStories.lang} />)}
+            title={officialStories.section(link.story, stage.code, stage.title, stage.id)} lang={officialStories.lang} />)}
         {cutscene && <a href="https://arknights.timo.beer/main/chapter-8/jt8-1-battle" className={styles.battle}
           target="_blank" rel="noopener noreferrer" data-story-cutscene={code}
           aria-label={t('chapter.external', { label:code + ' · ' + t('reader.trigger.video') })}>
@@ -230,14 +242,15 @@ export default function ChapterDialog({ link, category, image, sections, search 
               setLore(route.id);
             }}>
             <strong>{t('lore.dialogue')}</strong>
-            <span lang="en">{route.title}</span>
+            <span lang={route.local ? officialStories.lang : 'en'}>{route.local ?? route.title}</span>
             <span aria-hidden="true">›</span>
           </button>)}
       </div>
     </article>;
   }
   return (
-    <ImportDialog title={title ?? officialNames.eventName(link.title)} titleLang={title ? officialStories.lang : undefined} className={`story-chapter-dialog ${styles.dialog}`} onClose={onClose}>
+    <ImportDialog title={title ?? fallbackTitle} titleLang={title ? officialStories.lang : officialStories.explicitLanguage ? 'en' : undefined}
+      actions={stats !== null && <StoryLanguageSelect />} className={`story-chapter-dialog ${styles.dialog}`} onClose={onClose}>
       {backdrop && <EpisodeArt src={backdrop} className="story-chapter-backdrop" />}
       {theme && lore && <ImportDialog className={styles.transcript} title={title || link.title}
         titleLang={title ? officialStories.lang : 'en'} onClose={() => setLore(false)}>
@@ -287,13 +300,15 @@ export default function ChapterDialog({ link, category, image, sections, search 
       <ol className="story-chapter-rows" aria-busy={pending} inert={pending}>
         {rows.map((row, rowIndex) => {
           const indices = [row.read, row.before, row.after].filter((index): index is number => index !== undefined);
-          const part = parts.get(indices[0])!;
-          const official = officialStories.section(link.story, part[1], part[2]);
           return (
             <li key={indices[0]} className={`story-chapter-row${indices.every(isRead) ? ' is-read' : ''}`}
               data-just-marked={indices.some(index => justMarked.includes(index)) || undefined} style={{ '--row-i': rowIndex } as CSSProperties}>
-              {indices.map(index => episode(index, official || row.name.trim() || row.code || t('chapter.partNumber', { number: rowIndex + 1 }),
-                row.code, official ? officialStories.lang : undefined))}
+              {indices.map(index => {
+                const part = parts.get(index)!;
+                const official = officialStories.section(link.story, part[1], part[2], index);
+                return episode(index, official || row.name.trim() || row.code || t('chapter.partNumber', { number: rowIndex + 1 }),
+                  row.code, official ? officialStories.lang : undefined);
+              })}
             </li>
           );
         })}

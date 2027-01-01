@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { dialogueRows, type DialogueRow, type DialogueSection, type DialogueSource } from '@/lib/story/dialogueSearch';
 import { dialogueSource } from '@/lib/story/dialogueSearchSource';
-import { isStoryLanguage, storyLanguages, type StoryLanguage } from '@/lib/story/readerLanguage';
+import { isStoryLanguage, storyLanguages, storyLanguageTags, type StoryLanguage } from '@/lib/story/storyLanguages';
 import type { StoryAnswers } from '@/lib/story/storyChoices';
-import { useRegionalScript } from './StoryReaderLanguage';
 import { useStoryWords } from './useStoryWords';
 import styles from './StoryDialogueSearch.module.css';
 
@@ -12,9 +11,9 @@ type Selection = { target: DialogueSection; revision: string; answers: StoryAnsw
 
 /** A comparison is an explicit, one-line lookup. Never change the reader's
  * preferred language or submit the search term to a translation service. */
-export default function DialogueComparison(props: Selection) {
+export default function DialogueComparison({ edition, ...props }: Selection & { edition: StoryLanguage }) {
   const { t } = useStoryWords();
-  const [language, selectLanguage] = useState<StoryLanguage>('en');
+  const [language, selectLanguage] = useState<StoryLanguage | ''>('');
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = panel.current;
@@ -26,40 +25,37 @@ export default function DialogueComparison(props: Selection) {
   }, []);
   return <div ref={panel} className={styles.comparison}>
     <p>{t('dialogue.languageInfo')}</p>
-    <StyledSelect label={t('dialogue.language')} value={language} options={storyLanguages.map(value => ({
-      value, label: value === 'en' ? t('dialogue.choose') : t(`reader.${value}`),
-    }))} onChange={value => { if (isStoryLanguage(value)) selectLanguage(value); }} />
-    {language !== 'en' && <ComparisonLine {...props} language={language} selectLanguage={selectLanguage} />}
+    <StyledSelect label={t('dialogue.language')} value={language} options={[
+      { value:'', label:t('dialogue.choose') },
+      ...storyLanguages.filter(value => value !== edition).map(value => ({ value, label:t(`reader.${value}`) })),
+    ]} onChange={value => { if (value === '' || isStoryLanguage(value)) selectLanguage(value); }} />
+    {language && <ComparisonLine key={language} {...props} language={language} />}
   </div>;
 }
 
-function ComparisonLine({ target, row, revision, answers, language, selectLanguage }: Selection & {
-  language: StoryLanguage; selectLanguage: (language: StoryLanguage) => void;
-}) {
+function ComparisonLine({ target, row, revision, answers, language }: Selection & { language: StoryLanguage }) {
   const { t } = useStoryWords();
   const [source, setSource] = useState<DialogueSource | null>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    dialogueSource(controller.signal)(target).catch(() => null).then(value => {
+    dialogueSource(controller.signal, language)(target).catch(() => null).then(value => {
       if (!controller.signal.aborted) setSource(value?.revision === revision ? value : null);
     });
     return () => controller.abort();
-  }, [attempt, target, revision]);
-  const result = useRegionalScript(source?.lines, revision, target.id, target.part, source?.path ?? '', { language, selectLanguage });
-  if (source === null || result.status === 'reader.languageFailed') return <p role="status">
+  }, [attempt, target, revision, language]);
+  if (source === null) return <p role="status">
     {t('reader.languageFailed')}{' '}
     <button type="button" className="ghost btn-sm" onClick={() => {
-      if (source) result.retry();
-      else { setSource(undefined); setAttempt(value => value + 1); }
+      setSource(undefined); setAttempt(value => value + 1);
     }}>{t('reader.retry')}</button>
   </p>;
-  if (!source || result.status === 'reader.languageLoading') return <p role="status">{t('reader.languageLoading')}</p>;
-  const local = result.lines && result.text.tag !== 'en' && !result.text.fallback.has(row.index)
-    ? dialogueRows(result.lines, answers).find(line => line.line === row.line && line.index === row.index) : undefined;
+  if (!source) return <p role="status">{t('reader.languageLoading')}</p>;
+  const local = source.notice !== 'missing' && source.notice !== 'mismatch' && !source.english?.has(row.index)
+    ? dialogueRows(source.lines, answers).find(line => line.line === row.line && line.index === row.index) : undefined;
   if (!local) return <p role="status">{t('dialogue.missing')}</p>;
   return <>
-    {result.status && <p>{t(result.status)}</p>}
-    <div role="status" lang={result.text.tag}>{local.caption && <em>{local.caption} </em>}{local.speaker && <strong>{local.speaker} </strong>}{local.text}</div>
+    {source.notice === 'reflowed' && <p>{t('reader.languageReflowed')}</p>}
+    <div role="status" lang={storyLanguageTags[language]}>{local.caption && <em>{local.caption} </em>}{local.speaker && <strong>{local.speaker} </strong>}{local.text}</div>
   </>;
 }

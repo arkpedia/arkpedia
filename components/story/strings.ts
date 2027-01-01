@@ -98,6 +98,10 @@ export const STORY_TEXT = defineText('story', 'Story', {
 
   // A chapter's dialog.
   'chapter.synopsis': 'Synopsis',
+  'chapter.synopsisLoading': 'Loading synopsis…',
+  'chapter.synopsisMissing': 'This synopsis is unavailable in the selected language. Showing English.',
+  'chapter.synopsisFailed': 'Could not load the selected language. Showing English.',
+  'chapter.synopsisUnavailable': 'Could not load this synopsis.',
   'chapter.inBattle': 'In battle',
   'chapter.stagePages': 'Stage pages',
   'chapter.stagePage': 'Open stage {code}',

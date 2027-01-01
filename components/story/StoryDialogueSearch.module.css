@@ -2,7 +2,7 @@
 .search > :not(.results) { flex-shrink: 0; }
 .search p { margin: 0; color: var(--utility-muted); }
 .search p:empty { display: none; }
-.form, .filters { display: grid; align-items: center; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
+.form, .filters, .scope { display: grid; align-items: center; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
 .filters { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .results {
   min-height: 0;
@@ -47,6 +47,7 @@
 .comparison { grid-column: 1 / -1; display: grid; gap: 6px; padding-block-end: 10px; }
 .comparison > div[lang] { display: block; padding: 0; }
 @media (max-width: 480px) {
-  .filters { grid-template-columns: minmax(0, 1fr); }
+  .filters, .scope { grid-template-columns: minmax(0, 1fr); }
+  .scope { gap: 2px; }
   .actions { flex-direction: column; gap: 0; }
 }

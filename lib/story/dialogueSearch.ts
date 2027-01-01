@@ -11,10 +11,14 @@ export const SEARCH_BATCH = 12;
 export type DialogueSection = Pick<ShelfEntry, 'id' | 'name' | 'category' | 'lang'> & {
   key: string; part: number; section: Section;
 };
-export type DialogueSource = { revision: string; path: string; lines: StoryLine[]; answers: StoryAnswers };
-export type DialogueRow = Pick<StoryLine, 'text' | 'speaker' | 'caption'> & { index: number; line: number };
+type Notice = 'missing' | 'mismatch' | 'partial' | 'reflowed';
+export type DialogueSource = {
+  revision:string; path:string; lines:StoryLine[]; answers:StoryAnswers;
+  notice?:Notice; english?:ReadonlySet<number>;
+};
+export type DialogueRow = Pick<StoryLine, 'text' | 'speaker' | 'caption'> & { index:number; line:number; english?:true };
 export type DialogueResult = { status: 'failed' | 'unavailable' } |
-  { status: 'searched'; revision: string; answers: StoryAnswers; matches: DialogueRow[] };
+  { status: 'searched'; revision: string; answers: StoryAnswers; matches: DialogueRow[]; notice?:Notice };
 
 /** Only current, explicitly completed section IDs can cause a request. A
  * saved position or a chapter's rounded completion percentage is insufficient. */
@@ -45,7 +49,9 @@ export function dialogueRows(source: StoryLine[], answers: StoryAnswers) {
   return rows;
 }
 
-const normalize = (text: string) => normalizeForSearch(text.normalize('NFKC')).replace(/\s+/g, ' ');
+// Recompose Hangul syllables and voiced kana after folding Latin accents.
+// Otherwise searching for 가 also matches 각 and こ matches ご.
+const normalize = (text: string) => normalizeForSearch(text.normalize('NFKC')).normalize('NFC').replace(/\s+/g, ' ');
 
 /** An explicit search or continuation checks at most one batch. The loader
  * receives only a catalogue target. The search string stays in this caller. */
@@ -65,12 +71,15 @@ export async function searchDialogueBatch(targets: DialogueSection[], query: str
         if (signal.aborted) return;
         if (!source) result = { status: 'unavailable' };
         else {
-          const { lines, revision, answers } = source;
+          const { lines, revision, answers, notice, english } = source;
           const matches = dialogueRows(lines, answers).filter(row => {
             const value = [row.speaker, row.caption, row.text].filter(Boolean).join(' ');
             return needle ? normalize(value).includes(needle) : value.includes(raw);
           });
-          result = { status: 'searched', revision, answers, matches };
+          for (const row of matches) {
+            if (notice === 'missing' || notice === 'mismatch' || english?.has(row.index)) row.english = true;
+          }
+          result = { status: 'searched', revision, answers, matches, notice };
         }
       } catch { result = { status: 'failed' }; }
       if (!signal.aborted) report(target.key, result);

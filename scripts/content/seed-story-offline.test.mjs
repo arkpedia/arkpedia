@@ -47,9 +47,11 @@ if (process.env.STORY_LOCAL_DATA_ROOT) test('the frozen Story data commits build
     'story-supplement':[8,128],
     'story-catalogue-supplement':[1760,512],
     'story-battle':[80,128],
-    'story-lore':[47,1024],
+    'story-lore':[49,1024],
     'story-related':[5,1024],
     'story-guide':[5,16],
+    'story-language-titles':[4,384],
+    'story-language-synopses':[65,96],
     'story-writings':[40,512],
     'story-tutorials':[5,32],
   };

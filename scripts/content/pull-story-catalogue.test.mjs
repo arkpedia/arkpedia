@@ -30,6 +30,7 @@ function fixture(t, change) {
   const data = { version:1, package:revision, revision:source, artRevision, entries:[group] };
   const pin = { repository:'arkpedia/arkpedia-data', revision, package:revision, source, artRevision,
     archiveRevision:'d'.repeat(40), miniRevision:'e'.repeat(40), archiveChinaRevision:'f'.repeat(40),
+    archiveTaiwanRevision:'1'.repeat(40),
     routes:catalogueRoutes(data.entries), languages:{} };
   change?.(group, pin, data);
   const body = JSON.stringify(data);
@@ -51,6 +52,30 @@ function fixture(t, change) {
   };
   return { root, fetch, revision, group, pin, save, bodies };
 }
+
+test('the TW vignette requires its original client even with a valid digest and matching row count', async t => {
+  for (const replace of [false, true]) {
+    const { root, pin, fetch, bodies, save } = fixture(t, (group, pin) => {
+      Object.assign(group, { id:'act13mini', category:'mini', archiveRevision:pin.miniRevision,
+        url:'https://arknights.timo.beer/story.html#mini&act13mini&0' });
+      group.sections[0].path = 'activities/act13mini/level_act13mini_st01';
+      pin.routes = catalogueRoutes([group]);
+    });
+    for (const [locale, revision] of Object.entries({ jp:pin.miniRevision, kr:pin.miniRevision,
+      cn:pin.archiveChinaRevision, tw:replace ? pin.archiveChinaRevision : pin.archiveTaiwanRevision })) {
+      const key = 'importer/story-catalogue-languages/' + locale + '.json';
+      const body = JSON.parse(bodies[key]);
+      body.episodes['act13mini/0'].archiveRevision = revision;
+      bodies[key] = JSON.stringify(body);
+      pin.languages[locale].sha256 = digest(bodies[key]);
+    }
+    save();
+    if (replace) {
+      await assert.rejects(pullStoryCatalogue(root, fetch), /Mismatched Story text tw/);
+      assert.ok(!fs.existsSync(path.join(root, 'public')));
+    } else await pullStoryCatalogue(root, fetch);
+  }
+});
 
 test('the final locale must also match the primary or the chapter aliases never ship', async t => {
   const { root, fetch, pin, save, bodies } = fixture(t, (group,pin) => {
@@ -126,6 +151,7 @@ test('regional source, route, structure, digest and size failures cannot leave a
 test('reject a conflicting package, unknown route, unsafe path or unreviewed archive before any write', async t => {
   for (const change of [
     (_, pin) => { pin.package = 'f'.repeat(40); },
+    (_, pin) => { pin.archiveTaiwanRevision = 'master'; },
     group => { group.sections[0].index = 1; },
     group => { group.id = '../main_9'; },
     group => { group.sections[0].path = 'obt/../other'; },

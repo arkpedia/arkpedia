@@ -1,7 +1,7 @@
 export const DIALOGUE_SEARCH_MESSAGES = {
   'dialogue.title': 'Search dialogue',
   'dialogue.short': 'Dialogue',
-  'dialogue.scope': 'Search English text in sections you’ve marked as read. Your search stays in this browser.',
+  'dialogue.scope': 'Search sections you’ve marked as read. Your search stays in this browser. Some translations load from GitHub.',
   'dialogue.none': 'Mark a story section as read to search its dialogue here.',
   'dialogue.find': 'Speaker or text',
   'dialogue.category': 'Search category',
@@ -16,6 +16,8 @@ export const DIALOGUE_SEARCH_MESSAGES = {
   'dialogue.stopped': 'Stopped',
   'dialogue.failed': '{count, plural, one {# section failed to load.} other {# sections failed to load.}}',
   'dialogue.skipped': '{count, plural, one {# section has no reader text.} other {# sections have no reader text.}}',
+  'dialogue.fallback': '{count, plural, one {Translation unavailable for # section.} other {Translations unavailable for # sections.}} Searched in English.',
+  'dialogue.mismatch': '{count, plural, one {# translation did not match the reader.} other {# translations did not match the reader.}} Searched in English.',
   'dialogue.retry': 'Retry failed sections',
   'dialogue.compare': 'Compare',
   'dialogue.compareLine': 'Compare line {number}',

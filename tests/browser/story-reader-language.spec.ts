@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import pin from '../../config/story-catalogue-supplement.json';
 import { companionTextUrl } from '../../lib/story/companionText';
 import { parseNativeStory } from '../../lib/story/nativeStory';
 import { STORY_LANGUAGE_KEY } from '../../lib/story/readerLanguage';
@@ -184,7 +185,46 @@ test('an unspaced regional paragraph reveals intact characters and Auto gives ti
   await expect(page.getByRole('button', { name:'Start auto-play' })).toBeDisabled();
 });
 
-test('module text labels approximate lines and keeps untranslated archival scripts in English', async ({ page }) => {
+test('a held translation cannot advance in English, even via the Auto shortcut', async ({ page }) => {
+  let release!:()=>void;
+  const held = new Promise<void>(done => { release = done; });
+  await page.route(source + 'jp' + path, async route => { await held; await reply(route, jp); });
+  await page.addInitScript(key => localStorage.setItem(key, 'jp'), STORY_LANGUAGE_KEY);
+  const requested = page.waitForRequest(source + 'jp' + path);
+  await page.goto(url);
+  await requested;
+  const auto = page.getByRole('button', { name:'Start auto-play' });
+  try {
+    await expect(line(page, 0)).toHaveText('Good morning.');
+    await expect(auto).toBeDisabled();
+    await page.keyboard.press('a');
+    await expect(auto).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/#line-0$/);
+  } finally { release(); }
+  await expect(line(page, 0)).toHaveText('朝です、ドクター。');
+  await expect(auto).toBeEnabled();
+  await expect(auto).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a saved choice shows only its selected reply after switching the edition', async ({ page }) => {
+  await page.route(source + 'jp' + path, route => reply(route, jp));
+  await page.goto(url.replace('#line-0', '#line-2'));
+  await page.locator('[data-answer="1"]').click();
+  await expect(line(page, 6)).toHaveText('West');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('[data-answer="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name:'Bookmark this line', exact:true }).click();
+  await open(page);
+  await select(page, '日本語');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-answer="1"]')).toContainText('西へ');
+  await page.getByRole('button', { name:'Reader bookmarks' }).click();
+  const saved = page.getByRole('dialog', { name:'Reader bookmarks' });
+  await expect(saved.locator('a span[lang="ja"]')).toHaveText('西へ');
+  await expect(saved).not.toContainText('東へ');
+});
+
+test('archived TW sections load in place, while missing modules stay explicitly English', async ({ page }) => {
   const id = 'uniequip_002_ling';
   const bucket = companionTextUrl(id, 0, 'jp');
   test.skip(!bucket, 'Supplemental stories are excluded from this local catalogue.');
@@ -212,11 +252,22 @@ test('module text labels approximate lines and keeps untranslated archival scrip
     /\/gamedata\/ja_JP\/story\/activities\/act13mini\/level_act13mini_st01\.txt$/);
   await open(page);
   await select(page, '繁體中文');
+  await expect(page.locator('[data-reader-dialogue]')).toHaveAttribute('lang', 'zh-Hant');
+  await expect(settings(page).getByRole('status')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('a[href*="raw.githubusercontent.com"]')).toHaveAttribute('href',
+    'https://raw.githubusercontent.com/aelurum/ArknightsGameData/' + pin.archiveTaiwanRevision +
+    '/zh_TW/gamedata/story/activities/act13mini/level_act13mini_st01.txt');
+  await expect(line(page, 0)).toHaveText(/\p{Script=Han}/u);
+  await expect(page).toHaveURL(/#line-0$/);
+  await page.goto('/story/read?chapter=uniequip_002_mcnist&part=0#line-0');
+  await expect(line(page, 0)).toBeVisible();
+  await open(page);
   await expect(settings(page).getByRole('status')).toContainText('Showing English');
   await page.keyboard.press('Escape');
   await expect(line(page, 0)).toHaveText(/[A-Za-z]{3,}/);
   await expect(page).toHaveURL(/#line-0$/);
-  expect(reads).toEqual([bucket, companionTextUrl('act13mini', 0, 'jp')]);
+  expect(reads).toEqual([bucket, companionTextUrl('act13mini', 0, 'jp'), companionTextUrl('act13mini', 0, 'tw')]);
 });
 
 test('retired English scripts expose all four verified translations on the canonical line', async ({ page }) => {

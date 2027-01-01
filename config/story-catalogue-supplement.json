@@ -1,12 +1,13 @@
 {
   "repository": "arkpedia/arkpedia-data",
-  "revision": "6d38ef4eec9505d94065dc9df8b36380ff75338b",
+  "revision": "1930d372bb0a6338ca6bec248bc7303d6a6d7c03",
   "sha256": "f354962b9f7efd446988d5656224ea81d3c688a6a8d11cb2c922ecc750a5a558",
   "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
   "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
   "artRevision": "c3e445e67f358120b445f98e9f59cc3ca65d0a5d",
   "miniRevision": "e51a17c62db332f19f1b031095c3cd6d2472d5c4",
   "archiveChinaRevision": "c9e02612fd2129653135c27b6e4409440caf14cf",
+  "archiveTaiwanRevision": "4fca9d4bb1fe0e7594e3004b9bb7326a19939ffc",
   "archiveRevision": "0d714c5426d7f3d947607122eab688fa72d5f4eb",
   "languages": {
     "jp": {
@@ -22,14 +23,8 @@
       "missing": []
     },
     "tw": {
-      "sha256": "d4d2fd6039251a3111a4abb49e205016edf24a5cdeb097e79be33266e098e7dd",
+      "sha256": "8347395baafa1e410cda3dc7fb5cb5c80dd153c2fadf0ef1defbde4a12c1957f",
       "missing": [
-        "act13mini/0",
-        "act13mini/1",
-        "act13mini/2",
-        "act13mini/3",
-        "act13mini/4",
-        "act13mini/5",
         "uniequip_002_aphris/0",
         "uniequip_002_mcnist/0",
         "uniequip_003_blaze2/0",

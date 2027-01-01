@@ -138,7 +138,7 @@ export function DialogueLog({ id, chapterTitle, getLines, revision, lines, indic
   seek:(line:number)=>void; close:()=>void;
 }) {
   const t = useSiteText(STORY_TEXT);
-  const { tag, fallback } = useContext(StoryTextContext);
+  const { tag, fallback, unlinked } = useContext(StoryTextContext);
   const [query, setQuery] = useState('');
   const [count, setCount] = useState(24);
   const [note, setNote] = useState('');
@@ -181,7 +181,7 @@ export function DialogueLog({ id, chapterTitle, getLines, revision, lines, indic
     {manual && <textarea readOnly aria-label={t('reader.copyManual')} value={manual} onFocus={event => event.currentTarget.select()} />}
     <ol ref={list} lang={tag} className={styles.list}>
       {rows.slice(0, count).map(row => {
-        const icon = portraits && row.person && cast.get(row.person)?.icon;
+        const icon = portraits && !unlinked.has(row.index) && row.person && cast.get(row.person)?.icon;
         const line = row.rowId;
         const marked = saved.has(line);
         const original = fallback.has(row.index);

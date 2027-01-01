@@ -72,9 +72,9 @@ function writeLanguage(pin, language, source, english, aliases, output, pending)
     const { id, section, archive } = english.get(key);
     const { index, lines } = section;
     const mini = archive === pin.miniRevision;
-    const localizedArchive = archive && (language === 'cn' ? pin.archiveChinaRevision : language === 'tw' ? pin.source : archive);
+    const localizedArchive = archive && (language === 'cn' ? pin.archiveChinaRevision :
+      language === 'tw' ? (mini ? pin.archiveTaiwanRevision : pin.source) : archive);
     if (entry.archiveRevision !== localizedArchive ||
-        (mini && language === 'tw') ||
         entry.path !== section.path || !companionTextRows(entry.rows) || entry.rows.length !== lines.length ||
         (entry.reflowed !== undefined && (entry.reflowed !== true || !id.startsWith('uniequip_'))) ||
         entry.rows.some((row, i) => row.kind !== lines[i].kind || !!row.speaker !== !!lines[i].speaker ||
@@ -96,7 +96,8 @@ function writeLanguage(pin, language, source, english, aliases, output, pending)
 export async function pullStoryCatalogue(root = process.cwd(), fetchImpl = globalThis.fetch) {
   const pin = JSON.parse(fs.readFileSync(path.join(root, 'config/story-catalogue-supplement.json'), 'utf8'));
   if (pin.repository !== 'arkpedia/arkpedia-data' || !/^[a-f0-9]{64}$/.test(pin.sha256) ||
-      ![pin.revision, pin.package, pin.source, pin.artRevision, pin.archiveRevision, pin.miniRevision, pin.archiveChinaRevision]
+      ![pin.revision, pin.package, pin.source, pin.artRevision, pin.archiveRevision, pin.miniRevision,
+        pin.archiveChinaRevision, pin.archiveTaiwanRevision]
         .every(value => /^[a-f0-9]{40}$/.test(value))) {
     throw Error('Invalid Story catalogue source');
   }

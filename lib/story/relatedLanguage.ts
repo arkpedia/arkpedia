@@ -1,4 +1,4 @@
-import { isStoryLanguage, STORY_LANGUAGE_KEY, type StoryLanguage } from './readerLanguage';
+import { isStoryLanguage, STORY_LANGUAGE_KEY, type StoryLanguage } from './storyLanguages';
 
 // These dialogs only mount on an explicit click. Start at the reader's
 // language without writing a new preference or preloading a second file.

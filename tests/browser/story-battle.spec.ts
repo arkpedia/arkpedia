@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { join } from 'node:path';
 import { catalogueReader } from '../../lib/story/storyRelease';
+import { STORY_LANGUAGE_KEY } from '../../lib/story/storyLanguages';
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!catalogueReader, 'The local compiler owns a separate catalogue.');
@@ -51,7 +52,38 @@ test('a stage-only search finds named and system dialogue on demand and returns 
   await expect(page.getByRole('searchbox', { name:'Search stories' })).toHaveValue('S7-1');
 });
 
-test('BW-S-1 follows Chill Out without a seventh progress slot and clearly falls back for Traditional Chinese', async ({ page }) => {
+test('a regional stage name finds the correct transcript and follows the selected edition without extra requests', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, 'tw'), STORY_LANGUAGE_KEY);
+  const requests:string[] = [];
+  page.on('request', req => { if (req.url().includes('/battle/')) requests.push(new URL(req.url()).pathname); });
+  await page.goto('/story?view=list&q=' + encodeURIComponent('埋伏-1'));
+  const card = page.locator('.story-list-card[href="/story?chapter=main_7"]');
+  await expect(card).toContainText('S7-1 · 埋伏-1');
+  await card.press('Enter');
+  await expect(page.locator('.story-chapter-rows')).toHaveAttribute('aria-busy','false');
+  const open = page.locator('[data-story-battle="sub_07-1-1"]');
+  await expect(open).toHaveAttribute('data-story-match','true');
+  await expect(open.locator('span[lang="zh-Hant"]')).toHaveText('S7-1 · 埋伏-1');
+  expect(requests).toHaveLength(0);
+  await open.press('Enter');
+  const body = page.locator('[data-battle-transcript="sub_07-1-1"]');
+  await expect(body.locator('ol[lang="zh-Hant"] > li')).toHaveCount(6);
+  for (const [label, tag, name] of [
+    ['日本語','ja','潜伏-1'], ['한국어','ko','매복-1'], ['简体中文','zh-Hans','埋伏-1'], ['English','en','Ambush-1'],
+  ]) {
+    await body.getByRole('combobox', { name:'Story language' }).click();
+    await page.getByRole('option', { name:label, exact:true }).click();
+    await expect(body.locator('ol')).toHaveAttribute('lang', tag);
+    await expect(body.locator('xpath=ancestor::dialog[1]').locator('header h2')).toHaveText('S7-1 · ' + name);
+  }
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await expect(open.locator('span[lang="en"]')).toHaveText('S7-1 · Ambush-1');
+  await expect(page.locator('.story-chapter-total > span')).toHaveText('0 / 20 read');
+  expect(requests.map(name => name.split('/').at(-2))).toEqual(['tw','jp','kr','cn','en']);
+});
+
+test('BW-S-1 follows Chill Out without a seventh slot and loads each Chinese transcript independently', async ({ page }) => {
   const requests:string[] = [];
   page.on('request', req => { if (req.url().includes('/battle/')) requests.push(new URL(req.url()).pathname); });
   await page.goto('/story?view=list&q=BW-S-1');
@@ -72,10 +104,11 @@ test('BW-S-1 follows Chill Out without a seventh progress slot and clearly falls
   await expect(body.locator('ol[lang="zh-Hans"] > li strong')).toHaveText(['罗小黑','墨魉','夕','罗小黑','夕']);
   await language.click();
   await page.getByRole('option', { name:'繁體中文' }).click();
-  await expect(body.getByRole('status')).toContainText('Translation unavailable');
+  await expect(body.locator('ol[lang="zh-Hant"] > li strong')).toHaveText(['羅小黑','墨魎','夕','羅小黑','夕']);
+  await expect(body.locator('ol > li').first()).toContainText('小傢伙');
+  await expect(body.getByRole('status')).toHaveCount(0);
   await expect(body.getByRole('button', { name:'Retry' })).toHaveCount(0);
-  await expect(body.locator('ol[lang="en"] > li')).toHaveCount(5);
-  expect(requests.some(name => name.includes('/tw/'))).toBe(false);
+  expect(requests.map(name => name.split('/').at(-2))).toEqual(['en','cn','tw']);
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect(page.locator('.story-chapter-total > span')).toHaveText('0 / 6 read');

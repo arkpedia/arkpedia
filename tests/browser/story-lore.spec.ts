@@ -206,16 +206,43 @@ test('IS4 challenge records follow archive order and search their prose', async 
   await expect(book).toContainText('Rhine Lab Scientific Investigation Section');
 });
 
-test('a grouped conversation supports jumping, complete fallback and named regional text', async ({ page }) => {
+test('the selected language finds a field route without preloading any conversation', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('arkpedia.reader-language.local.v1', 'tw'));
+  const requests:string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/lore/')) requests.push(new URL(request.url()).pathname);
+  });
+  await page.goto('/story?view=list&q=' + encodeURIComponent('曼提柯殺手'));
+  const card = page.locator('.story-list-card[href="/story?chapter=act1sandbox"]');
+  await expect(card).toContainText('曼提柯殺手');
+  await card.press('Enter');
+  await expect(page.locator('[data-story-chapter="act1sandbox"]')).toHaveAttribute('aria-busy', 'false');
+  const trigger = page.locator('[data-story-route="mantic-1-click"]');
+  await expect(trigger).toHaveAttribute('data-story-match', 'true');
+  await expect(trigger).toBeInViewport();
+  await expect(trigger.locator('span[lang="zh-Hant"]')).toHaveText('曼提柯殺手');
+  await expect(page.locator('[data-story-route="main-1-click"] span[lang="en"]')).toHaveText('Main quest');
+  expect(requests).toEqual([]);
+  await trigger.press('Enter');
+  await expect(page.locator('[data-lore-route="mantic-1-click"] h3[lang="zh-Hant"]')).toHaveText('曼提柯殺手');
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatch(/\/lore\/tw\/act1sandbox\.json$/);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
+test('a grouped conversation supports jumping and the native Chinese and Japanese speaker names', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia.reader-language.local.v1', 'cn'));
   await page.goto('/story?view=list&chapter=act1sandbox');
   const trigger = page.locator('[data-story-route="mantic-1-click"]');
+  await expect(trigger.locator('span[lang="zh-Hans"]')).toHaveText('曼提柯杀手');
   await trigger.click();
   const book = page.locator('[data-lore-book]');
   const route = book.locator('[data-lore-route="mantic-1-click"]');
-  await expect(book.getByRole('status')).toContainText('Showing English');
+  await expect(route.locator('h3[lang="zh-Hans"]')).toHaveText('曼提柯杀手');
   await expect(route.locator('[data-lore-part]')).toHaveCount(7);
-  await expect(route).toHaveAttribute('data-lore-language', 'en');
+  await expect(route).toHaveAttribute('data-lore-language', 'cn');
+  await expect(book.getByRole('status')).toHaveCount(0);
   await route.getByRole('combobox', { name:'Jump to conversation' }).click();
   await page.getByRole('option', { name:/^7 ·/ }).click();
   const last = route.locator('[data-lore-part]').last().locator('h4');
@@ -224,6 +251,10 @@ test('a grouped conversation supports jumping, complete fallback and named regio
   await route.getByRole('button', { name:'Back to start' }).click();
   await expect(route.locator('h3')).toBeFocused();
   await book.getByRole('combobox', { name:'Story language' }).click();
+  await page.getByRole('option', { name:'繁體中文' }).click();
+  await expect(route.locator('h3[lang="zh-Hant"]')).toHaveText('曼提柯殺手');
+  await expect(route.locator('[data-lore-part]')).toHaveCount(7);
+  await book.getByRole('combobox', { name:'Story language' }).click();
   await page.getByRole('option', { name:'日本語' }).click();
   await expect(route).toHaveAttribute('data-lore-language', 'jp');
   await expect(route.locator('h3')).toHaveText('殺し屋のマンティコア');
@@ -231,6 +262,7 @@ test('a grouped conversation supports jumping, complete fallback and named regio
   await expect.poll(() => route.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
+  await expect(trigger.locator('span[lang="ja"]')).toHaveText('殺し屋のマンティコア');
 });
 
 test('the RA1 main route gates at the reference first decision, revises replies and offers the full archive', async ({ page }) => {
@@ -265,7 +297,58 @@ test('the RA1 main route gates at the reference first decision, revises replies 
   expect(await count.textContent()).toEqual(progress);
 });
 
-test('archived RA text discloses a missing translation and retries a failed translation without mixing languages', async ({ page }) => {
+test('the Taiwan RA1 field route shows only the chosen reply and leaves progress alone', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('arkpedia.reader-language.local.v1', 'tw'));
+  await page.goto('/story?view=list&chapter=act1sandbox');
+  await expect(page.locator('[data-story-chapter="act1sandbox"]')).toHaveAttribute('aria-busy', 'false');
+  const count = page.locator('.story-chapter-total > span');
+  const progress = await count.textContent();
+  const trigger = page.locator('[data-story-route="main-1-click"]');
+  await trigger.press('Enter');
+  const route = page.locator('[data-lore-route="main-1-click"][data-lore-language="tw"]');
+  await expect(route.locator('[data-lore-line][lang="zh-Hant"]')).toHaveCount(7);
+  await expect(route.locator('[data-lore-line] strong').first()).toHaveText('聯絡員');
+  const first = route.getByRole('button', { name:/部落發展/ });
+  const second = route.getByRole('button', { name:/快幫幫我們/ });
+  await first.press('Enter');
+  await expect(route).toContainText('各位首選自然是');
+  await expect(route).not.toContainText('這麼急迫');
+  await second.press('Enter');
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expect(route).toContainText('這麼急迫');
+  await expect(route).not.toContainText('各位首選自然是');
+  await route.getByRole('button', { name:'Show all replies' }).click();
+  await expect(route.locator('[data-lore-part]:visible')).toHaveCount(27);
+  await expect(route).toContainText('各位首選自然是');
+  await expect(route).toContainText('這麼急迫');
+  await expect.poll(() => route.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  expect(await count.textContent()).toEqual(progress);
+});
+
+test('Fungimist has its own Taiwan endings while unavailable IS7 lore falls back to English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('arkpedia.reader-language.local.v1', 'tw'));
+  const paths:string[] = [];
+  page.on('request', req => { if (req.url().includes('/lore/')) paths.push(new URL(req.url()).pathname); });
+  await page.goto('/story?view=list&chapter=rogue_0');
+  await page.locator('[data-story-lore="rogue_0"]').click();
+  const book = page.locator('[data-lore-book="rogue_0"]');
+  await expect(book.locator('[data-lore-language="tw"]')).toContainText('紮營');
+  await book.getByRole('searchbox').fill('迷塵幻夢');
+  await book.locator('[data-lore-entry="ro_ending_1"]').press('Enter');
+  await expect(book.locator('h3[lang="zh-Hant"]')).toHaveText('迷塵幻夢');
+  await page.keyboard.press('Escape');
+  await page.goto('/story?view=list&chapter=rogue_6');
+  await page.locator('[data-story-lore="rogue_6"]').click();
+  const missing = page.locator('[data-lore-book="rogue_6"]');
+  await expect(missing.getByRole('status')).toContainText('Showing English');
+  await expect(missing.locator('[data-lore-language="en"]')).toBeVisible();
+  await expect(missing.getByRole('button', { name:'Retry' })).toHaveCount(0);
+  expect(paths.map(value => value.split('/lore/')[1])).toEqual(['tw/rogue_0.json','en/rogue_6.json']);
+});
+
+test('archived RA text opens in Traditional Chinese and retries a failed translation without mixing languages', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('arkpedia.reader-language.local.v1', 'tw'));
   const paths:string[] = [];
   page.on('request', req => { if (req.url().includes('/lore/')) paths.push(new URL(req.url()).pathname); });
@@ -273,10 +356,10 @@ test('archived RA text discloses a missing translation and retries a failed tran
   const open = page.locator('[data-story-lore="act1sandbox"]');
   await open.click();
   const book = page.locator('[data-lore-book="act1sandbox"]');
-  await expect(book.getByRole('status')).toContainText('unavailable');
-  await expect(book.locator('[data-lore-language="en"]')).toContainText('Difference Between Trees');
+  await expect(book.locator('[data-lore-language="tw"]')).toContainText('樹林的區別');
+  await expect(book.getByRole('status')).toHaveCount(0);
   expect(paths).toHaveLength(1);
-  expect(paths[0]).toMatch(/\/lore\/en\/act1sandbox\.json$/);
+  expect(paths[0]).toMatch(/\/lore\/tw\/act1sandbox\.json$/);
   await page.route('**/lore/jp/*.json', route => route.fulfill({ json:{ version:1, groups:{} } }), { times:1 });
   await book.getByRole('combobox', { name:'Story language' }).click();
   await page.getByRole('option', { name:'日本語' }).click();

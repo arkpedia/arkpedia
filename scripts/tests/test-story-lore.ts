@@ -4,7 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 import pin from '../../config/story-lore.json';
 import tutorials from '../../config/story-tutorials.json';
-import { storyLanguages } from '../../lib/story/readerLanguage';
+import { storyLanguages, storyLanguageTags } from '../../lib/story/readerLanguage';
+import { shelfPart } from '../../lib/story/storyShelf';
 import { lorePlanner, loreRoutes, loreTheme, tutorialTheme } from '../../lib/story/storyLore';
 import { chooseLoreReply, lorePath } from '../../lib/story/storyLorePath';
 import { validLore, validLoreRoutes, validTutorials, type LoreLine } from '../../lib/story/storyLoreRows.mjs';
@@ -100,14 +101,18 @@ test('only the ten approved themes and their monthly chapters can open an archiv
   assert.equal(lorePlanner('act1sandbox'), undefined);
   assert.equal(lorePlanner('sandbox_1'), undefined);
   assert.equal(loreFile('rogue_1_month_team_2', 'jp'), undefined);
-  assert.equal(loreFile('rogue_0', 'en')?.source, pin.archived.rogue_0);
-  assert.equal(loreFile('act1sandbox', 'jp')?.source, pin.archived.act1sandbox);
-  assert.equal(loreFile('act1sandbox', 'cn')?.source, pin.source);
+  for (const language of storyLanguages) {
+    assert.equal(loreFile('rogue_0', language)?.source, pin.archived.rogue_0[language]);
+    assert.equal(loreFile('act1sandbox', language)?.source, pin.archived.act1sandbox[language]);
+  }
+  assert.equal(pin.archived.rogue_0.cn, pin.source);
+  assert.notEqual(pin.archived.rogue_0.tw, pin.archived.rogue_0.cn);
+  assert.notEqual(pin.archived.act1sandbox.tw, pin.archived.act1sandbox.cn);
 });
 
 test('each verified regional archive resolves every linked record within its own theme and language', { skip }, async () => {
   const expected = { en:[11235,2909,672,126], jp:[11233,2909,672,126], kr:[11234,2909,672,126],
-    cn:[11217,2928,672,126], tw:[9285,2525,502,67] };
+    cn:[11301,2928,672,126], tw:[10209,2603,672,126] };
   const { signal } = new AbortController();
   const urls = new Set<string>();
   for (const language of storyLanguages) {
@@ -143,7 +148,7 @@ test('each verified regional archive resolves every linked record within its own
     }
     assert.deepEqual([total, next, choices, entrances], expected[language]);
   }
-  assert.equal(urls.size, 47);
+  assert.equal(urls.size, 49);
 });
 
 test('a title or excerpt can find the right variant without opening other events or implying a route', { skip }, async () => {
@@ -168,16 +173,18 @@ test('a title or excerpt can find the right variant without opening other events
 
 test('a missing or corrupt regional file can only fall back to one complete English archive', { skip }, async () => {
   const { signal } = new AbortController();
-  for (const id of ['rogue_0','rogue_6','act1sandbox']) {
-    const calls:string[] = [];
-    assert.equal(loreFile(id, 'tw'), undefined);
-    const loaded = await loadLore(id, 'tw', signal, (url, init) => {
-      calls.push(String(url));
-      return file(url, init);
-    });
-    assert.equal(loaded?.language, 'en');
-    assert.deepEqual(calls, [loreFile(id, 'en')?.url]);
-  }
+  const calls:string[] = [];
+  assert.equal(loreFile('rogue_6', 'tw'), undefined);
+  const loaded = await loadLore('rogue_6', 'tw', signal, (url, init) => {
+    calls.push(String(url));
+    return file(url, init);
+  });
+  assert.equal(loaded?.language, 'en');
+  assert.deepEqual(calls, [loreFile('rogue_6', 'en')?.url]);
+  const mixed = await loadLore('act1sandbox', 'tw', signal, (url, init) => String(url).includes('/tw/')
+    ? file(loreFile('act1sandbox', 'cn')!.url, init) : file(url, init), 'main-1-click');
+  assert.equal(mixed?.language, 'en');
+  assert.equal(mixed?.selected?.parts.length, 27);
   const fallback = await loadLore('rogue_2', 'jp', signal, (url, init) => String(url).includes('/jp/')
     ? file(loreFile('rogue_3', 'jp')!.url, init) : file(url, init));
   assert.equal(fallback?.language, 'en');
@@ -231,15 +238,27 @@ test('direct field routes use one complete edition and retain original episode i
     assert.deepEqual(loreRoutes(chapter).map(link => link.after), after);
     for (const link of loreRoutes(chapter)) for (const language of storyLanguages) {
       const loaded = await loadLore(chapter, language, signal, file, link.id);
-      const fallback = chapter === 'act1sandbox' && (language === 'cn' || language === 'tw');
-      assert.equal(loaded?.language, fallback ? 'en' : language);
-      assert.equal(loaded?.selected?.id, link.id);
+      assert.equal(loaded?.language, language);
       assert.ok(loaded?.selected?.parts.length);
+      assert.equal(loaded.selected.id, link.id);
+      const lang = storyLanguageTags[language];
+      const menu = loreRoutes(chapter, lang).find(row => row.id === link.id);
+      assert.ok(menu);
+      assert.equal(menu.after, loaded.selected.after);
+      assert.equal(menu.title, link.title);
+      assert.equal(menu.local ?? menu.title, loaded.selected.title);
+      assert.equal(!!menu.local, language !== 'en' && link.id !== 'main-1-click');
+      for (const query of [link.id, link.title, loaded.selected.title]) {
+        assert.deepEqual(shelfPart(chapter, [[link.after,'','Episode','']], query, undefined, lang),
+          { route:link.id, label:loaded.selected.title });
+      }
       assert.ok(loaded.selected.parts.every(id => loaded.groups.dialogue?.some(row => row.id === id)));
     }
   }
   assert.deepEqual(loreRoutes('sandbox_2'), []);
   assert.deepEqual(loreRoutes('../act1sandbox'), []);
+  assert.equal(loreRoutes('act1sandbox', 'constructor')[1].local, undefined);
+  assert.equal(shelfPart('act1sandbox', [[0,'','Episode','']], '曼提柯殺手', undefined, 'zh-Hant'), undefined);
   assert.equal(await loadLore('sandbox_1','en',signal,() => assert.fail('Unexpected request'),'../main1-1-op'), undefined);
 });
 

@@ -37,11 +37,11 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
   const all = useMemo<ShelfEntry[]>(() => {
     const stories = entries.map(entry => {
       const title = officialStories.group(entry.id);
-      const name = title ?? officialNames.eventName(entry.title);
+      const name = title ?? (officialStories.explicitLanguage ? entry.title : officialNames.eventName(entry.title));
       const prefix = entry.category === 'main' ? name.match(/^Chapter [0-9]+: /)?.[0] : undefined;
       const progress = chapters.progress?.(entry.id);
       const started = progress?.kind === 'unread' && chapters.bookmarks.has(entry.id);
-      return { ...entry, name, prefix, lang: title ? officialStories.lang : undefined, progress, mark: marks[entry.id],
+      return { ...entry, name, prefix, lang: title ? officialStories.lang : officialStories.explicitLanguage ? 'en' : undefined, progress, mark: marks[entry.id],
         state: started ? 'partial' as const : progress?.kind };
     });
     const comics = (map.manga ?? []).map(comic => {
@@ -55,7 +55,7 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
   const images = useMemo(() => new Map([...pictures, ...(map.manga ?? []).flatMap(comic => comic.image ? [[comic.id, comic.image] as const] : [])]), [pictures, map]);
   const options = [{ value: '', label: t('library.allCategories', { count: all.length }) }, ...STORY_CATEGORIES.map(([value]) => ({ value, label: t('library.categoryCount', { category: t(`category.${value}`), count: all.filter(entry => entry.category === value).length }) }))];
   const { groups, matches, sort, status } = useMemo(() =>
-    storyShelf(all, filters, officialNames.lang, chapters.sections, officialStories.section),
+    storyShelf(all, filters, officialStories.lang ?? officialNames.lang, chapters.sections, officialStories.section),
   [all, filters, officialNames.lang, chapters.sections, officialStories]);
   const count = matches.length;
   const empty = !all.length ? 'library.unavailable' : category || q.trim() ? 'library.none'
@@ -145,6 +145,7 @@ function StoryResults({ groups: source, count, images, chapters, category }: {
             const cover = images.get(entry.id);
             const image = cover && (!entry.image || entry.image.startsWith('/event-poster/')) ? `/${cover}` : entry.image;
             const { name, prefix, progress } = entry;
+            const chapter = prefix ?? (entry.category === 'main' && entry.lang ? entry.title.match(/^Chapter [0-9]+: /)?.[0] : undefined);
             const read = entry.state === 'read';
             const state = entry.state === 'partial' && progress?.kind === 'unread' ? words.t('chapter.started') : progress && words.progress(progress);
             const season = storySeason(entry.id);
@@ -169,9 +170,9 @@ function StoryResults({ groups: source, count, images, chapters, category }: {
                   {!popup && !comic && <span aria-label={words.t('library.newTab')}>↗</span>}
                 </span>
                 {entry.matchedPart && <span className="story-chapter-prefix">{entry.matchedPart.label}</span>}
-                {(prefix || season || progress || released || later || stars) && <span className="story-list-meta">
+                {(chapter || season || progress || released || later || stars) && <span className="story-list-meta">
                   {season && <span className="story-chapter-prefix">{season}</span>}
-                  {prefix && <span className="story-chapter-prefix">{prefix.trimEnd().slice(0, -1)}</span>}
+                  {chapter && <span className="story-chapter-prefix" lang="en">{chapter.trimEnd().slice(0, -1)}</span>}
                   {progress && <span className="story-list-progress">{comic?.bookmark && comic.state === 'partial'
                     ? words.t('shelf.bookmark', { chapter: comic.bookmark.chapter, page: comic.bookmark.page })
                     : state}</span>}

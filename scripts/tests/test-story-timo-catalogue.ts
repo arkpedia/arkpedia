@@ -175,6 +175,8 @@ test('every available regional episode projects onto the canonical source withou
         const archived = chapter.revision === pin.archiveRevision || chapter.revision === pin.miniRevision;
         const locale = archived ? { jp:'ja_JP', kr:'ko_KR', cn:'zh_CN', tw:'tw' }[language] : language;
         const stem = archived && language === 'cn' ? 'Kengxxiao/ArknightsGameData/' + pin.archiveChinaRevision + '/zh_CN/gamedata/'
+          : language === 'tw' && chapter.revision === pin.miniRevision
+            ? 'aelurum/ArknightsGameData/' + pin.archiveTaiwanRevision + '/zh_TW/gamedata/'
           : archived && language !== 'tw' ? chapter.revision === pin.miniRevision
             ? 'akgcc/akgcc.github.io/' + pin.miniRevision + '/gamedata/' + locale + '/'
             : 'PuppiizSunniiz/ArknightsGameData_YoStar/' + pin.archiveRevision + '/' + locale + '/gamedata/'
@@ -205,8 +207,8 @@ test('every available regional episode projects onto the canonical source withou
         count++;
       }
     }
-    assert.deepEqual([count, lines, regrouped, decisions], [language === 'tw' ? 936 : 946,
-      language === 'tw' ? 20686 : 22649, reflowed[language], 226]);
+    assert.deepEqual([count, lines, regrouped, decisions], [language === 'tw' ? 942 : 946,
+      language === 'tw' ? 22590 : 22649, reflowed[language], 226]);
   }
   assert.equal(buckets.size, 256);
   for (const body of buckets.values()) assert.ok(Buffer.byteLength(body) <= 512 * 1024);
@@ -216,11 +218,14 @@ test('English and unavailable addresses do not request a translation, and malfor
   const id = 'uniequip_002_ling';
   assert.equal(companionTextUrl(id, 0, 'en'), undefined);
   assert.equal(companionTextUrl(id, 1, 'cn'), undefined);
-  assert.equal(companionTextUrl('act13mini', 0, 'tw'), undefined);
+  assert.ok(companionTextUrl('act13mini', 0, 'tw'));
   assert.ok(companionTextUrl('act1sandbox', 0, 'cn'));
   assert.ok(companionTextUrl('act17d1', 0, 'tw'));
   assert.equal(companionTextUrl('act1sandbox', 1, 'jp'), undefined);
-  assert.equal(companionSourceUrl(pin.miniRevision, 'activities/act13mini/level_act13mini_st01', 'tw'), undefined);
+  const mini = 'activities/act13mini/level_act13mini_st01';
+  assert.equal(companionSourceUrl(pin.miniRevision, mini, 'tw'),
+    'https://raw.githubusercontent.com/aelurum/ArknightsGameData/' + pin.archiveTaiwanRevision + '/zh_TW/gamedata/story/' + mini + '.txt');
+  assert.equal(companionSourceUrl(pin.miniRevision, 'activities/act13mini/level_act13mini_st07', 'tw'), undefined);
   assert.equal(companionSourceUrl(pin.miniRevision, 'activities/act13mini/level_act13mini_st07', 'cn'), undefined);
   assert.equal(companionSourceUrl(pin.archiveRevision, 'activities/act17d1/../other', 'tw'), undefined);
   assert.equal(companionSourceUrl(pin.archiveRevision, 'activities/act1sandbox/not_a_source', 'kr'), undefined);
@@ -238,6 +243,10 @@ test('English and unavailable addresses do not request a translation, and malfor
   assert.equal(open(), undefined);
   assert.equal(open(pin.miniRevision), undefined);
   assert.deepEqual(open(pin.archiveRevision), archived.rows);
+  const restored = (archiveRevision?:string) => companionRows(JSON.stringify({ ...data, language:'tw',
+    episodes:{ 'act13mini/0':{ path:mini, archiveRevision, rows:episode.rows } } }), 'act13mini', 0, mini, 'tw');
+  for (const revision of [undefined, pin.source, pin.miniRevision, pin.archiveChinaRevision]) assert.equal(restored(revision), undefined);
+  assert.deepEqual(restored(pin.archiveTaiwanRevision), episode.rows);
   assert.equal(read(JSON.stringify({ ...data, episodes:{ [id + '/0']:{ ...episode, path:'other' } } })), undefined);
   assert.equal(read(JSON.stringify({ ...data, episodes:{ [id + '/0']:{ ...episode,
     rows:[{ ...episode.rows[0], cues:[] }] } } })), undefined);

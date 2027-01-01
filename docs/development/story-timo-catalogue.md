@@ -204,12 +204,17 @@ from the redundant opening to the surviving Intro.
 
 ## Languages and navigation
 
+The [five-edition audit](story-languages.md) counts reading positions,
+choice paths and title matches independently. These are local checks.
+The hosted #535 review used the earlier reader package.
+
 | Capability | Evidence and boundary |
 | --- | --- |
 | English | Default source. Chapter titles, original English section names and exact stage codes are searchable. Searching `7-18` reveals the existing position 17, despite earlier gaps. |
-| Japanese, Korean, Simplified Chinese | Official title lookups resolve 470 groups and 1,969 original positions per language. The source tree at `40b8daff` lists paths matching 1,988 original and 445 primary supplementary positions in each region. |
-| Traditional Chinese | The same tree lists 1,961 original and 445 primary supplementary positions. There is no equivalent bundled chapter-title table in this snapshot. |
-| Language selection | The picker starts in English and requests regional text only after a choice. `readerLanguage.ts` checks the complete section, including unselected branches, before applying an overlay. Historical coverage varies by edition. A filename or interface language alone does not establish script equivalence. |
+| Japanese, Korean, Simplified Chinese | Official localized titles cover 1,021 groups and 2,880 named addresses per language, including one film and five IS2 aliases. Each edition has 1,988 original and 946 supplementary text positions. Four Simplified Chinese lines keep English. |
+| Traditional Chinese | Official titles cover 1,010 groups and 2,850 named addresses, including the same film and aliases. Scripts cover 1,961 original and 942 supplementary positions. The missing IS7 prologue uses a generic label, so the 31 script gaps account for 30 named titles. |
+| Chapter synopses | 1,962 original summaries and 14 additional hidden and ending summaries come from game metadata. Traditional Chinese has 1,962 of those 1,976 distinct sections. Four alternate addresses reuse the original IS2 ending summaries in each edition. |
+| Language selection | List, the chapter dialog and Reading settings share a local Story language preference. Selecting a regional language in the library requests one title file. The reader checks the complete section, including unselected branches, before changing text. English names and exact stage codes remain searchable. |
 | Resume, export and cloud | `storyFileSections` and `lib/account/readerStores.ts` include reader positions, saved lines, replies, reader settings and map bookmarks. Progress is a separate store. `BACKUP_STORES` feeds eligible account saves according to the user's choices. The Doctor name and regional script choice stay local. A private build cannot verify signed-in account sync. |
 
 ### Optional regional text for the 946 added positions
@@ -234,7 +239,9 @@ The latter contains distinct Traditional Chinese text.
 The six `act13mini` scripts supply another 1,904 rows per edition.
 [Japanese and Korean](https://github.com/akgcc/akgcc.github.io/tree/e51a17c62db332f19f1b031095c3cd6d2472d5c4/gamedata)
 follow the archived vignette revision. Simplified Chinese follows the
-same `c9e02612` Chinese archive above. Each script retains its English
+same `c9e02612` Chinese archive above. The [Taiwan archive](https://github.com/aelurum/ArknightsGameData/tree/4fca9d4bb1fe0e7594e3004b9bb7326a19939ffc/zh_TW/gamedata/story/activities/act13mini)
+supplies the six Traditional Chinese scripts. Its own review table verifies
+all six paths in order. Each script retains its English
 row count of 286, 342, 412, 295, 268 or 301. The importer checks each
 localized file's digest. The application verifies the edition, historical
 revision, source path, row structure and original section ID.
@@ -244,14 +251,13 @@ revision, source path, row structure and original section ID.
 | Japanese | 456 | 490 | 22,649 | 210 |
 | Korean | 456 | 490 | 22,649 | 53 |
 | Simplified Chinese | 456 | 490 | 22,649 | 18 |
-| Traditional Chinese | 450 | 486 | 20,686 | 20 |
+| Traditional Chinese | 456 | 486 | 22,590 | 20 |
 
 The Traditional Chinese table lacks `uniequip_002_aphris`, `uniequip_002_mcnist`,
-`uniequip_003_blaze2` and `uniequip_003_reed2`. No Traditional Chinese
-source for the six `act13mini` scripts was verified. Missing positions avoid
+`uniequip_003_blaze2` and `uniequip_003_reed2`. Missing positions avoid
 regional requests and the picker explains the English fallback. In total,
-3,774 regional overlays passed the full companion check. Removing the 12
-aliases per edition leaves 3,726 distinct companion translations.
+3,780 regional overlays passed the full companion check. Removing the 12
+aliases per edition leaves 3,732 distinct companion translations.
 
 Module stories are continuous prose. Some editions use a different number
 of paragraphs. The importer keeps paragraphs in order, groups adjacent
@@ -270,13 +276,13 @@ It writes 558 metadata files, 946 individual text files and 64 on-demand
 text bundles per regional language to a versioned directory under
 `public/story-reader-supplement/`. Each of the four localized inputs has a
 separate digest and a 5 MiB limit. Each browser bundle has a 512 KiB limit.
-At `6d38ef4e` all 1,760 files total 19,257,247 bytes uncompressed, with a
+At `1930d372` all 1,760 files total 19,459,756 bytes uncompressed, with a
 maximum of 136,835 bytes per file. The catalogue source, original
 reader package and live pointer remain unchanged. Use the pinned image
 package's unpacked `story-reader` directory for `STORY_READER_FIXTURE_DIR`.
 
 ~~~sh
-node scripts/build/seed-native-story.mjs
+node scripts/content/seed-story-offline.mjs "$DATA"
 node --import tsx --test scripts/tests/test-story-{timo-catalogue,aliases}.ts scripts/content/pull-story-catalogue.test.mjs
 npm run test:browser -- tests/browser/story-timo-catalogue.spec.ts --project desktop --project mobile
 ~~~
@@ -295,6 +301,13 @@ Search a stage such as `S7-1` or `TR-6` and choose **In battle** in the chapter.
 Responses stay selected while that chapter is open. Closing the transcript
 returns keyboard focus to its stage. The drawer does not play clips, issue
 game actions, link characters to People or write episode progress.
+
+Each title file carries 180 exact stage IDs and labels. The import checks
+English names and operation codes, level paths and zone identities. Two
+`TR-1` stages have different names. The official battle label differs
+from the episode name at `17-18` in Japanese and `CF-TR-1` in both Chinese
+editions. Shelf search accepts the original and regional name while the
+chapter keeps each transcript on its original stage.
 
 | Chapter family | Chapters | Stages | Scripts | Visible English rows |
 | --- | ---: | ---: | ---: | ---: |
@@ -352,21 +365,22 @@ snapshot cannot establish whether Timo omits those later instructions.
   follows Chill Out and eight battle-only operations. Its five lines matched
   the two archived fragments in order, three then two. The English stage
   table identifies `act13mini_s01` as Protect Ah Gen. The [archived level](https://github.com/Kengxxiao/ArknightsGameData/blob/c9e02612fd2129653135c27b6e4409440caf14cf/zh_CN/gamedata/levels/activities/act13mini/level_act13mini_sub-1-1.json)
-  calls `act13mini_sub1-1_a` and `act13mini_sub1-1_b` in fragments 2 and 5.
+  and [Taiwan level](https://github.com/aelurum/ArknightsGameData/blob/4fca9d4bb1fe0e7594e3004b9bb7326a19939ffc/zh_TW/gamedata/levels/activities/act13mini/level_act13mini_sub-1-1.json)
+  call `act13mini_sub1-1_a` and `act13mini_sub1-1_b` in wave zero,
+  fragments 2 and 5.
   Timo leaves the second speaker blank. The matching game editions map
   `$avatar_spsbr` to `npc_143`, named Ink Spirit in Invitation to Wine
   04 before battle. The app shows that label without assigning a People link.
-- The shared 179 operations in each region have 1,668 labeled rows, 212
-  unnamed rows and 13 prompts. BW-S-1 adds five labeled rows in English,
-  Japanese, Korean and Simplified Chinese. Its Traditional Chinese link
-  falls back to the complete English stage with a visible notice.
+- Every edition has 180 operations, 1,673 labeled rows, 212
+  unnamed rows and 13 prompts with 18 responses. All five BW-S-1
+  labels and turns appear in both Chinese editions.
   A missing or ambiguous avatar label stays anonymous. These checks do
   not establish every Timo label, trigger time, hidden route or animation.
 
-The data importer at `64e676af` verifies source Git blobs before stripping
+The data importer at `e3d0b412` verifies source Git blobs before stripping
 game actions. `config/story-battle.json` pins both the five inputs and each
-of eighty on-demand outputs, totaling 1,136,789 bytes with a largest file
-of 26,854 bytes. Of 900 possible stage-language pairs, 899 have a verified route.
+of eighty on-demand outputs, totaling 1,137,234 bytes with a largest file
+of 26,854 bytes. All 900 stage-language pairs have a verified route.
 Local browser tests cover the transcript, language fallback, retry, choice
 retention, unchanged progress and nested focus on desktop and mobile.
 
@@ -485,7 +499,11 @@ The three direct English menus have 26 non-trailer positions. Local
 Chromium verified all 26 in order at 320px. The ten **Field dialogue**
 links open grouped original text and preserve the 16 existing episode
 addresses. Return restores the exact control and leaves progress and
-totals unchanged. Search accepts each route title or exact menu ID.
+totals unchanged. Search accepts all ten English titles, exact route IDs
+and nine regional titles per edition. The generic Main quest label
+has no verified regional title. The build checks the localized chapter
+buttons against each ordered route and its episode anchor. Reading the
+labels requires no download of the conversations.
 Each conversation pauses for the reader's reply. **Show all replies**
 reveals all alternatives and later script parts. The check opened all
 ten groups and verified that all 71 script parts can be read.
@@ -522,23 +540,29 @@ positions, replies, episode totals or completion.
 | English | 10 | 11,235 | Current game tables and scripts plus historical IS1 and RA1 records |
 | Japanese | 10 | 11,233 | Two exact duplicates in field records were combined |
 | Korean | 10 | 11,234 | One fewer distinct field record |
-| Simplified Chinese | 10 | 11,217 | Includes 66 additional IS7 entries. The RA1 field routes use English. |
-| Traditional Chinese | 7 | 9,285 | IS2–6 and RA2–3. IS1, IS7 and RA1 explicitly fall back to English. |
+| Simplified Chinese | 10 | 11,301 | Includes 66 additional IS7 entries and the full RA1 field routes. |
+| Traditional Chinese | 9 | 10,209 | IS1–6 and RA1–3. IS7 explicitly falls back to English. |
 
 At `40b8daff` the retired IS1 and RA1 tables are identical Simplified
 Chinese copies across regions. English, Japanese and Korean instead use
 the historical [IS1 table](https://github.com/Kengxxiao/ArknightsGameData/tree/1be695b5f0b768dc2db6702fa6d0c9d8438ed601/en_US/gamedata/excel)
 and [RA1 table](https://github.com/PuppiizSunniiz/ArknightsGameData_YoStar/tree/0d714c5426d7f3d947607122eab688fa72d5f4eb/en_US/gamedata/excel)
-from each region's own folder. Only Simplified Chinese uses the present
-copies. The [separate RA3 hierarchy](https://github.com/PuppiizSunniiz/ArknightsGameData_YoStar/tree/57c5d4b7459e0ea015fe3a106a3a89fdbda7d98b)
+from each region's own folder. Simplified Chinese uses the present IS1
+table and [historical RA1 data](https://github.com/Kengxxiao/ArknightsGameData/tree/c9e02612fd2129653135c27b6e4409440caf14cf/zh_CN/gamedata).
+Traditional Chinese uses the [2021 IS1 table](https://github.com/aelurum/ArknightsGameData/blob/d410def93ce625273635667a5509073be3dc6b33/zh_TW/gamedata/excel/roguelike_table.json)
+and [Taiwan RA1 data](https://github.com/aelurum/ArknightsGameData/tree/3c14731ed552fe5e86c9684185423734e4e981c8/zh_TW/gamedata).
+Each edition has 422 IS1 entries, 418 RA1 table entries and 89 RA1
+script identifiers after excluding the generic NPC response. Exact
+duplicates share one record and keep all aliases. The
+[separate RA3 hierarchy](https://github.com/PuppiizSunniiz/ArknightsGameData_YoStar/tree/57c5d4b7459e0ea015fe3a106a3a89fdbda7d98b)
 supplies the missing event, scene and quest records for English, Japanese
 and Korean. Related script and item text stays on the primary pin.
 These are verified game texts. The full set of Timo records,
 live game flags, choice availability and outcome order remain unverified.
 
-`config/story-lore.json` pins data revision `6b32dbd5`, the five regional
-inputs and all 47 outputs. Each download is digest-checked and limited
-to 1 MiB. Total uncompressed size is 13,393,259 bytes. The largest file
+`config/story-lore.json` pins data revision `aa99a8a7`, the five regional
+inputs and all 49 outputs. Each download is digest-checked and limited
+to 1 MiB. Total uncompressed size is 13,943,074 bytes. The largest file
 is 729,895 bytes. An invalid translation falls back to the complete
 English theme with a visible retry.
 
@@ -560,14 +584,17 @@ uncompressed bytes, with a largest response of 9,498 bytes.
 
 From the app checkout, set `DATA` to the local data checkout that contains
 the above commits, `dc5122ee`, related records at `b6dcf780`, the
-prologue guide at `30273938` and eight chapter archives at `90cca8d6`.
+prologue guide at `30273938`, eight chapter archives at `90cca8d6`,
+the four regional title files at `79ec6dad` and the synopsis files at
+`dd8bbd38`. Use the local worktree
+containing the language changes. These commits remain private.
 The following commands use only the committed JSON objects.
 The test starts in an empty temporary folder,
 then repeats all projections from cache with Git and network reads disabled.
 The seeder populates the app's usual ignored cache and versioned static
 files. It does not write `data/` or change any live release pointer.
-Together the eight pins produce 1,950 versioned JSON files totaling
-39,458,482 uncompressed bytes. Those files are separate from the main
+Together the ten pins produce 2,021 versioned JSON files totaling
+44,299,708 uncompressed bytes. Those files are separate from the main
 reader package. The app downloads individual selections on demand.
 
 Seven small build indexes supply aliases, operator and event references,
@@ -583,7 +610,7 @@ separate check.
 ~~~sh
 STORY_LOCAL_DATA_ROOT="$DATA" node --test scripts/content/seed-story-offline.test.mjs
 node scripts/content/seed-story-offline.mjs "$DATA"
-node --import tsx --test scripts/tests/test-story-{timo-catalogue,battle,lore}.ts scripts/content/{pull-story-battle,project-story-stages}.test.mjs
+node --import tsx --test scripts/tests/test-story-{timo-catalogue,battle,lore,language-titles}.ts scripts/content/{pull-story-battle,pull-story-language-titles,project-story-stages}.test.mjs
 node --test scripts/tests/test-story-worker-{indexes,bundle}.mjs scripts/tests/test-deployment-traces.mjs
 node scripts/audits/check-deployment-traces.mjs
 ~~~

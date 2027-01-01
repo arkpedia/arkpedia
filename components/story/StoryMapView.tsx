@@ -158,7 +158,9 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
   const officialStories = useOfficialStoryTitles();
   const comic = chapters.manga.get(element.id);
   const storyTitle = element.link?.story ? officialStories.group(element.link.story) : undefined;
-  const title = comic?.title.text ?? storyTitle ?? (element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled'));
+  const fallback = element.link?.story && officialStories.explicitLanguage ? element.link.title
+    : element.link?.title && officialNames.eventName(element.link.title);
+  const title = comic?.title.text ?? storyTitle ?? (fallback || t('map.untitled'));
   const style = { ...boxAt(element, scale), outlineWidth: lengthAt(12, scale), outlineOffset: lengthAt(6, scale) };
   const art = element.image
     ? <ContentImg src={`/${element.image}`} alt="" draggable={false} />

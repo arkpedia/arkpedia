@@ -4,6 +4,7 @@ import { parseNativeStory } from '../../lib/story/nativeStory';
 import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
 import { STORY_LANGUAGE_KEY } from '../../lib/story/readerLanguage';
 import { STORY_FAVORITES_KEY } from '../../lib/story/storyFavorites';
+import { DOCTOR_NAME_KEY } from '../../lib/story/storyDoctorStorage';
 import { STORY_PROGRESS_EVENT, STORY_PROGRESS_KEY, type StoryProgress } from '../../lib/story/storyProgress';
 import { STORY_REPLIES_EVENT, STORY_REPLIES_KEY } from '../../lib/story/storyReplies';
 
@@ -19,7 +20,12 @@ const raw = (speaker: string, east: string, west: string) => [
   'A new day.',
 ].join('\n');
 const rows = parseNativeStory(raw('Guide', 'East gate signal.', 'West gate signal.'));
-const jp = raw('案内人', '東門の合図', '西門の合図');
+const editions: Record<string,string> = {
+  jp:raw('案内人', '東門の合図', '西門の合図').replace('East;West', '東;西').replace('Welcome.', 'ようこそ、{@nickname}。'),
+  kr:raw('안내원', '동쪽 신호', '서쪽 신호').replace('East;West', '동쪽;서쪽'),
+  cn:raw('向导', '东门信号', '西门信号').replace('East;West', '东;西'),
+  tw:raw('嚮導', '東門信號', '西門信號').replace('East;West', '東;西'),
+};
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Search dialogue' });
 const launch = (page: Page) => page.getByRole('button', { name: 'Search dialogue', exact: true });
 const field = (page: Page) => dialog(page).getByRole('searchbox', { name: 'Speaker or text' });
@@ -27,7 +33,8 @@ const headers = { 'Access-Control-Allow-Origin': '*' };
 
 async function fixture(page: Page, baseURL: string, progress: StoryProgress) {
   const requests: string[] = [];
-  const state = { requests, delay: null as Promise<void> | null, fail: -1, missing: -1, translate: true };
+  const state = { requests, delay: null as Promise<void> | null, fail: -1, missing: -1, translate: true,
+    regionalStatus:200, regionalDelay:null as Promise<void> | null };
   await page.addInitScript(({ progress, revision, keys }) => {
     localStorage.setItem(keys.progress, JSON.stringify(progress));
     localStorage.setItem(keys.bookmarks, JSON.stringify([['main_2', 0, 2]]));
@@ -47,7 +54,8 @@ async function fixture(page: Page, baseURL: string, progress: StoryProgress) {
       if (!part) return route.fulfill({ headers, json: {
         title: id, url: '', revision, minutes: 1, cast: [], pairs: [],
         sections: Array.from({ length: 20 }, (_, index) => ({
-          index, title: 'Test', code: '', tag: '', minutes: 1, cast: [], pairs: [], path: 'obt/test_search',
+          index, title: 'Test', code: '', tag: '', minutes: 1, cast: [], pairs: [],
+          path:id === 'act21mini' ? 'activities/act21mini/level_act21mini_st01' : 'obt/test_search',
         })),
       } });
       if (state.delay) await state.delay;
@@ -57,7 +65,10 @@ async function fixture(page: Page, baseURL: string, progress: StoryProgress) {
     }
     if (url.pathname.endsWith('/story/obt/test_search.txt')) {
       requests.push(url.pathname);
-      return route.fulfill({ contentType: 'text/plain', headers, body: state.translate ? jp : '…' });
+      const lang = url.pathname.split('/')[4];
+      if (state.regionalDelay) await state.regionalDelay;
+      return route.fulfill({ status:state.regionalStatus, contentType: 'text/plain', headers,
+        body: state.translate ? editions[lang] : '…' });
     }
     return url.origin === new URL(baseURL).origin ? route.continue() : route.abort();
   });
@@ -69,6 +80,145 @@ async function fixture(page: Page, baseURL: string, progress: StoryProgress) {
 
 test.beforeEach(async ({ page, isMobile }) => {
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+});
+
+async function setLanguage(page:Page, label:string) {
+  await dialog(page).getByRole('combobox', { name:'Story language' }).click();
+  await page.getByRole('option', { name:label, exact:true }).click();
+}
+
+test('search follows the chosen story edition, personalizes locally and returns to the selected reply', async ({ page, baseURL }) => {
+  const sent:string[] = [];
+  page.on('request', request => sent.push(request.url(), request.postData() ?? ''));
+  await page.addInitScript(([language, doctor]) => {
+    localStorage.setItem(language, 'jp');
+    localStorage.setItem(doctor, 'RenZeta');
+  }, [STORY_LANGUAGE_KEY, DOCTOR_NAME_KEY]);
+  const { requests } = await fixture(page, baseURL!, { main_0:[0] });
+  const search = dialog(page);
+  const input = field(page);
+  const link = search.getByRole('link');
+  await expect(search.getByRole('combobox', { name:'Story language' })).toContainText('日本語');
+  await input.fill('RenZeta');
+  expect(requests).toEqual([]);
+  const loading = page.waitForRequest('**/jp/gamedata/story/obt/test_search.txt');
+  await input.press('Enter');
+  const request = await loading;
+  expect(await request.headerValue('referer')).toBeNull();
+  expect(await request.headerValue('cookie')).toBeNull();
+  await expect(link.locator('> span[lang=ja]')).toContainText('ようこそ、RenZeta。');
+  await input.fill('案内人');
+  await input.press('Enter');
+  await expect(link).toHaveCount(2);
+  await expect(search).not.toContainText('東門の合図');
+  await input.fill('西');
+  await input.press('Enter');
+  await expect(link).toHaveCount(2);
+  await expect(link.first().locator('> span[lang=ja]')).toHaveText('西');
+  const selected = link.last();
+  await expect(selected).toHaveAttribute('href', '/story/read?chapter=main_0&part=0#line-5');
+  const beforeCompare = requests.length;
+  await search.getByRole('button', { name:'Compare line 6' }).click();
+  expect(requests).toHaveLength(beforeCompare);
+  await search.getByRole('combobox', { name:'Compare language' }).click();
+  await page.getByRole('option', { name:'English', exact:true }).click();
+  await expect(search.locator('[role=status][lang=en]')).toContainText('West gate signal');
+  expect(await page.evaluate(key => localStorage.getItem(key), STORY_LANGUAGE_KEY)).toBe('jp');
+  expect(sent.some(value => /RenZeta|案内人|%E6%A1%88%E5%86%85%E4%BA%BA/i.test(value))).toBe(false);
+  await selected.press('Enter');
+  await expect(page.locator('[data-reader-dialogue][lang=ja] [data-line="5"]')).toHaveText('西門の合図');
+  const beforeBack = requests.length;
+  await page.locator('[data-story-back="stories"]').click();
+  await expect(selected).toBeFocused();
+  await expect(input).toHaveValue('西');
+  expect(requests).toHaveLength(beforeBack);
+});
+
+test('changing edition cancels late searches without an implicit retry and keeps answers and speakers localized', async ({ page, baseURL }) => {
+  const state = await fixture(page, baseURL!, { main_0:[0] });
+  const search = dialog(page);
+  const input = field(page);
+  const links = search.getByRole('link');
+  await setLanguage(page, '日本語');
+  await input.fill('案内人');
+  expect(state.requests).toEqual([]);
+  let release!:()=>void;
+  state.regionalDelay = new Promise(resolve => { release = resolve; });
+  try {
+    await input.press('Enter');
+    await expect.poll(() => state.requests.length).toBe(3);
+    await setLanguage(page, '한국어');
+    await expect(input).toHaveValue('案内人');
+    await expect(search.getByRole('button', { name:'Search', exact:true })).toBeEnabled();
+  } finally { state.regionalDelay = null; release(); }
+  for (const [label, tag, query, reply, other] of [
+    ['', 'ko', '서쪽', '서쪽 신호', '동쪽 신호'],
+    ['简体中文', 'zh-Hans', '向导', '西门信号', '东门信号'],
+    ['繁體中文', 'zh-Hant', '西', '西門信號', '東門信號'],
+    ['English', 'en', 'West', 'West gate signal', 'East gate signal'],
+  ]) {
+    const before = state.requests.length;
+    if (label) await setLanguage(page, label);
+    await expect(links).toHaveCount(0);
+    await input.fill(query);
+    expect(state.requests).toHaveLength(before);
+    await input.press('Enter');
+    await expect(links).toHaveCount(2);
+    await expect(links.last().locator('> span[lang="' + tag + '"]')).toContainText(reply);
+    await expect(search).not.toContainText(other);
+    expect(state.requests).toHaveLength(before + (tag === 'en' ? 2 : 3));
+  }
+});
+
+test('another tab changing or clearing the language clears old results before comparison', async ({ page, baseURL, context }) => {
+  const state = await fixture(page, baseURL!, { main_0:[0] });
+  await setLanguage(page, '한국어');
+  await field(page).fill('서쪽');
+  await field(page).press('Enter');
+  const search = dialog(page);
+  const edition = search.getByRole('combobox', { name:'Story language' });
+  await expect(search.getByRole('link')).toHaveCount(2);
+  const previous = state.requests.length;
+  const other = await context.newPage();
+  try {
+    await other.route('**/*', route => route.fulfill({ contentType:'text/html', body:'<!doctype html>' }));
+    await other.goto('/story?view=list');
+    await other.evaluate(key => localStorage.setItem(key, 'jp'), STORY_LANGUAGE_KEY);
+    await page.bringToFront();
+    await expect(edition).toContainText('日本語');
+    await expect(search.getByRole('link')).toHaveCount(0);
+    await expect(search.getByRole('button', { name:/Compare line/ })).toHaveCount(0);
+    expect(state.requests).toHaveLength(previous);
+    await other.evaluate(key => localStorage.removeItem(key), STORY_LANGUAGE_KEY);
+    await expect(edition).toContainText('English');
+    await expect(field(page)).toHaveValue('서쪽');
+    expect(state.requests).toHaveLength(previous);
+  } finally { await other.close(); }
+});
+
+test('missing, misaligned and failed translations are distinct and only failed downloads need a retry', async ({ page, baseURL }) => {
+  const state = await fixture(page, baseURL!, { main_0:[0], act21mini:[0] });
+  const search = dialog(page);
+  await setLanguage(page, '繁體中文');
+  state.regionalStatus = 503;
+  await field(page).fill('Welcome');
+  await field(page).press('Enter');
+  await expect(search).toContainText('Translation unavailable for 1 section. Searched in English.');
+  await expect(search).toContainText('1 section failed to load.');
+  const fallback = search.getByRole('link');
+  await expect(fallback.locator('small')).toContainText('English');
+  await expect(fallback.locator('> span[lang=en]')).toContainText('Welcome.');
+  expect(state.requests.filter(url => url.endsWith('.txt'))).toHaveLength(1);
+  state.translate = false;
+  state.regionalStatus = 200;
+  const before = state.requests.length;
+  await search.getByRole('button', { name:'Retry failed sections' }).click();
+  await expect(search).toContainText('1 translation did not match the reader. Searched in English.');
+  await expect(search.getByRole('button', { name:'Retry failed sections' })).toHaveCount(0);
+  await expect(fallback).toHaveCount(2);
+  expect(state.requests.slice(before)).toHaveLength(3);
+  expect(state.requests.slice(before).some(url => url.includes('act21mini'))).toBe(false);
+  expect(await search.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('dialogue lookup skips unfinished, manga and stale positions and requests nothing before submit', async ({ page, baseURL }) => {

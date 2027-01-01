@@ -1,0 +1,158 @@
+{
+  "repository": "arkpedia/arkpedia-data",
+  "revision": "dd8bbd38ca14057d6b71858a93a75c9eae58edaa",
+  "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "sha256": "eda954916ddf6c01ecc9e4e73523168ab120aa1810dc1882b4f7bbf0f9ccac07",
+  "extras": {
+    "act13side/24": {
+      "path": "activities/act13side/level_act13side_hidden_st01",
+      "english": "0d161cca40273daf515a66db3b539124ee0c9cabfe80d92f926695b549351fcb"
+    },
+    "act13side/25": {
+      "path": "activities/act13side/level_act13side_hidden_st02",
+      "english": "500ad6e2a761109d0470b61d0dd7aa3a173d1f4d522aea79dc759f618f0168e6"
+    },
+    "act13side/26": {
+      "path": "activities/act13side/level_act13side_hidden_st03",
+      "english": "5ce461bec8b5f06d5ce0a2daaa9d8286812dcfd43f8221baa6566bd4126f7969"
+    },
+    "rogue_1/1": {
+      "path": "obt/roguelike/ro1/level_rogue1_ending_1",
+      "english": "d5856181c94242ca8eb8d0d289c2e067320c75cca6930b8d2e4d01b54a5a113d"
+    },
+    "rogue_1/2": {
+      "path": "obt/roguelike/ro1/level_rogue1_ending_2",
+      "english": "d59b08fd7ab1f92538ebe479a2f5be41ce8a4a23ee945a9271fab5cbe1271137"
+    },
+    "rogue_1/3": {
+      "path": "obt/roguelike/ro1/level_rogue1_ending_3",
+      "english": "72d431b1bbc98cf20ca25e63c15bc15072006156d31ef13d55a447efa2cd8a03"
+    },
+    "rogue_1/4": {
+      "path": "obt/roguelike/ro1/level_rogue1_ending_4",
+      "english": "b54fa7683b90da6c1aa25c28b625c3e303116f10a4bbbb6bcce7a185825ba3a8"
+    },
+    "rogue_2/1": {
+      "path": "obt/roguelike/ro2/level_rogue2_ending_1",
+      "english": "20c366a105185da860afb88093bf9922192e3e0dae6408a6c1a5003fd112b960"
+    },
+    "rogue_2/5": {
+      "path": "obt/roguelike/ro2/level_rogue2_ending_2",
+      "english": "d970202b245ae69f328458047262344a7f0ee7d745eb563f6a2abbc2a1249af3"
+    },
+    "rogue_2/9": {
+      "path": "obt/roguelike/ro2/level_rogue2_ending_3",
+      "english": "6b05f07c0aa55e893bbca443204efe1e19bb0af71eb1e6ada05486efadcf0a48"
+    },
+    "rogue_2/13": {
+      "path": "obt/roguelike/ro2/level_rogue2_ending_4",
+      "english": "aaaf057738c478b60da336e358ff2706bc436e44889472ae62b10d4d88a0db09"
+    },
+    "rogue_6/1": {
+      "path": "obt/roguelike/ro6/level_rogue6_ending_1",
+      "english": "d305f00343bcec9aec39da387e9d5f3db52a84a5ed02ff5de700e3a6071ab956"
+    },
+    "rogue_6/5": {
+      "path": "obt/roguelike/ro6/level_rogue6_ending_2",
+      "english": "c6916d0661b3e55da00473f2a6b24ac5d8969d339f55c251c1406bdb05d59206"
+    },
+    "rogue_6/9": {
+      "path": "obt/roguelike/ro6/level_rogue6_ending_3",
+      "english": "fb1a020bfcd4ca80341f37271c0bc6e9b2114495fb2f845ecd169ed81cb81d95"
+    }
+  },
+  "missingTW": [
+    "act21mini/0",
+    "act21mini/1",
+    "act21mini/2",
+    "act21mini/3",
+    "act21mini/4",
+    "act21mini/5",
+    "act21mini/6",
+    "rogue_6/1",
+    "rogue_6/5",
+    "rogue_6/9",
+    "story_doberm_set_1/0",
+    "story_rfalcn_set_2/0",
+    "story_tanya_set_1/0",
+    "story_turdus_set_1/0"
+  ],
+  "hashes": {
+    "en": [
+      "34a6ed61f7dccfffb0a940cbe57a5c23c57755339466edd2d7c6d616b91ebf34"
+    ],
+    "jp": [
+      "e66ef6a3f35b40bc03ec76c41f0af72affcbacc60ea7807c7fdae419af3ed2b3",
+      "30686b8c4f28b9fbe6bf06179da25187394d9eb0a14256b3f7422ad144c876fd",
+      "7b2366c9c48b048c33afb8f87147c081d3482995004ef35304f6ce9821fe32fc",
+      "d709e07d7dc62fed22c376f181fc88bd7e19a6b3ec9cc64c9f38977a1570361b",
+      "73f19dd8caccc148432b781b41264e1bce615633b710c44a104c8dce3937a9f2",
+      "e32fdb9b42c4029b9f541a086ebd2a07e666e0d71852c592b49b6ce570d07209",
+      "ea875c00247d6d91a64387e6a9cbda2ad57a13bfca1bba94f863b6e06df5f3fa",
+      "19e85c9775ac79dbc9345f97555d2dc545c1d1d7089365771645636500a4ac53",
+      "fc1b1b41bffd4b28ddc1f0565bc1071999b769556f70d97eb8c61d0f4734f97b",
+      "a4e93216aac83788239f844d16dcf82ef1fabf7240fbba3763deb08496f34624",
+      "c32237f6308c3d38c1f99565b8b41a8de78e2e81bde65ca16f09d829a86a10b9",
+      "f9476908124187a5e8f3d3bff1cf3ab2aae7b25f4e13e3aad82f727de3521afa",
+      "8c178542b81e327ef7869b1135f47fe34282a40f9f3f09df83e3da0136f7650c",
+      "e79ca427d86fedb9c4cbac2dd57ab265fe4c003b49553551c88f448a4f01208f",
+      "a70c902d35f8c917ff4a3763b7115b7e5a9e053ed58b4bfa0a10daebba67663d",
+      "1359f89d94a7f8ef419d1730a27e627837d2c0c8ce981ca706d3245624277d58"
+    ],
+    "kr": [
+      "1edbc1e5eb3584a4f8c4b6d7e73b49f2db1c7c148fc7affda409a0063eae4f30",
+      "e7b83b453aed6cfc1feaf4e8d18eef2d9e4286b89ef241223d36d784df2d950a",
+      "0d8cae576f8d278311d28fafd6673d96a9e8d444f0f66e8ce8587fd7779f462c",
+      "ff94dee7c056494396d84759b74803156760046903d1315f2b61248765bad2d6",
+      "70d435935bbdeacee6d644a207512bc32cdf84465ed5d38c77ad39d93099fec0",
+      "a32bdabdbd544fbe7da17a3a0e582c446844d735771569742bbc743f3b6b44f5",
+      "9306aea15f9cb0cfab40469efe1eca1fe888e34c983574aaaf02500d03aa8f8b",
+      "3653a0df7173268eae88aff5fab09aba02d5280b9278b10a7bfc7e4ad008e8fb",
+      "9ecce12368b08a79a34e1ec1540d7f9dc8283940a53f3f24ee07355744c187fa",
+      "111549012bdfac60ee812267fe649da4ffeaf8d7b2a9e9b66197261df3b038c1",
+      "74b9be2bcff7715b66743570abdc1f19745ec80039cd91e7813189e67ef904f1",
+      "c78f2c00f8f78ef520a49e8d7a5eeb1c10250df209f25cf10ca2c35f9700afe5",
+      "6651766b127a980fcc8cc4b7a558a9361cffbea8b1acc414dac47c763e74da83",
+      "0a7a29719a273ced0452b6f6427e603a99bb5c499dfee784c0bc7850952cfa62",
+      "9bde76e79cbc15723315ed189f93a91ddf206736470775161d95a8eb67596e11",
+      "70d21b36c23ae94f8585b05580c09390236f6011e8019e54ee757d70367911f6"
+    ],
+    "cn": [
+      "8f4399d65e116c92a8aeebe24e90926e4831a2ed805da23b136a1fa2ab37049f",
+      "e5ff9b885de485e8e86f6ae089e6a02dfc07bf41967da74c30e391195e192274",
+      "c88991120b2e09493d2179c6e010da9ba1f9ce140a68bc0ae39e0699632241fe",
+      "1f1f8b8739ac46290bc18a1415889a50f7aa8ac92d5f1dcbeb383ec98f3220e9",
+      "7fc64279c6441773cd44a351d43d463259646fbe7664cc15c5aa814a4d6ea5d0",
+      "fbc1b99dbf972da352fa0d2eed34af02a5c17639bcfdd6a340c58aa9c373251f",
+      "d5f14e403dec44b93569277daef958c0d656dbf3593f76f247b9a8eab9796825",
+      "7f6b8bc031b133bb383b39530ede17360a9811d3ef8b72a8a52857bfadbfe75e",
+      "35fef65aedde3bbf3eaf28c2600df20024f6d9eb64b0c9f74c93e9dd8b559cd2",
+      "29ee3440b8f617f229b433456d509d39694141f4f516bb43085dcc6a6e748017",
+      "1ff5e4848ef0ec907eef967729d0483ef1dd92068a1a4f0d4206c553c1926f78",
+      "6160d99f7b60e9ea609ed905800333dd3a57bac5045ddf110615652f3d26318d",
+      "5c9be5ad75a6f374a95583b09ee138c72a38a195c4310d906d822591d877833d",
+      "30075571127edac01754e6ff7d26d5b42612349a7fa61bcea2b5c3ff7b703ae3",
+      "0c62e8c7d965c0f934fc86f5437af6a998a19c1a690af32b61b12b6b355f4280",
+      "c222ed867d97582e6c7071dadee6d92d27b009b5b77151450dec52ab9651d8c3"
+    ],
+    "tw": [
+      "5c672a90d17fb265e0b14c1d330fdffbe1d4d3d2afca2b13a35a63983a1d6c8b",
+      "52d8f86578cc248d12d081435ef6cf739fbe784abcd361f04e72e70c2a1defd3",
+      "5f9e0df07900a875c8ecd782a3acc0060adb0b711d08b1ca3e18b5077053c571",
+      "018025a92fe00548793ce4c2dbdefb7b9b8152680f6bedca68f9a8d48c94704d",
+      "a196c73e9d886c75543b5d26099aed98398e2d9155d9e45135429319a84af66d",
+      "376bfce86098c79eb80d4efd45f69d3d872f5d2451a645c71e5878824eda47bf",
+      "59022b3888fb500345cc0133d0047a7f46b12b3931cc14889f4ec962afdd4599",
+      "057923edbe2cf1e4332be5be204253f3f4db2937fda42f91914ad69064e6ed10",
+      "851d17b2c51622e6c90c3e14dcae6de4169927c05166b55477dc84a58cd0fb85",
+      "27586ffabc5f71ed792014182116acd130eaeea6f0cf155c2780a130f7d1e071",
+      "e926250fb5c9f87c4867bec1529072c863a84969e0b1309d3f72418909587bcb",
+      "758126f5a5489859e3c6600cdd3e892fcb4df82f48161986ec3cd727d1074ae5",
+      "62888f868e346efd25f2869358a9d361982a6dbf9a38610ca50275bd45c1f398",
+      "58bad145e878c9ffc7f6d403f32c91391cab4d3554ba3d04398752469b34e82f",
+      "84cb31d27b8b0747f4797c358ee9e1cac712c77ad8c8792a74745ed085b9348b",
+      "e18e86fb5bb77271cf5c9151934cd451118dfdc9f71364212947d62390289183"
+    ]
+  }
+}

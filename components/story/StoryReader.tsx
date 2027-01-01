@@ -12,6 +12,7 @@ import { storyLinesSnapshot } from '@/lib/story/storySnapshot';
 import { loadStoryEffects, patchStoryEffects } from '@/lib/story/storyEffectPackage';
 import { storyReaderUrl } from '@/lib/story/storyRelease';
 import { storyRowPosition } from '@/lib/story/storyRowAddress';
+import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { nativeOnlyChapter, readerLink } from '@/lib/story/storyChapters';
 import { nativeReaderUrl, nativeScriptUrl, type StoryStats, type StoryLine, type StoryEpisode } from '@/lib/story/nativeStory';
@@ -77,6 +78,13 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
   const { clean, toggleControls, mode, fontSize, update, note, setNote, continuation, full, toggleFull,
     options = defaultReaderOptions } = settings;
   const t = useSiteText(STORY_TEXT);
+  const titles = useOfficialStoryTitles();
+  const chapterName = titles.group(id);
+  const sectionName = (item:StoryEpisode) => titles.section(id, item.code, item.title, item.index);
+  const displaySection = (item:StoryEpisode) => {
+    const title = sectionName(item);
+    return title ? { ...item, title } : item;
+  };
   const router = useRouter();
   const url = storyReaderUrl(id + '/' + section.index);
   const [originalLines, setLines] = useState<StoryLine[] | null>();
@@ -394,8 +402,17 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
       <div className={styles.navigation} data-story-section="" onClickCapture={focusReaderPicker}>
         <Tool icon="prev" label={t('reader.previous')} disabled={current <= 0} onClick={() => go(visible[current - 1].index)} />
         <StyledSelect className={tools.picker} label={t('reader.section')} value={String(visible[current]?.index ?? section.index)} onChange={value => go(Number(value))}
-          renderValue={option => <span className={styles.caption}><span>{chapter.title}</span>{option.label}</span>}
-          options={visible.map(item => ({ value:String(item.index), label:[item.code, item.title, tag(item)].filter(Boolean).join(' · ') }))} />
+          renderValue={option => <span className={styles.caption}>
+            <span lang={chapterName ? titles.lang : 'en'}>{chapterName ?? chapter.title}</span>
+            <bdi lang={option.lang}>{option.name}</bdi>{option.when}
+          </span>}
+          renderOption={option => <span><bdi lang={option.lang}>{option.name}</bdi>{option.when}</span>}
+          options={visible.map(item => {
+            const local = sectionName(item);
+            const name = [item.code, local ?? item.title].filter(Boolean).join(' · ');
+            const when = tag(item) ? ' · ' + tag(item) : '';
+            return { value:String(item.index), label:name + when, name, when, lang:local ? titles.lang : 'en' };
+          })} />
         <Tool icon="next" label={t('reader.next')} disabled={!next} onClick={() => go(next.index)} />
       </div>
       <ReaderModes<Mode> value={mode} onChange={switchMode} label={t('reader.mode')}
@@ -421,14 +438,15 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     {(panel === 'settings' || panel === 'help') && <ReadingSettings language={language} options={options} help={panel === 'help'}
       full={!!full} toggleFull={toggleFull} close={() => setPanel(undefined)}
       update={(next, size) => { if (!update({ options:next, ...(size && { fontSize:size }) })) setNote(t('reader.settingsFailed')); }} />}
-    {panel === 'log' && path && <DialogueLog {...{ id, position, answers, section, seek }} revision={chapter.revision} portraits={options.portraits}
-      chapterTitle={chapter.title} getLines={() => language.offline(originalLines)}
+    {panel === 'log' && path && <DialogueLog {...{ id, position, answers, seek }} section={displaySection(section)} revision={chapter.revision} portraits={options.portraits}
+      chapterTitle={chapterName ?? chapter.title} getLines={() => language.offline(originalLines)}
       lines={path.lines} indices={path.indices} close={() => setPanel(undefined)} />}
     {note && <p role="status" className={styles.warning}>{note}</p>}
     {lines === undefined ? <p role="status">{t('reader.loading')}</p> : !lines || !path || !media || !indices || !path.lines.length
       ? <div className={tools.notice} role="alert">{t('reader.loadFailed')} <button className="ghost btn-sm" onClick={() => { setLines(undefined); setAttempt(value => value + 1); }}>{t('reader.retry')}</button>{sources}</div>
       : <>
-        <StoryReaderScene {...{ chapter, section, indices, move, seek, turn, finish, finishLabel, sources, waiting, choose, ending, setEnding, library, effectsActive, filmActive, setFilmActive, next }}
+        <StoryReaderScene {...{ chapter, indices, move, seek, turn, finish, finishLabel, sources, waiting, choose, ending, setEnding, library, effectsActive, filmActive, setFilmActive }}
+          section={displaySection(section)} next={next && displaySection(next)}
           watchedOpening={id === filmPart.chapter ? () => mark(true, filmPart.index) : undefined}
           bookmark={<SavePassage row={favorite} onMessage={setNote} />}
           {...{ options, automatic, canPlay, setAutomatic }}

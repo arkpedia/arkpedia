@@ -58,18 +58,8 @@ export async function pullStoryBattle(root = process.cwd(), fetchImpl = globalTh
     if (data.language !== language || data.revision !== pin.source) throw Error('Invalid battle language ' + language);
     const { index, shapes, shards, digests } = battleProjection(data);
     primary ??= shapes;
-    const expectedIndex = { ...pin.index }, expectedShapes = { ...primary };
-    // The archived stage has no verified Traditional Chinese text. Only
-    // this exact chapter and stage can be absent from a regional set.
-    if (expected.missing?.length) {
-      if (language !== 'tw' || !isDeepStrictEqual(expected.missing, ['act13mini_s01']) ||
-          !isDeepStrictEqual(expectedIndex.act13mini, [['act13mini_s01','BW-S-1','Protect Ah Gen',5]])) {
-        throw Error('Unexpected missing battle data ' + language);
-      }
-      delete expectedIndex.act13mini;
-      delete expectedShapes.act13mini_s01;
-    }
-    if (!isDeepStrictEqual(expectedIndex, index) || !isDeepStrictEqual(expectedShapes, shapes) ||
+    if (expected.missing !== undefined) throw Error('Unexpected missing battle data ' + language);
+    if (!isDeepStrictEqual(pin.index, index) || !isDeepStrictEqual(primary, shapes) ||
         !isDeepStrictEqual(expected.digests, digests)) throw Error('Mismatched battle data ' + language);
     for (const [number, body] of Object.entries(shards)) pending.set(path.join(output, language, number + '.json'), body);
   }

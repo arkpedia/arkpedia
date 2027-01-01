@@ -2,6 +2,7 @@ import { StoryArtwork } from '@/components/story/StoryArtwork';
 import ImportDialog from '@/components/account/ImportDialog';
 import { EventVideos } from '@/components/events/EventVideos';
 import PageMeta from '@/components/layout/PageMeta';
+import StoryLanguageSelect from '@/components/story/StoryLanguageSelect';
 import StoryNav from '@/components/story/StoryNav';
 import utility from '@/components/story/StoryUtility.module.css';
 import StoryTools from '@/components/story/StoryTools';
@@ -121,10 +122,11 @@ export default function StoryPage({ map, chapters:publishedChapters, library: pu
       {view === 'map' ? <TerraMap map={map} library={links} chapters={opener} chapter={chapter} place={place} setPlace={setPlace} point={point} setPoint={setPoint}
         warning={warning} onList={() => setView('list')} {...tools} /> :
       <main className="story-archive" data-view={view}>
-        <StoryNav active={view} onList={() => setView('list')} onMap={showTerra}>
+        <StoryNav active={view} inert={!!shown} onList={() => setView('list')} onMap={showTerra}>
           {view === 'diagram' && <InfoPopover label={t('page.about')}><p>
             {withSlots(t('page.aboutSource', { source: slot('source') }), { source: <a href={map.source} target="_blank" rel="noopener noreferrer">{map.title}</a> })}
           </p><p>{t('page.aboutControls')}</p></InfoPopover>}
+          {view === 'list' && <StoryLanguageSelect shelf />}
           <StoryTools {...tools} onDiagram={view === 'diagram' ? undefined : tools.onDiagram} onMap={view === 'diagram' ? showTerra : undefined} />
         </StoryNav>
         <h1 className="story-access-title">{t(view === 'list' ? 'page.listHeading' : 'terra.diagramTitle')}</h1>

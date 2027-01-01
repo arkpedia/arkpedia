@@ -1,0 +1,29 @@
+.name { font-weight: 500; color: var(--route-muted); }
+/* The chapter header and Story navigation keep a dark surface in either theme. */
+.chapter {
+  --route-ink: rgb(245 243 232);
+  --route-muted: rgb(182 196 205);
+  --route-mark: var(--scrim-teal);
+}
+.shelf button[role="combobox"], .chapter button[role="combobox"] {
+  gap: 4px;
+  padding-inline: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--route-ink);
+  font-weight: 600;
+}
+.shelf [role="combobox"] > svg, .chapter [role="combobox"] > svg { color: var(--route-mark); }
+.shelf [role="combobox"]:is(:hover, [aria-expanded="true"]),
+.chapter [role="combobox"]:is(:hover, [aria-expanded="true"]) { color: var(--route-mark); }
+.shelf [lang], .chapter [lang] { min-width: 4.15rem; }
+@media (max-width: 1060px) {
+  .shelf .name { display: none; }
+}
+@media (max-width: 700px) {
+  .chapter .name { display: none; }
+}
+@media (max-width: 400px) {
+  .shelf [lang], .chapter [lang] { min-width: 3.4rem; }
+  .shelf button[role="combobox"], .chapter button[role="combobox"] { padding-inline: 2px; gap: 0; }
+}

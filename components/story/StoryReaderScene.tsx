@@ -127,7 +127,7 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
   const printed = print.cards.find(card => card.parts.at(-1)?.index === index);
   const sticker = !printed && line.sticker;
   const position = indices[index];
-  const { tag, fallback } = useContext(StoryTextContext);
+  const { tag, fallback, unlinked } = useContext(StoryTextContext);
   const original = fallback.has(position);
   const lang = original ? 'en' : tag;
   const control = media[index];
@@ -137,7 +137,7 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
     const next = destination < position ? indices.findLast(n => n <= destination) : indices.find(n => n >= destination);
     if (next !== undefined) seek(next);
   };
-  const speaker = section.cast.find(member => member.id === line.person);
+  const speaker = unlinked.has(position) ? undefined : section.cast.find(member => member.id === line.person);
   const singleReply = waiting && line.decision?.length === 1 ? () => choose(position, 0) : undefined;
   const reduced = useReducedMotion();
   const playing = ending && index === lines.length - 1;
