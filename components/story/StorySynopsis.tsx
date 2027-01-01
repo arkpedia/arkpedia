@@ -32,14 +32,15 @@ function SynopsisText({ id, index, path, revision, summary, language }:Props) {
   </>;
 }
 
-/** Keep the disclosure open across language switches, but never mount
- * its text or request a file before the reader opens it. */
+/** Native find-in-page can reveal a bundled English paragraph even when
+ * collapsed. Other editions and archive additions load only on opening. */
 export function StorySynopsis(props:Props) {
   const { t } = useStoryWords();
   const [open,setOpen] = useState(false);
   if (!hasStorySynopsis(props)) return null;
   return <details className={styles.synopsis} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{t('chapter.synopsis')}</summary>
-    {open && <SynopsisText key={[props.id,props.index,props.language,props.path,props.revision].join(':')} {...props} />}
+    {props.language === 'en' && props.summary ? <p lang="en">{cleanStoryText(props.summary)}</p>
+      : open && <SynopsisText key={[props.id,props.index,props.language,props.path,props.revision].join(':')} {...props} />}
   </details>;
 }

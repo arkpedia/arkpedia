@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import pin from '../../config/story-language-synopses.json';
 import { catalogueReader } from '../../lib/story/storyRelease';
@@ -16,11 +17,12 @@ const select = async (page:Page, locale:StoryLanguage) => {
 };
 const episode = (page:Page,id:string,part:number) => page.locator('.story-chapter-part')
   .filter({ has:page.locator('.story-chapter-name[href="/story/read?chapter=' + id + '&part=' + part + '"]') });
-const expected = (id:string,part:number,locale:StoryLanguage) => {
+const synopsis = (id:string,part:number,locale:StoryLanguage):{text:string; english:string} => {
   const file = './public/story-reader-supplement/' + pin.revision + '/synopses/' +
     locale + '/' + synopsisBucket(id,locale) + '.json';
-  return cleanStoryText(JSON.parse(readFileSync(file,'utf8')).rows[id + '/' + part].text);
+  return JSON.parse(readFileSync(file,'utf8')).rows[id + '/' + part];
 };
+const expected = (id:string,part:number,locale:StoryLanguage) => cleanStoryText(synopsis(id,part,locale).text);
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!catalogueReader, 'The locally compiled catalogue has its own revision.');
@@ -41,9 +43,20 @@ test('only opening a synopsis requests its edition, and a language switch keeps 
   page.on('request', req => { if (req.url().includes('/synopses/')) requests.push(req.url()); });
   await page.goto('/story?view=list&chapter=main_0');
   const row = episode(page,'main_0',0);
-  const text = row.locator('details p');
+  const text = row.locator('details > p');
   await expect(row.locator('summary')).toBeVisible();
   await expect(language(page)).toContainText(labels.jp);
+  await expect(text).toHaveCount(0);
+  await select(page,'en');
+  await expect(text).toHaveAttribute('lang','en');
+  await expect(text).toBeHidden();
+  const bundled = await text.textContent();
+  expect(createHash('sha256').update(bundled!).digest('hex')).toBe(synopsis('main_0',0,'jp').english);
+  await row.locator('summary').press('Enter');
+  await expect(text).toBeVisible();
+  await expect(text).toHaveText(bundled!);
+  await row.locator('summary').press('Space');
+  await expect(text).toBeHidden();
   await select(page,'kr');
   await expect(text).toHaveCount(0);
   expect(requests).toHaveLength(0);
@@ -52,16 +65,18 @@ test('only opening a synopsis requests its edition, and a language switch keeps 
     if (locale !== 'kr') await select(page,locale);
     await expect(text).toHaveAttribute('lang',storyLanguageTags[locale]);
     if (locale !== 'en') await expect(text).toHaveText(expected('main_0',0,locale));
-    else await expect(text).toHaveText(/[a-zA-Z]{4}/);
+    else await expect(text).toHaveText(bundled!);
     await expect(row.locator('details [role="status"]')).toHaveCount(0);
     expect(await text.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   }
   expect(requests.every(url => new URL(url).origin === new URL(page.url()).origin && !new URL(url).search)).toBe(true);
   expect(requests.some(url => url.includes('/synopses/en/'))).toBe(false);
   await row.locator('summary').press('Space');
-  await expect(text).toHaveCount(0);
+  await expect(text).toHaveText(bundled!);
+  await expect(text).toBeHidden();
   const count = requests.length;
   await select(page,'cn');
+  await expect(text).toHaveCount(0);
   expect(requests).toHaveLength(count);
   await row.locator('summary').press('Enter');
   await expect(text).toHaveText(expected('main_0',0,'cn'));
@@ -103,6 +118,8 @@ test('a delayed translation cannot replace a newer edition and a corrupt respons
 });
 
 test('hidden stories and archive endings use their exact addresses, including known Taiwan gaps', async ({ page }) => {
+  const requests:string[] = [];
+  page.on('request', req => { if (req.url().includes('/synopses/')) requests.push(req.url()); });
   for (const [id,index] of [['act13side',24],['rogue_1',1],['rogue_2',13],['rogue_6',9],['act21mini',0]] as const) {
     await page.goto('/story?view=list&chapter=' + id);
     const row = episode(page,id,index);
@@ -110,6 +127,16 @@ test('hidden stories and archive endings use their exact addresses, including kn
     if (id === 'rogue_1') {
       await expect(page.locator('.story-chapter-part')).toHaveCount(5);
       await expect(page.locator('.story-chapter-part summary')).toHaveCount(4);
+    }
+    if (id === 'act13side') {
+      await select(page,'en');
+      await expect(row.locator('details p')).toHaveCount(0);
+      expect(requests).toHaveLength(0);
+      await row.locator('summary').click();
+      await expect(row.locator('details p')).toHaveText(expected(id,index,'en'));
+      expect(requests.every(url => url.endsWith('/synopses/en/0.json'))).toBe(true);
+      await row.locator('summary').click();
+      await expect(row.locator('details p')).toHaveCount(0);
     }
     await select(page,'tw');
     await row.locator('summary').click();
