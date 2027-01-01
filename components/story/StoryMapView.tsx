@@ -6,6 +6,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { lineDrawing, withManga, type StoryElement, type StoryMap, type StoryText } from '@/lib/story/storyMap';
 import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
+import type { StoryChapters } from '@/lib/story/storyChapters';
 import type { ShelfControls } from './StoryLibrary';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
@@ -126,6 +127,7 @@ export function Line({ element, scale = 1 }: { element: Extract<StoryElement, { 
 /** Opening a chapter's popup (pages/story.tsx), for a chapter Timo's sections are known for; any
  *  other story links straight into the reader, as before. */
 export interface ChapterOpener {
+  sections?: StoryChapters;
   manga: ReadonlyMap<string, ShelfBook>;
   has: (story: string | undefined) => boolean;
   open: (story: string) => void;

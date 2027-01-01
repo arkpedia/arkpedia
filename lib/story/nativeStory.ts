@@ -1,4 +1,5 @@
 import { LOCAL_STORY, storyReleaseUrl } from './storyRelease';
+import catalogue from '../../config/story-catalogue-supplement.json';
 import { assignStoryRowIds, storyDialogue } from './storyDialogue';
 import { cleanStoryText as clean, speechText, textCommand, type StoryTextCue } from './storyText';
 import itemArt from './storyItems.json';
@@ -275,6 +276,19 @@ export function parseNativeStory(text: string, frames?: Record<number, StoryFram
   return lines;
 }
 export function nativeScriptUrl(revision: string, path: string): string {
+  if (revision === catalogue.source && /^uniequip_\d{3}_[a-z0-9_]+$/.test(path)) {
+    return `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/${revision}/en/gamedata/excel/uniequip_table.json`;
+  }
+  if (revision === catalogue.archiveRevision) {
+    if (!/^activities\/(?:act1sandbox\/level_act1sandbox_(?:entry|ending_[123])|act17d1\/level_act17d1_entry)$/.test(path)) {
+      throw Error('Invalid archived story source.');
+    }
+    return `https://raw.githubusercontent.com/PuppiizSunniiz/ArknightsGameData_YoStar/${revision}/en_US/gamedata/story/${path}.txt`;
+  }
+  if (revision === catalogue.miniRevision) {
+    if (!/^activities\/act13mini\/level_act13mini_st0[1-6]$/.test(path)) throw Error('Invalid archived vignette source.');
+    return `https://raw.githubusercontent.com/akgcc/akgcc.github.io/${revision}/gamedata/en_US/story/${path}.txt`;
+  }
   if (!/^[a-f0-9]{40}$/.test(revision) || !/^(?:activities|obt)\/[a-zA-Z0-9_/-]+$/.test(path) || path.includes('..')) throw Error('Invalid story source.');
   return `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/${revision}/en/gamedata/story/${path}.txt`;
 }
@@ -322,9 +336,25 @@ const completePortraits = new Map(portraitArt.replacements.files.map(name => [na
 const mirroredPortrait = (name: string) =>
   'https://raw.githubusercontent.com/akgcc/arkdata/' + portraitArt.revision + '/assets/avg/characters/' + encodeURIComponent(name);
 
+const archivedLuoArt = 'c3e445e67f358120b445f98e9f59cc3ca65d0a5d';
+
 /** Reject arbitrary remote sources and encode fragment markers in the actual PNG names. */
 export function sceneImage(revision?: string, file?: string, character = false): string | undefined {
   if (!revision || !/^[a-f0-9]{40}$/.test(revision) || !file) return;
+  // The Luo collaboration's CGs survive at the NPC archive's revision.
+  // Never use an arbitrary game filename as an alternate source path.
+  if (file === 'images/31_luo_i1.png' || file === 'images/31_luo_i2.png') {
+    if (character || revision !== archivedLuoArt) return;
+    return 'https://raw.githubusercontent.com/fexli/ArknightsResource/6def0f62d59cbdf42f07046cb0064d07c53be578/avgs/'
+      + file.slice('images/'.length);
+  }
+  // The original seventeen face IDs survive in the script. This image
+  // revision lacks their expressions, so display the same static art as
+  // the NPC archive. Future AVG revisions can resolve the exact files.
+  if (character && revision === archivedLuoArt) {
+    if (/^avg_npc_598_1#(?:[1-9]|10)\$1\.png$/.test(file)) return 'https://arknights.wiki.gg/images/Ah_Gen.png?9e5b42';
+    if (/^avg_npc_604_1#[1-7]\$1\.png$/.test(file)) return 'https://arknights.wiki.gg/images/Biu.png?db3987';
+  }
   if (file.startsWith('cutin/')) {
     if (!character || !/^cutin\/characters\/cutin_char_\d+\.png$/.test(file) || !cutinArt.files.includes(file)) return;
     return 'https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/' + cutinArt.revision + '/assets/dyn/' + file;

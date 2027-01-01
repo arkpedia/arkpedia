@@ -49,6 +49,15 @@ test('the weather observer only pauses the offscreen canvas and never requests a
   assert.doesNotMatch(text, /\b(?:onMore|loadMore|nextPage|setPage|setShown|fetch|LoadOnScroll)\b/);
 });
 
+const terms = path.join('components', 'story', 'StoryTerms.tsx');
+test('the glossary marks a visible term as encountered without requesting another page', () => {
+  const { text } = sources.find(({ file }) => file === terms)!;
+  assert.match(text, /observer\.observe\(node\)/);
+  assert.match(text, /entry\.isIntersecting && entry\.intersectionRatio > 0/);
+  assert.match(text, /encounter\(topic\.id, row\)/);
+  assert.doesNotMatch(text, /\b(?:onMore|loadMore|nextPage|setPage|setShown|fetch|LoadOnScroll)\b/);
+});
+
 test('lists watch the reader through the one loader', () => {
   // A list with its own IntersectionObserver is how /skins' copy came to differ from every
   // other list's button. The entries below observe visibility/sticky state rather than
@@ -60,6 +69,7 @@ test('lists watch the reader through the one loader', () => {
     path.join('components', 'ui', 'LoadOnScroll.tsx'),
     thumbnail,
     weather,
+    terms,
     path.join('components', 'skins', 'SkinShelf.tsx'),
     path.join('components', 'events', 'EventBannerChibiLounge.tsx'),
     path.join('components', 'events', 'EventDormPreview.tsx'),

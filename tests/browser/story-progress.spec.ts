@@ -21,7 +21,7 @@ test('opening and toggling parts persists progress; complete stages and stories 
   const popup = page.waitForEvent('popup');
   await collapse.getByRole('link', { name: /^Timo .*before the operation/ }).click();
   await (await popup).close();
-  await expect(collapse.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(collapse.getByRole('button', { name: /before the operation as unread/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(collapse).not.toHaveClass(/is-read/);
   await collapse.getByRole('button', { name: /after the operation as read/ }).click();
   await expect(collapse).toHaveClass(/is-read/);
@@ -91,13 +91,15 @@ test('manual progress changes stay synchronized across tabs', async ({ page, con
   await other.goto('/story?chapter=main_0');
   const row = page.locator('.story-chapter-row').filter({ hasText: 'Collapse' });
   const otherRow = other.locator('.story-chapter-row').filter({ hasText: 'Collapse' });
+  const otherBefore = otherRow.getByRole('button', { name: /before the operation as (?:un)?read$/ });
+  const otherAfter = otherRow.getByRole('button', { name: /after the operation as (?:un)?read$/ });
   await row.getByRole('button', { name: /before the operation as read/ }).click();
-  await expect(otherRow.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
-  await otherRow.getByRole('button', { name: /after the operation as read/ }).click();
+  await expect(otherBefore).toHaveAttribute('aria-pressed', 'true');
+  await otherAfter.click();
   await expect(row).toHaveClass(/is-read/);
   await row.getByRole('button', { name: /before the operation as unread/ }).click();
-  await expect(otherRow.getByRole('button').first()).toHaveAttribute('aria-pressed', 'false');
-  await expect(otherRow.getByRole('button').last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(otherBefore).toHaveAttribute('aria-pressed', 'false');
+  await expect(otherAfter).toHaveAttribute('aria-pressed', 'true');
   await other.close();
 });
 

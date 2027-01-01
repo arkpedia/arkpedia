@@ -9,6 +9,12 @@ const assetUrl = (repository, path) => assetCdn.template.replace('{repository}',
 const { loadPageCatalogue } = require('./scripts/content/page-catalogue.cjs');
 const pageCatalogue = loadPageCatalogue(__dirname);
 const contentPageRoutes = pageCatalogue.flatMap(page => page.key ? [page.key, page.route] : []);
+// Webpack inlines these JSON imports in the Story modules. Next also
+// traces the source paths of components shared with account and manga
+// pages. A Worker only needs the bundled copies, never the build cache.
+const bundledStoryIndexes = ['aliases', 'related-links', 'stage-links', 'stage-modes', 'storylines']
+  .map(name => '.cache/story-supplement/' + name + '.json');
+const storyWordCounts = ['anchor', 'catalogue'].map(name => '.cache/story-supplement/' + name + '-words.json');
 const { ClientDataGuard } = require('./scripts/build/client-bundle-guard.cjs');
 const { contentPointer } = require('./scripts/content/content-channel.cjs');
 const { routes: pilotRouteAliases } = require('./config/pilot-route-aliases.json');
@@ -154,7 +160,8 @@ const nextConfig = {
   },
   outputFileTracingExcludes: {
     ...Object.fromEntries([...contentPageRoutes, ...Object.values(pilotRouteAliases)].map((route) => [route === '/' ? '/index' : route, [
-      'data/**/*', 'public/**/*', '.env*',
+      'data/**/*', 'public/**/*', '.env*', ...bundledStoryIndexes,
+      ...(route === '/story' ? storyWordCounts : []),
     ]])),
     // These endpoints are hard-blocked outside `next dev`; local tool inputs
     // and cached results must never be packaged into a deployed function.

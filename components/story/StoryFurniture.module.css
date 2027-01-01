@@ -1,0 +1,59 @@
+.browser {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  font: 500 15px/1.45 var(--font-body);
+}
+.browser p { margin: 0; color: var(--utility-muted); }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; flex-shrink: 0; }
+.failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.results {
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.results details + details { border-top: 1px solid var(--line-soft); }
+.results summary, .entries a {
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 10px 3px;
+  overflow-wrap: anywhere;
+  list-style: none;
+}
+.results summary::-webkit-details-marker { display: none; }
+.results summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 4px auto;
+  border: solid var(--utility-link);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.results details[open] > summary::after { transform: rotate(225deg); }
+.results summary:hover, .entries a:hover { background: var(--teal-dim); }
+.browser .results :is(summary, a):focus-visible { outline-offset: -2px; }
+.copy { display: grid; gap: 3px; overflow-wrap: anywhere; white-space: pre-line; }
+.copy > span { color: var(--utility-muted); font-weight: 400; }
+.results summary strong { font-size: 18px; }
+.copy small, .entries a, .results details[open] > summary strong { color: var(--utility-link); }
+.entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 4px 14px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--line-soft);
+}
+.entries a { justify-content: space-between; text-decoration: none; }
+.entries .copy { padding: 8px 2px; font-size: 15px; line-height: 1.5; }
+.entries .copy > span { color: var(--utility-ink); }
+.entries .copy + .copy { border-top: 1px solid var(--line-soft); }
+@media (max-width: 379px) {
+  .controls { grid-template-columns: minmax(0, 1fr); }
+}

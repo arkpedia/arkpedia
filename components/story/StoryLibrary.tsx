@@ -8,13 +8,16 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { SHELF_DEFAULTS, storyShelf, type ShelfEntry, type ShelfFilters } from '@/lib/story/storyShelf';
 import { STORY_CATEGORIES, storySeason, type StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import { nativeReaderUrl } from '@/lib/story/nativeStory';
+import { returningGuide } from '@/lib/story/nextGuideReturn';
 import { savedLineNumber } from '@/lib/story/storyRowAddress';
+import { useStoryMarks } from '@/lib/story/storyMarks';
 import type { StoryMap } from '@/lib/story/storyMap';
 import type { ChapterOpener } from './StoryMapView';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useStoryWords } from './useStoryWords';
 import { FavoriteList } from './StoryFavorites';
+import { NextTool, ReadingTools } from './StoryLibraryTools';
 import styles from './StoryLibrary.module.css';
 
 export type ShelfControls = [ShelfFilters, (changes: Partial<ShelfFilters>) => void];
@@ -25,8 +28,9 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
 }) {
   const { t } = useStoryWords();
   const { q, category } = filters;
-  const [dense, setDense] = useState(false);
+  const [dense, setDense] = useState(() => returningGuide()?.dense ?? false);
   const search = useRef<HTMLInputElement>(null);
+  const marks = useStoryMarks();
   const officialStories = useOfficialStoryTitles();
   const officialNames = useOfficialRecordNames();
   const pictures = useMemo(() => new Map(map.elements.flatMap(element => element.type === 'picture' && element.link?.story && element.image ? [[element.link.story, element.image]] : [])), [map]);
@@ -37,21 +41,25 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
       const prefix = entry.category === 'main' ? name.match(/^Chapter [0-9]+: /)?.[0] : undefined;
       const progress = chapters.progress?.(entry.id);
       const started = progress?.kind === 'unread' && chapters.bookmarks.has(entry.id);
-      return { ...entry, name, prefix, lang: title ? officialStories.lang : undefined, progress,
+      return { ...entry, name, prefix, lang: title ? officialStories.lang : undefined, progress, mark: marks[entry.id],
         state: started ? 'partial' as const : progress?.kind };
     });
     const comics = (map.manga ?? []).map(comic => {
       const book = chapters.manga.get(comic.id);
       return { id: comic.id, title: comic.title, url: comic.url, category: 'manga' as const, releaseDate: comic.releaseDate,
-        name: book?.title.text ?? comic.title, lang: book?.title.lang,
+        name: book?.title.text ?? comic.title, lang: book?.title.lang, mangaChapters: comic.chapters,
         progress: comic.chapters ? book?.status : undefined, state: comic.chapters ? book?.state : undefined };
     });
     return [...stories, ...comics];
-  }, [chapters, entries, map, officialStories, officialNames]);
+  }, [chapters, entries, map, officialStories, officialNames, marks]);
   const images = useMemo(() => new Map([...pictures, ...(map.manga ?? []).flatMap(comic => comic.image ? [[comic.id, comic.image] as const] : [])]), [pictures, map]);
   const options = [{ value: '', label: t('library.allCategories', { count: all.length }) }, ...STORY_CATEGORIES.map(([value]) => ({ value, label: t('library.categoryCount', { category: t(`category.${value}`), count: all.filter(entry => entry.category === value).length }) }))];
-  const { groups, matches, sort, status } = useMemo(() => storyShelf(all, filters, officialNames.lang), [all, filters, officialNames.lang]);
+  const { groups, matches, sort, status } = useMemo(() =>
+    storyShelf(all, filters, officialNames.lang, chapters.sections, officialStories.section),
+  [all, filters, officialNames.lang, chapters.sections, officialStories]);
   const count = matches.length;
+  const empty = !all.length ? 'library.unavailable' : category || q.trim() ? 'library.none'
+    : status === 'later' ? 'library.laterEmpty' : status === 'rated' ? 'library.ratedEmpty' : 'library.none';
   const latest = chapters.bookmarks.values().next().value;
   const resume = latest && matches.find(entry => entry.id === latest[0]);
   const change = (patch: Partial<ShelfFilters>) => {
@@ -60,14 +68,17 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
   };
   return <div className="story-library" data-dense={dense}>
-    <StickyControls className="story-library-tools">
+    <StickyControls className={`story-library-tools ${styles.toolbar}`}>
       <StyledSelect menuMinWidth={288} className="story-category-menu" label={t('library.category')} value={category} onChange={category => change({ category })} options={options}
         renderValue={option => option.value ? t(`category.${option.value as typeof STORY_CATEGORIES[number][0]}`) : t('library.categories')} />
-      <SearchInput inputRef={search} className="story-library-search" label={t('library.search')} value={q} onChange={q => change({ q })} placeholder={t('library.find')} />
+      <SearchInput inputRef={search} className={`story-library-search ${styles.query}`} label={t('library.search')} value={q} onChange={q => change({ q })} placeholder={t('library.find')} />
       <StyledSelect className="story-status-menu" label={t('library.status')} value={status} onChange={status => change({ status })}
         options={[
           { value: '', label: t('library.allStatuses') },
+          { value: 'later', label: t('library.later') },
+          { value: 'rated', label: t('library.rated') },
           { value: 'hide-read', label: t('library.hideRead') },
+          { value: 'hide-unread', label: t('library.hideUnread') },
           { value: 'unread', label: t('progress.unread') },
           { value: 'partial', label: t('chapter.started') },
           { value: 'read', label: t('progress.read') },
@@ -79,7 +90,11 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
           { value: 'oldest', label: t('library.oldestFirst'), short: t('library.oldest') },
           { value: 'title', label: t('library.title'), short: t('library.title') },
         ]} renderValue={option => option.short} />
-      <span className="hint story-library-count" role="status">{t('library.count', { count })}</span>
+      <NextTool entries={all} matches={matches} sections={chapters.sections} filters={filters} />
+      <div className={styles.summary}>
+        <span className="hint story-library-count" role="status">{t('library.count', { count })}</span>
+        <ReadingTools entries={all} sections={chapters.sections} />
+      </div>
       <FavoriteList library />
       <button type="button" className="btn-bare story-density" aria-pressed={dense} onClick={() => setDense(!dense)}
         title={t('library.dense')} aria-label={t('library.dense')}>
@@ -93,7 +108,7 @@ export default function StoryLibrary({ entries, map, chapters, filters: [filters
       <span>{resume.name}</span>
       <small>{t('chapter.savedLine', { line:savedLineNumber(...latest) })} →</small>
     </Link>}
-    {!count && <p className="hint" role="status">{t(all.length ? 'library.none' : 'library.unavailable')} <button type="button" className="ghost btn-sm" onClick={() => { change(SHELF_DEFAULTS); search.current?.focus({ preventScroll: true }); }}>{t('library.clear')}</button></p>}
+    {!count && <p className="hint" role="status">{t(empty)} <button type="button" className="ghost btn-sm" onClick={() => { change(SHELF_DEFAULTS); search.current?.focus({ preventScroll: true }); }}>{t('library.clear')}</button></p>}
     <StoryResults key={`${category}:${q}:${sort}:${status}`} groups={groups} category={category} count={count} images={images} chapters={chapters} />
   </div>;
 }
@@ -108,7 +123,7 @@ function StoryResults({ groups: source, count, images, chapters, category }: {
   const words = useStoryWords();
   const { lang } = useOfficialRecordNames();
   const date = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }), [lang]);
-  const [visible, setVisible] = useState(BATCH);
+  const [visible, setVisible] = useState(() => Math.max(BATCH, returningGuide()?.visible ?? 0));
   let offset = 0;
   const groups = source.filter(group => group.entries.length).map(group => {
     const dated = group.id === 'newest' || group.id === 'oldest';
@@ -133,11 +148,13 @@ function StoryResults({ groups: source, count, images, chapters, category }: {
             const read = entry.state === 'read';
             const state = entry.state === 'partial' && progress?.kind === 'unread' ? words.t('chapter.started') : progress && words.progress(progress);
             const season = storySeason(entry.id);
+            const later = entry.mark?.later && words.t('library.later');
+            const stars = entry.mark?.stars ? words.t('library.stars', { count: entry.mark.stars }) : undefined;
             const released = group.dated && (entry.releaseDate ? date.format(new Date(entry.releaseDate)) : words.t('library.unknownDate'));
             return <li key={entry.id}><a className={`story-list-card${read ? ' is-read' : ''}`}
               data-read-state={entry.state}
               data-just-read={(read && chapters.justRead?.(entry.id)) || undefined}
-              aria-label={prefix ? [name, state, released].filter(Boolean).join(' ') : undefined}
+              aria-label={prefix ? [name, entry.matchedPart?.label, state, later, stars, released].filter(Boolean).join(' ') : undefined}
               href={comic ? comic.url : popup ? `/story?chapter=${encodeURIComponent(entry.id)}` : entry.url}
               target={popup || comic ? undefined : '_blank'} rel={popup || comic ? undefined : 'noopener noreferrer'}
               onClick={event => {
@@ -151,12 +168,15 @@ function StoryResults({ groups: source, count, images, chapters, category }: {
                   <span lang={entry.lang}>{name.slice(prefix?.length ?? 0)}</span>
                   {!popup && !comic && <span aria-label={words.t('library.newTab')}>↗</span>}
                 </span>
-                {(prefix || season || progress || released) && <span className="story-list-meta">
+                {entry.matchedPart && <span className="story-chapter-prefix">{entry.matchedPart.label}</span>}
+                {(prefix || season || progress || released || later || stars) && <span className="story-list-meta">
                   {season && <span className="story-chapter-prefix">{season}</span>}
                   {prefix && <span className="story-chapter-prefix">{prefix.trimEnd().slice(0, -1)}</span>}
                   {progress && <span className="story-list-progress">{comic?.bookmark && comic.state === 'partial'
                     ? words.t('shelf.bookmark', { chapter: comic.bookmark.chapter, page: comic.bookmark.page })
                     : state}</span>}
+                  {later && <span className="story-chapter-prefix">{later}</span>}
+                  {stars && <span className="story-list-progress">{stars}</span>}
                   {released && (entry.releaseDate ? <time className={styles.date} dateTime={entry.releaseDate}>{released}</time>
                     : <span className={styles.date}>{released}</span>)}
                 </span>}

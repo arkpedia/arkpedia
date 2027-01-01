@@ -1,5 +1,6 @@
 import type { StoryLine } from './nativeStory';
 import type { StoryAnswers } from './storyChoices';
+import { canonicalStoryPart } from './storyAliases';
 
 export const STORY_REPLIES_KEY = 'arkpedia.story-replies.v1';
 export const STORY_REPLIES_EVENT = 'arkpediaStoryRepliesChanged';
@@ -67,7 +68,7 @@ export function readReplies(id: string, part: number, revision: string, lines: S
   const replies: StoryAnswers = {};
   try {
     const rows = parseStoryReplies(localStorage.getItem(STORY_REPLIES_KEY));
-    const saved = rows ? rows.find(row => row.id === id && row.part === part)
+    const saved = rows ? rows.find(row => row.id === id && (row.part === part || canonicalStoryPart(id, row.part) === part))
       : JSON.parse(localStorage.getItem(legacyKey(id, part)) || 'null');
     if (saved?.revision === revision) lines.forEach((line, n) => {
       const option = saved.answers?.[n];

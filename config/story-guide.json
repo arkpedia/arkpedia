@@ -1,0 +1,14 @@
+{
+  "repository": "arkpedia/arkpedia-data",
+  "revision": "30273938f32470dc50bb38ec64b40c0aa8fe63e2",
+  "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "sha256": "ca9cd54cd7132bfeb2e08eca4a1933199eddef83cdf9548a88903b5282b8742e",
+  "hashes": {
+    "en": "6db3cf2ad84a76b3d457a4257ef6fa4cc5308d32b54d6b3f409fb5e4ca31ebe0",
+    "jp": "76d6e25a8ce323f2b0f0ce66f4ea69ec4e37fdb028c544f874df6a2f996eaeaa",
+    "kr": "0d193e7e89e7cfb78c23ac1a2faaa010f062c4f60012d976772d289474b217a5",
+    "cn": "b46933a24406a719f773523cea212b27c85063951163b7d626ee75065124b8f0",
+    "tw": "46cd630bfded745feea66e6cf558de3c46f982c895efd05752dfc5d99c37fb61"
+  }
+}

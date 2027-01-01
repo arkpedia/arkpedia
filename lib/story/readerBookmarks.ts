@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { canonicalStoryPart, isStoryPartRead, listedStoryPart } from './storyAliases';
 
 export const READER_BOOKMARKS_KEY = 'arkpedia.reader-bookmarks.v1';
 export const READER_BOOKMARKS_EVENT = 'arkpediaReaderBookmarksChanged';
@@ -109,12 +110,19 @@ export function useReaderBookmarks() {
 }
 
 export function readStoryLine(chapter: string, part: number): number | undefined {
-  return snapshot().find(([id, index]) => id === chapter && index === part)?.[2];
+  // Preserve a deep link's own position. The primary menu can resume
+  // whichever address of a verified pair the reader used most recently.
+  return snapshot().find(([id, index]) => id === chapter && (index === part || canonicalStoryPart(id, index) === part))?.[2];
 }
 
 /** A marked or no longer published episode must never displace the next unread one. */
 export function resumeStory(rows: ReaderBookmark[], chapter: string, parts: number[], completed: number[] = []) {
-  return rows.find(([id, part]) => id === chapter && parts.includes(part) && !completed.includes(part));
+  for (const row of rows) {
+    const [id, part, line] = row;
+    if (id !== chapter || isStoryPartRead(id, part, completed)) continue;
+    const visible = listedStoryPart(id, part, parts);
+    if (visible !== undefined) return visible === part ? row : [id, visible, line] as ReaderBookmark;
+  }
 }
 
 function save(row: ReaderBookmark): boolean {

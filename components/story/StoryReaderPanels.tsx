@@ -181,6 +181,7 @@ function Panel({ panel, revision, index, turn, itemFocus }: Playback & { panel:S
       <ContentImg alt="" src={sprite} data-panel-sprite={shape === 'horizontal' ? 'horizontal' : ''}
         data-padded-portrait={paddedPortrait(sprite)} />)}
     {ambient && timing && <div className={styles.atmosphere} data-story-ambient={ambient} data-motif={motif}
+      data-story-scan={ambient === 'signal' && entered || undefined}
       style={{ '--hit-delay':(entered ? start + (timing.delay ?? 0) : 0) + 's', '--hit-time':lifetime + 's' } as CSSProperties}>
       <StoryParticles key={String(turn)} cue={{ kind:'ambient', motif }} type={ambient} duration={lifetime} />
     </div>}

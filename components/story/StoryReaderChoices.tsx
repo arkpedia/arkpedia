@@ -8,8 +8,9 @@ import styles from './StoryReader.module.css';
 
 export type AnswerChoice = (line: number, option: number) => void;
 
-export default function StoryReaderChoices({ line, number, answer, choose, active, size, pending }: {
+export default function StoryReaderChoices({ line, number, answer, choose, active, size, pending, english }: {
   line: StoryLine; number: number; answer?: number; choose: AnswerChoice; active: boolean; size?: number; pending?:boolean;
+  english?:StoryLine;
 }) {
   const t = useSiteText(STORY_TEXT);
   const group = useRef<HTMLDivElement>(null);
@@ -36,7 +37,8 @@ export default function StoryReaderChoices({ line, number, answer, choose, activ
   }, [active, choose, line, number, pending]);
 
   return <div ref={group} data-reader-choice={number} data-line={size ? line.rowId ?? number : undefined}
-    role="group" aria-label={t('reader.choice')} className={styles.replies} style={{ fontSize: size }}>
+    role="group" aria-label={t('reader.choice')} aria-current={active && !size ? 'step' : undefined}
+    className={styles.replies} style={{ fontSize: size }}>
     {line.decision?.map(({ label }, option) => <button type="button" className="btn-bare" key={option}
       data-answer={option} aria-pressed={answer === option} disabled={pending}
       aria-keyshortcuts={active && !pending && option < 9 ? line.decision?.length === 1 && answer === undefined ? '1 ArrowRight' : String(option + 1) : undefined}
@@ -54,7 +56,8 @@ export default function StoryReaderChoices({ line, number, answer, choose, activ
       }}
       onClick={() => choose(number, option)}>
       <span aria-hidden="true">{option + 1}</span>
-      <span>{label}</span>
+      <span>{label}{english?.decision?.[option] && english.decision[option].label !== label &&
+        <span className={styles.parallel} lang="en" data-script-english="">{english.decision[option].label}</span>}</span>
       <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7">
         <path d={answer === option ? 'M3 10l5 5 9-10' : 'M7 4l6 6-6 6'} />
       </svg>

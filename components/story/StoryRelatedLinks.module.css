@@ -1,0 +1,21 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-h);
+  color: var(--link);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  font: 600 13px/1.3 var(--font-body);
+}
+.link:hover { text-decoration: underline; }
+.collection { flex: 1 1 210px; min-width: 0; max-width: 100%; align-self: flex-start; }
+.collection summary {
+  width: fit-content;
+  color: var(--link);
+  min-height: var(--control-h);
+  line-height: var(--control-h);
+  font-weight: 600;
+  cursor: pointer;
+}
+.collection div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }

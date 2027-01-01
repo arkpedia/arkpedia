@@ -1,0 +1,440 @@
+{
+  "repository": "arkpedia/arkpedia-data",
+  "revision": "64e676afa96f9585721575d7efd1ff8cd4f20f26",
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+  "languages": {
+    "en": {
+      "sha256": "30c2e2c6c1f3d33d79828406b115f1d82e50871839a7808e8d755314e86b76cd",
+      "digests": {
+        "0": "83e0938a793578d9d1912bd7e9e6301f104c94565b62fe883c4d67070982c830",
+        "1": "01dfeae2f409021a39ca0ac379658cc30be2cf2242c3fcccbf7ac706c6de072b",
+        "2": "44ab021f748e31f320d6a6885a30889c4beb52d73c0d652d219a760e017158be",
+        "3": "d32793dc8c0b1c40756aaaf39bf3a91c4c4d0d02437d05e8d10619c9a3730616",
+        "4": "9c1dc1fd98c9d20250219157e4f7ed6f0a2f83c39b6e78e545f3c7698f0025bc",
+        "5": "d4e94ad7eba34055aabfbc8eec9d90980cc8c47eeaaa52028b9b97c52d54da08",
+        "6": "f95140781abad6adb181dc650c3057a42fbb61d80a4c04dc4f5bd8eacdb68cb5",
+        "7": "1834c6df5ca3d2e2db99c46dd06e5ea1a47fad8197f49deedcc50ac063c61837",
+        "8": "0e4de7e913a9648947c30a340bb20f8013c6f9113a466fbfc3558a7dc2298e66",
+        "9": "13debe8200f59833731ad61cb1adfdce8f6a524e699dfe39b95d09acc7e9b5bf",
+        "10": "badc27f84027fd54eb67dbfbaa1146cf9a85ab82c9d0df720fca4f4701a32565",
+        "11": "3e8a7b3b1867e67a29d4b6d3b4ee6d3bd12fe9f40d8b0f1d9e4de730e394f77e",
+        "12": "7c827be6d6648547ad7191274b3bc88445629830f0fee376a3e1b4e20b99d581",
+        "13": "f92af473fb7930897ecfd269b0c3c05c4fc59a6be979e840baa84768fb83a033",
+        "14": "5779388693135dbf833a8e6f936d290444e13a800114eb333ab95f256f8b310c",
+        "15": "1e6569bdf4e9c81e91b81ab766f173ee198e8a0090b7aee4fbaebd0e92e9af7a"
+      }
+    },
+    "jp": {
+      "sha256": "9c66b2936c616ed0aff7cba519942dcc680ab678ebbdf02e787608a13b3adcbd",
+      "digests": {
+        "0": "d755d2a309982770ecb7faa93f90a2c0dddefb684ca7830251ba2083299252f5",
+        "1": "aec1c93b8970128256e959c85f4c91772b03a30138a5eae1d69be313cb1fd4b2",
+        "2": "3e560b24aa24390ce35988b1ef936ee4dda4a69234c2f4ebef3b9b8eeac850a5",
+        "3": "e03b5eaa047f72533c117e0838f8c83cac1200be3ab727c9e227c926b25a71a4",
+        "4": "0281ed0a8686f47a4707f9afe603c0f6cb61437e43baad8969418295ed8e6b2d",
+        "5": "76f171a6eb5f5a6d2ac98d7c53763133abfb8596434362226f7a71467d053550",
+        "6": "1f5a8a354f3b174d53f0b6796ae2939fd17907b7a3784fd91306775f37487808",
+        "7": "9b6571e3083ef33870b50d979e858a8b4a6b7994d1f40123202d7a5a374f9786",
+        "8": "47fe325cf289d7b656e55d69867368afb0fe43d625d6c2052110b2d8501d1a5b",
+        "9": "8cae078c82f1a4dc0c00a5d45088f2eb0866fdbcfeca8ddd72fdea5718e10851",
+        "10": "3b7ffde9a2ef149251b711ddde9c1afdc904e82bc8300bab498a7171133176fa",
+        "11": "f63236791c94e0ad555ca544ef1efd00cd1d73b9216e45fbbd099c7edf94154c",
+        "12": "ec4457ee5270aa4f1c4f025c21343f7be8ffd2d0484102f675ba2c17960f5ec9",
+        "13": "6ab604c50ae7fbbf3d33360fe4b5d4777a496ca658f8b067edf35065c256975f",
+        "14": "179981ce4eef468dca3180d825ab84fdfe86360cd4af4ac74c5af0d1a3f8def6",
+        "15": "00023e8f60678d6cbff657dd291f7112591e704e95d48a66353e680d932e44f2"
+      }
+    },
+    "kr": {
+      "sha256": "c8425939b3473c9bff10fb890fd13203703cfcb06b51973c788f49c4324d5fbb",
+      "digests": {
+        "0": "e2f0ba06277a80dd84e4e31e7254eea8440cf54f7f8ca1e9f7e77b825b5411ea",
+        "1": "ad406facc68c688a9cf90b6812fc03fd1e1aef957c00bbe1017084d2c6af0307",
+        "2": "ea060c7045a6756ecb22f5b3878d98cd264776aa58780db4141bca74615fe2d4",
+        "3": "fbbd3195e6ed3f11a6ef9e85e89954c232c6ad0261c7e4d01877a499400ae15f",
+        "4": "623245a6ffbb82c4f0cdef3eebcd568a7bf74f5f6e7bf37aa7690e11357af05b",
+        "5": "1d8560b96c8ead198525e34ec5b563473655747657fdbedd68a88452e8fe70d5",
+        "6": "8c6a679bf2f3b85348bd71cf62dc4c33560c058c5b5dff91b11d523a2bc4b035",
+        "7": "1d050533785d8e83611a4c87babe1c9462a34604c68aae482889a8bc42da463b",
+        "8": "a6b9b7d259414c39579dd3e97d3ed153fc3bf4db772a47c9344f0ae71803d4cb",
+        "9": "6c7a3ab013bbcea2b28b961ff76c8d02127bfad057deea749537f6b61618d33e",
+        "10": "27e1fc701a3db6ea1c07c48dd97452099343f07d8ecf841d498f96b6805cb707",
+        "11": "445c50cfff53c55ee9ee5d9ddf910b182e3753106e58f0a6fdd90da6e6242bf6",
+        "12": "18ff17d9b8f05a95012f132aaaa68cac249568f9ca5a34e185d10e56b12766f6",
+        "13": "581bbea7bade737de3c2ed7f09e37ba14735409f6c3030b830e66f1b5ea321c7",
+        "14": "7c3260a4bd598f636e27e3d698fafbce9466f02286a5bafa11f7847353bd6c7d",
+        "15": "48f6b061dc51e59c98b6986772c61f45fa7d8d7f0e9c06463df4323553a3c26c"
+      }
+    },
+    "cn": {
+      "sha256": "10fdc5157016982a6c29c3d2cb3a51fb752e899b1e5aac5e24304e2d203a2fb1",
+      "digests": {
+        "0": "1b7982c28790e1352f739c2a16f31867c9c06e132a44ab868e5746f9b7294076",
+        "1": "06c525f2c25d8386d77d5296c14119c0e774ed230a3f03201fda23a1c3d4750b",
+        "2": "c0da98ed3718b2cb47bef2b3d67d708714ada19ccb45509357ed4bf312a3e175",
+        "3": "8b4df993850663a2673bbadee6edeeeb3ab8d816a39ae57cb54aa0ee85cfa36f",
+        "4": "f975eefc45adf19db0ad54b3ce01baa847a18625629db0a20012b4b424b3f47d",
+        "5": "6e611af164f0cfb8ad5f20d4470a9b07160ae96aabf028b3b554b5ebe042e84e",
+        "6": "f3b7b35f25c028f3dc0eab6f256f0485a21dfea03c4b90893ee5f387af28e305",
+        "7": "5ddf06c5084c3fed8b2ff9613ff8d7185136dac575b92d4219165f5f03884186",
+        "8": "d4aca94d1c6d502e0b2fd843e821e2c03e3f2378447c0886e67da02b731ac134",
+        "9": "9844cdf38f3cd059da70c4b877aeabc3cfc17aa697534a5029733c64b87e7ada",
+        "10": "2f039c2efcd01db37a7d78e29d65ce8f1272cc855967b7b0c29fe5d315543281",
+        "11": "a4595838341746ab115f13425b102f013ca8d1fb6e9986829f618f0afa52fb1a",
+        "12": "bbf1718d42f47504f1352de1743ad31ca0e6307f655545b08084e2864bdd24a0",
+        "13": "23daa72f9300e88a3b45a0b2f31761df0a758eeb604dff4dba2e1c0c3ec433be",
+        "14": "8013e4e3285f2cfd779798bf413074552b749ea7bf3646746b34ecdb743e116b",
+        "15": "aa4d48bc2465a54c46fea73ddaa0f72844359f41411acd5b18afd2a501466d55"
+      }
+    },
+    "tw": {
+      "sha256": "927cd6e0117b0c6851edb13b37ac47d36fca6ff67bd1713157ed4cfb04faa38e",
+      "digests": {
+        "0": "0603bdbd42c50b0455ae66002d2ff1e2ad74757478b4158ff813dc9da67070ac",
+        "1": "58b76269a3f90312078195b29ccee71ea0d006e10c243d4dfaed378e086267e7",
+        "2": "eac231917a41cfdba13255e451aa2b62cc7e6e523d51f0823b02a94044624e46",
+        "3": "07810302810b802443b4213b867342438cc0a693d129d93b79d834709ab0a402",
+        "4": "17caf651527b947f406140b6c8d84fd22567206e369be4c487cf0b94625a7c39",
+        "5": "9266ece7f4e00848b484062dcade9fe64658fe79f9d1183fc827ca0ab7b9e089",
+        "6": "53481ad92cf06c94aa84b986b8c039be9179f9d0cfb36dc71b33f739ca97f32e",
+        "7": "48156520619fcdaec570777654749ee372652f117fa845e49c380d843d63a80d",
+        "8": "26860adfc74ed44cd7413a7f63f4c302794f346be3f4bea18f17ce787b714c5d",
+        "9": "60f0949a3c3853dae7dadba0b6615eca74f364bdeef4000e4047ac018c10ffa4",
+        "10": "a22503b88c93bf68cad08b1153a9869a217055c6958242fe02c9eda7b4f54538",
+        "11": "aec1c6bcb01d445974cb609c32b2893d3b47d2e24ebb8fb1c4cf80529f51f58b",
+        "12": "e81ebe85a44cb187793f8a5869fb542c2307ab9809951fb1698e05b6f55c2b9c",
+        "13": "a0d0a6e09cf47af91a343b9d4e0beb8f2fc308d44311721a5a150688d12f05a9",
+        "14": "49a0a393e10c66adc0de45ad44941ac6c5b441277d6f8e28ad6476b1ccfbbefa",
+        "15": "373cb82212a9adb0c912d75834b34c7de11f9c336575c31e05e1c252efdb3fad"
+      },
+      "missing": [
+        "act13mini_s01"
+      ]
+    }
+  },
+  "index": {
+    "main_0": [
+      ["main_00-01", "0-1", "Collapse", 2],
+      ["tr_01", "TR-1", "Battlefield Treatment", 2],
+      ["main_00-02", "0-2", "Protection", 4],
+      ["tr_02", "TR-2", "Directed Aim", 4],
+      ["main_00-03", "0-3", "Pursuit", 4],
+      ["tr_03", "TR-3", "Precise Strike", 4],
+      ["main_00-04", "0-4", "Brawl", 6],
+      ["tr_04", "TR-4", "Vanguard", 6],
+      ["main_00-05", "0-5", "Corruption", 6],
+      ["main_00-06", "0-6", "Assault", 9],
+      ["tr_05", "TR-5", "Originium Arts", 9],
+      ["main_00-07", "0-7", "Infection", 10],
+      ["tr_06", "TR-6", "AoE Attacks", 10],
+      ["main_00-08", "0-8", "Hunting", 12],
+      ["main_00-09", "0-9", "Nearl", 14],
+      ["tr_07", "TR-7", "Combat Skills", 14],
+      ["main_00-10", "0-10", "Dilemma", 15],
+      ["main_00-11", "0-11", "Blockade Running", 16],
+      ["tr_s_1", "TR-S-1", "Comprehensive Combat Exercise 1", 16]
+    ],
+    "main_1": [
+      ["main_01-01", "1-1", "Isolated Island", 0],
+      ["main_01-02", "1-2", "Sprawl", 0],
+      ["main_01-03", "1-3", "Running Wild", 3],
+      ["main_01-04", "1-4", "Omen", 5],
+      ["main_01-05", "1-5", "Paralysis", 5],
+      ["tr_08", "TR-8", "Obstructions", 5],
+      ["main_01-06", "1-6", "Catastrophe", 6],
+      ["tr_09", "TR-9", "Indirect Protection", 6],
+      ["main_01-07", "1-7", "The Tyrant", 7],
+      ["main_01-08", "1-8", "Resolve", 9],
+      ["tr_10", "TR-10", "Squad Defense", 9],
+      ["main_01-09", "1-9", "Rout", 9],
+      ["main_01-10", "1-10", "Remnants", 11],
+      ["main_01-11", "1-11", "The Forgotten", 11],
+      ["main_01-12", "1-12", "Pyrrhic Victory", 13]
+    ],
+    "main_2": [
+      ["tr_11", "TR-11", "Tactical Blockage", 0],
+      ["sub_02-03", "S2-3", "Blockade-1", 2],
+      ["tr_12", "TR-12", "Casters", 4],
+      ["tr_13", "TR-13", "Proactive Deployment", 6],
+      ["tr_14", "TR-14", "Terrain Attack", 10],
+      ["sub_02-08", "S2-8", "Trap-1", 12],
+      ["main_02-08", "2-8", "No Promises", 14],
+      ["main_02-10", "2-10", "Beyond Cure", 18],
+      ["tr_s_2", "TR-S-2", "Comprehensive Combat Exercise 2", 18]
+    ],
+    "main_3": [
+      ["main_03-01", "3-1", "Meeting", 0],
+      ["tr_15", "TR-15", "Strategic Redeployment", 4],
+      ["main_03-06", "3-6", "Decision", 10]
+    ],
+    "main_4": [
+      ["main_04-03", "4-3", "Artificial Cold", 4],
+      ["main_04-06", "4-6", "Ignorance", 10]
+    ],
+    "main_5": [
+      ["main_05-06", "5-6", "Surprise Attack", 8]
+    ],
+    "main_6": [
+      ["tr_16", "TR-16", "Harsh Environment", 13],
+      ["main_06-15", "6-17", "Winter's End", 26]
+    ],
+    "main_7": [
+      ["tr_17", "TR-17", "Focused Strike", 6],
+      ["main_07-06", "7-8", "Fury of the Silent-1", 10],
+      ["main_07-08", "7-10", "Flames of the Faint", 12],
+      ["main_07-16", "7-18", "Death of a Patriot", 17],
+      ["sub_07-1-1", "S7-1", "Ambush-1", 20]
+    ],
+    "main_8": [
+      ["tr_18", "TR-18", "Civilian Evacuation", 2],
+      ["main_08-03", "R8-3", "Oatstalk, Easily Alight", 3],
+      ["main_08-05", "R8-5", "Cold, Only Perceived", 9],
+      ["main_08-06", "R8-6", "War, Sprawling Without Cease", 13],
+      ["main_08-08", "R8-8", "The Heart, Fickle and Impermanent", 17],
+      ["main_08-09", "M8-6", "Farewell, to Reunite Once More", 20],
+      ["main_08-13", "R8-11", "Snowfall, Blackening the Earth", 27],
+      ["main_08-14", "M8-8", "Awakening, a Dream's End", 30],
+      ["main_08-17", "JT8-3", "Arise, Treading Through Flames", 37]
+    ],
+    "main_9": [
+      ["tr_19", "TR-19", "Ruins Operation", 8]
+    ],
+    "main_10": [
+      ["tr_20", "TR-20", "Below the City Walls", 4]
+    ],
+    "main_11": [
+      ["tr_21", "TR-21", "Twigs", 10],
+      ["main_11-17", "11-19", "To Single Out Fate", 25]
+    ],
+    "main_12": [
+      ["tr_22", "TR-22", "Know Right From Wrong", 1],
+      ["tr_23", "TR-23", "Devil's Temptation", 10]
+    ],
+    "main_13": [
+      ["tr_24", "TR-24", "Led to Pursue", 11]
+    ],
+    "main_14": [
+      ["tr_25", "TR-25", "Special Environment Adaptive Ops", 1],
+      ["main_14-09", "14-10", "From the Light", 17],
+      ["main_14-10", "14-11", "Of Heroes", 20],
+      ["main_14-20", "14-22", "When Sorrow Blooms", 39]
+    ],
+    "act50side": [
+      ["act50side_tr01", "TD-TR-1", "Hunting's So Cool!", 1]
+    ],
+    "main_17": [
+      ["tr_28", "TR-28", "No Right to Question", 2],
+      ["main_17-15", "17-16", "Onwards, Ever Onwards", 16],
+      ["main_17-17", "17-18", "A Quiet Soul", 19]
+    ],
+    "act51side": [
+      ["act51side_tr01", "PA-TR-1", "Depravity and Prosperity", 1],
+      ["act51side_06", "PA-6", "Separate Exiles", 11]
+    ],
+    "act49side": [
+      ["act49side_tr01", "TA-TR-1", "Lacquer-Black Imprint", 2],
+      ["act49side_05", "TA-5", "Twin Swallow Pincer", 10],
+      ["act49side_10", "TA-10", "Capping the Sui", 20],
+      ["act49side_11", "TA-11", "Eternal Cycle", 22]
+    ],
+    "act48side": [
+      ["act48side_tr01", "ME-TR-1", "When in Minos", 0]
+    ],
+    "act47side": [
+      ["act47side_tr01", "UR-TR-1", "Sky Sickness", 1]
+    ],
+    "act46side": [
+      ["act46side_tr01", "OS-TR-1", "First Snow", 1],
+      ["act46side_05", "OS-5", "A Lonely Winter's Night", 11],
+      ["act46side_10", "OS-10", "By Kjeragandr", 22]
+    ],
+    "main_16": [
+      ["tr_27", "TR-27", "Shadowy Path", 1],
+      ["main_16-08", "16-9", "Defense of the Mad", 10],
+      ["main_16-16", "16-17", "Voices Unheard", 20],
+      ["main_16-17", "16-18", "The Red Sun Lingers", 22]
+    ],
+    "act45side": [
+      ["act45side_tr01", "SS-TR-1", "Moonlight Beyond the Bridge", 0]
+    ],
+    "act44side": [
+      ["act44side_tr01", "AT-TR-1", "Roiling Fate", 1],
+      ["act44side_tr02", "AT-TR-2", "Snowflake Screen", 8]
+    ],
+    "act43side": [
+      ["act43side_tr01", "AD-TR-1", "Entr'acte", 0]
+    ],
+    "act42side": [
+      ["act42side_tr01", "MT-TR-1", "Strange Days in the Holy City", 2]
+    ],
+    "main_15": [
+      ["main_15-01", "15-2", "Bearer of the Sword", 1],
+      ["tr_26", "TR-26", "The Threat Within", 5],
+      ["main_15-17", "15-19", "Until, Now", 23]
+    ],
+    "act41side": [
+      ["act41side_tr01", "EA-TR-1", "Fog-Parting Call", 1],
+      ["act41side_04", "EA-4", "That Old Dance", 7]
+    ],
+    "act40side": [
+      ["act40side_tr01", "OR-TR-1", "Bitter Gourd with Wood Ear", 1]
+    ],
+    "act39side": [
+      ["act39side_tr01", "EP-TR-1", "Essential Pirate Skills", 0]
+    ],
+    "act38side": [
+      ["act38side_tr01", "PV-TR-1", "'Regulation on Fireworks'", 1],
+      ["act38side_10", "PV-10", "Gunshot", 22],
+      ["act38side_sp01", "PV-SP-1", "Fireworks Test", 24]
+    ],
+    "act37side": [
+      ["act37side_tr01", "GO-TR-1", "Supply Shortage", 2]
+    ],
+    "act36side": [
+      ["act36side_tr01", "DT-TR-1", "Gourmet Guide", 0],
+      ["act36side_08", "DT-8", "Rhodes Island Cafeteria", 14]
+    ],
+    "act35side": [
+      ["act35side_tr01", "AS-TR-1", "Guard Drill", 2],
+      ["act35side_05", "AS-5", "A Job for a Museum Collection", 10],
+      ["act35side_s01", "AS-S-1", "In New Birth, We Sing Philosophy", 19]
+    ],
+    "act34side": [
+      ["act34side_tr01", "BP-TR-1", "Beacon Deployment Drill", 1],
+      ["act34side_06", "BP-6", "Anathema of Ægir", 11]
+    ],
+    "act33side": [
+      ["act33side_tr01", "BB-TR-1", "Kazdelian Combat Drill", 1],
+      ["act33side_09", "BB-9", "The Dust Has Settled", 18],
+      ["act33side_10", "BB-10", "Goodbye, Goodbye", 21]
+    ],
+    "act32side": [
+      ["act32side_tr01", "CR-TR-1", "'Please Enter in an Orderly Manner'", 0]
+    ],
+    "act31side": [
+      ["act31side_tr01", "HS-TR-1", "Farmer's Wisdom", 2],
+      ["act31side_tr02", "HS-TR-2", "Guide the Waters", 8]
+    ],
+    "act30side": [
+      ["act30side_tr01", "RS-TR-1", "Behind the Safety Line", 0],
+      ["act30side_05", "RS-5", "Train Hopping", 10]
+    ],
+    "act29side": [
+      ["act29side_tr01", "ZT-TR-1", "Command Technique", 2],
+      ["act29side_tr02", "ZT-TR-2", "Composer's Craft", 15]
+    ],
+    "act28side": [
+      ["act28side_tr01", "CV-TR-1", "City Heat", 1]
+    ],
+    "act27side": [
+      ["act27side_tr01", "SL-TR-1", "Baa Baa Black", 1],
+      ["act27side_tr02", "SL-TR-2", "Clap Along with Me", 10],
+      ["act27side_sp01", "SL-P-1", "Mary Had A Little Fluffybeast", 19]
+    ],
+    "act26side": [
+      ["act26side_tr01", "HE-TR-1", "Time to Pray", 0],
+      ["act26side_tr02", "HE-TR-2", "Absolute Peace", 5]
+    ],
+    "act25side": [
+      ["act25side_tr01", "CW-TR-1", "Cutting-Edge Architecture", 4],
+      ["act25side_tr02", "CW-TR-2", "Cutting Edge", 13],
+      ["act25side_sp01", "CW-P-1", "Edge of the Cliff", 24]
+    ],
+    "act24side": [
+      ["act24side_tr01", "CF-TR-1", "Attack! King of the Skies!", 1]
+    ],
+    "act23side": [
+      ["act23side_tr01", "WB-TR-1", "Lone Redoubt", 1]
+    ],
+    "act22side": [
+      ["act22side_tr01", "FC-TR-1", "Wet Earth", 0],
+      ["act22side_tr02", "FC-TR-2", "The Spread", 7]
+    ],
+    "act21side": [
+      ["act21side_tr01", "IS-TR-1", "Eye for an Eye", 2]
+    ],
+    "act19side": [
+      ["act19side_tr01", "DV-TR-1", "Research Base Hallway", 3]
+    ],
+    "act20side": [
+      ["act20side_tr01", "IC-TR-1", "Trend Setter", 4]
+    ],
+    "act18side": [
+      ["act18side_tr01", "LE-TR-1", "Op. 599", 0],
+      ["act18side_tr02", "LE-TR-2", "Op. 849", 9]
+    ],
+    "act17side": [
+      ["act17side_tr01", "SN-TR-1", "Penal Battalion Forward Base", 5]
+    ],
+    "act16side": [
+      ["act16side_tr01", "GA-TR-1", "Dessert Hours", 5]
+    ],
+    "act14side": [
+      ["act14side_tr01", "BI-TR-1", "Danger: Slippery Surface", 2],
+      ["act14side_tr02", "BI-TR-2", "The Way of Ice", 8]
+    ],
+    "act13side": [
+      ["act13side_tr01", "NL-TR-1", "City Lights", 0],
+      ["act13side_tr02", "NL-TR-2", "Rogue Knights", 9]
+    ],
+    "act17d7": [
+      ["act17d7_01", "LTTB", "Extraordinary rap battle!", 1]
+    ],
+    "act12side": [
+      ["act12side_tr01", "DH-TR-1", "Just Arrived", 0],
+      ["act12side_tr02", "DH-TR-2", "No Escape", 10],
+      ["act12side_08", "DH-8", "Beach Landing", 16]
+    ],
+    "act18d3": [
+      ["act18d3_tr01", "SV-TR-1", "Intensified Pain", 0]
+    ],
+    "act18d0": [
+      ["act18d0_tr01", "WD-TR-1", "Air Support Training", 0]
+    ],
+    "act17d0": [
+      ["act17d0_tr01", "OD-TR-1", "Sargon Desert", 0],
+      ["act17d0_01", "OD-1", "Field Records", 1],
+      ["act17d0_03", "OD-3", "Safehouse Battle", 5],
+      ["act17d0_08", "OD-8", "Infiltration Battle", 14]
+    ],
+    "act16d5": [
+      ["act16d5_tr01", "WR-TR-1", "Sleep Talking", 1]
+    ],
+    "act15d0": [
+      ["act15d0_tr01", "MB-TR-1", "Shackles and Dances", 0]
+    ],
+    "act13d5": [
+      ["act13d5_tr01", "MN-TR-1", "Mock Competition", 1]
+    ],
+    "act12d0": [
+      ["act12d0_tr01", "RI-TR-1", "Giant Mushroom", 2],
+      ["act12d0_09", "RI-9", "Out of the Jungle", 18]
+    ],
+    "act9d0": [
+      ["act9d0_04", "DM-4", "Advance", 4],
+      ["act9d0_05", "DM-5", "Banner", 5]
+    ],
+    "act11d0": [
+      ["act11d0_tr01", "TW-TR-1", "Contested Devices", 3],
+      ["act11d0_04", "TW-4", "Vengeful Soul", 7]
+    ],
+    "act5d0": [
+      ["act5d0_02", "CB-2", "7:15P.M.", 3],
+      ["act5d0_10", "CB-10", "1:11A.M.", 21]
+    ],
+    "1stact": [
+      ["a001_01", "GT-1", "High Noon", 0],
+      ["a001_03", "GT-3", "An Unexpected Journey", 4],
+      ["a001_04", "GT-4", "Turn State's Evidence", 6]
+    ],
+    "legion": [
+      ["lt_tr_01", "TR-1", "Training Ground #7", 0],
+      ["lt_tr_02", "TR-2", "Training Ground #9", 0],
+      ["lt_tr_03", "TR-3", "Training Ground #10", 0]
+    ],
+    "act13mini": [
+      ["act13mini_s01", "BW-S-1", "Protect Ah Gen", 5]
+    ]
+  }
+}

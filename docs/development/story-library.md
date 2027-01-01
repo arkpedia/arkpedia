@@ -1,11 +1,19 @@
 # Story library
 
-`/story` retains the community reading-order canvas. Its **List** view reads
-`data/story-library.json`, independently of canvas membership. Categories follow
-[Timo's reader](https://arknights.timo.beer/) and its public
-[`js/catalog.js`](https://arknights.timo.beer/js/catalog.js): Main Story, Side
-Stories, Vignettes, Operator Records, Modules, Integrated Strategies, Reclamation
-Algorithm, and Side Content. Official Manga remains a separate category.
+`/story` opens Terra. Its **List** and reading-order diagram share a chapter
+picker. List includes off-canvas records. The [packaged catalogue](../../lib/story/storyCatalogue.ts)
+retains the historical categories from [Timo's reader](https://arknights.timo.beer/).
+Official Manga remains a separate category. For current reader coverage,
+see the [comparison matrix](story-timo-parity.md), [catalogue and language
+audit](story-timo-catalogue.md) and [command evidence](story-timo-commands.md).
+
+**List → Next** offers library, filtered, category and Global release
+orders plus 17 storylines. The [guide](../../tests/browser/story-next.spec.ts)
+separates skipping for this tab from explicit completion. **Dialogue**
+searches completed English sections on their saved paths. **Furniture**
+searches the selected edition on demand. The chapter picker also exposes
+stage links, optional transcripts, mode lore, writings, operator files
+and viewing links where matching sources exist.
 
 Release sorting uses the first Global publication day. The server projects
 `data/story-release-dates.json` and `data/story-manga-dates.json` by ID onto
@@ -52,25 +60,28 @@ is scoped to the map; browser page zoom remains available elsewhere. Touch sampl
 are coalesced to one display-frame update; geometry and anchored scroll commit
 together so no frame shows a new scroll position against the previous map size.
 
-`scripts/imports/import-story-chapters.mjs` fetches the reader's English
-`json/catalog.en.json` during the existing daily content refresh. The pure
+The historical `scripts/imports/import-story-chapters.mjs` import used the
+reader's English `json/catalog.en.json`. The pure
 `scripts/lib/timo-library.mjs` transformation reads game review entry types and
 the reader's mode, module and extra-story metadata. It never executes downloaded
 JavaScript. Both the library and chapter sections are refreshed by the same
 stage; that stage no longer depends on a successful canvas import. Failed or
 incomplete imports retain the prior files through the existing stage rollback.
 
-The page carries both datasets in its content-release props. For releases
-exported before `library` existed, the server attaches the deployment's bundled
-library and fills missing chapter groups, preserving existing release sections.
-Future content releases carry their own list and require no app redeployment.
+The [page finalizer](../../pages/story.tsx) uses the pinned catalogue for
+packaged releases, even when the content snapshot includes an older list.
+For an incomplete, unpackaged snapshot the server fills missing chapter
+groups, preserving existing release sections.
 
-Groups keep Timo's original IDs and section indices. List entries with sections
-open Arkpedia's existing progress dialog even when the canvas has no cover or
-placement. A group without sections links to its reader entry directly; missing
-art does not hide a story. Search and category/view choices are URL-backed.
+Groups preserve historical IDs and sparse indices. Twelve [alternate
+addresses](story-timo-catalogue.md#alternate-names-and-persistent-links)
+remain valid while the list and Next count one entry per script. The
+current catalogue has 2,922 distinct scripts, one local film-only opening,
+20 external chapter openings and 19 external collaboration entries.
+Chapters with sections open the progress dialog even without a cover or
+map placement. Search, category and view choices are URL-backed.
 
-Validation: `node --import tsx --test scripts/tests/test-story-{library,chapters,map,progress}.ts`
+Run `node --import tsx --test scripts/tests/test-story-{library,chapters,map,progress}.ts`
 and the `story-library`, `story-chapter`, and `story-progress` browser specs.
 
 The list orders Manga after Vignettes, with Operator Records and Modules last. It
@@ -99,7 +110,16 @@ Local builds and content exports read the resulting
 `public/story-reader/catalogue.json`. For a new immutable package, use its
 `entries` in the packaged library and its `chapters` and `completeLibrary`
 in the packaged chapter file. Leave the external source tables unchanged.
-Runtime keeps using the four digest-checked files in the pinned package.
+Runtime reads four digest-checked files in the original pinned package. On the
+matching package it also fills empty titles and missing groups from the
+[catalogue supplement](../../config/story-catalogue-supplement.json).
+[In-battle transcripts](../../config/story-battle.json) attach to existing
+chapter rows and have no episode number. The [reader URL resolver](../../lib/story/storyRelease.ts)
+keeps the supplements separate from the local compiler's output.
+The [offline build procedure](story-timo-catalogue.md#offline-build-from-local-commits)
+checks all eight pins from local commits. Episode translations preserve
+the English scene clock. **Script** offers optional English comparison
+on aligned lines. Missing translations disclose English fallback.
 
 Complete chapter imports carry `completeLibrary: true`. Until that marker reaches
 a page, missing off-canvas chapter groups are filled from the deployment snapshot;
@@ -110,26 +130,15 @@ chapter table and losing record/module dialogs.
 
 ## Cross-device progress scope
 
-The supplied screenshot was visually verified by the parent task. It depicts
-account-free story-progress sync: start syncing, pair another device using a QR
-or three-name short-lived code, then retain a recovery code. This is a separate
-feature from the categorized library and has not been implemented here.
-
-The current Arkpedia store (`lib/story/storyProgress.ts`) saves read section IDs
-in localStorage, with same-origin tab updates and JSON import/export. Game-account
-imports are not an Arkpedia sync identity. The repository has Next API routes and
-a survey-oriented Postgres schema (`database/schema.sql`); it has no story-sync
-schema, device-pairing endpoint, or recovery mechanism. Repository configuration
-does not establish whether a suitable production database is provisioned.
-
-A matching account-free service would need durable progress records, protected
-device/recovery secrets, expiring pairing sessions, authorization of each device,
-and merging of read/unread changes including offline edits. The user would save
-the recovery code. The app would save progress and pairing/recovery state on a
-backend; a browser-only implementation cannot synchronize independent devices.
-Storage provider, retention, recovery and revocation behavior need an agreed
-scope before implementation. No auth, security, or storage infrastructure was
-added in this change.
+The [Story transfer file](../../lib/story/storyProgress.ts) includes read
+section IDs, resume positions, bookmarked lines, replies, reader settings and
+Terra bookmarks. The browser keeps these locally and updates other tabs.
+The [account backup](../../lib/account/backup.ts) includes progress and the
+[reader stores](../../lib/account/readerStores.ts) for optional account saves.
+Read Later, star ratings, Doctor name, script language and glossary discoveries
+stay local. Account-free device pairing and recovery codes are unavailable.
+The [cloud tests](../../tests/browser/story-cloud.spec.ts) use mocks. The
+private review copy has no live sign-in or account database.
 
 ## Story cover delivery
 
@@ -316,8 +325,8 @@ The default report marks browser evidence as unverified. Append
 [browser evidence](../../scripts/audits/story-command-evidence.ts) from both
 Chromium and WebKit. Exercise all 23 media and action locations twice,
 once against the approved package and once with the package withheld.
-This yields 92 observations and four additional checks of the standalone
-14-22 opening, which has no transcript row. Missing films show a description
+The original command report counts 92 observations and four additional
+checks of the standalone 14-22 opening, which has no transcript row. Missing films show a description
 and a skip control. Missing illustrations retain the scene image or the
 TA-11 fracture effect. Offline tests can check the selected still URL
 with stubbed image bytes. Store the report and its browser JSON together
@@ -327,6 +336,16 @@ Run the focused checks with
 `node --import tsx --test scripts/tests/test-story-command-*.ts`.
 
 ## Verify the reader's motion package
+
+All six films use the [inline player](../../components/story/StoryReaderPanelVideo.tsx)
+inside Scene. Native controls start paused and muted. Skip or Escape
+returns to the surrounding reader. Five cues belong to dialogue, while
+[14-22 Before](../../components/story/StoryFilmReader.tsx) has its own
+`/story/read?chapter=main_14&part=39` route without a line index.
+Verify Chapter, Next and the transition from part 38 to 41. During
+playback, part 39 is marked watched only when the film ends. Check replay, focus
+and continuing to `part=41#line-0` after Skip. The [checkpoint table](story-timo-parity.md#film-and-illustration-checkpoints)
+separates the hosted #535 popup from these inline checks.
 
 The [reader](../../lib/story/storyMotionApproval.ts) and the
 [build](../../scripts/content/media-pins.mjs) share the same
@@ -396,25 +415,21 @@ succeeds. A null revision disables the package. See
 [asset delivery](native-asset-delivery.md) and
 [staged builds](admin-release-queue.md).
 
-## New stories while Timo's catalogue is unreachable
+## When the upstream catalogue cannot be read
 
-Since 2026-11-14 arknights.timo.beer answers GitHub's runners with HTTP 403, so `story-chapters`
-fails and keeps the last library. The `story-tables` stage runs after it either way
-(`scripts/imports/import-story-tables.mjs`, `scripts/lib/story-library-from-tables.mjs`): it
-hands Timo's own library rules (`timo-library.mjs`) a catalogue made of the English
-`story_review_table`, `character_table` and `uniequip_table`, and adds only the groups the library
-lacks, each marked `from: "tables"` and recomputed every run:
+An HTTP 403 from the catalogue endpoint caused older `story-chapters`
+runs to keep the last successful library. A readable public chapter menu
+does not establish that the import endpoint works. The historical
+`story-tables` fallback recomputes groups marked `from: "tables"` from
+the English `story_review_table`, `character_table` and `uniequip_table`.
 
-- main story chapters, side stories and vignettes whose review `startTime` has passed, linked to
-  the start of the chapter in Timo's reader with no popup sections and no cover. The reader
-  inserts opening videos and battle scenes the tables do not have, so its section numbers
-  cannot be derived (14 of 18 main chapters and 23 of 52 side stories differ). Each is reported
-  as `story-table:<group>` until Timo's catalogue lists it;
-- operator records and module stories, with their section, for operators Arkpedia has as
-  released on Global and the game does not mark `isNotObtainable`.
+- For main chapters, side stories and vignettes past their review start
+  time, the fallback adds a chapter link without deriving section numbers
+  from the game tables. Those tables omit some movies and battles.
+- For obtainable Global operators, the fallback includes record and
+  module sections. IS, RA and Side Content use separate catalogue sources.
 
-Integrated Strategies, Reclamation Algorithm and side content are Timo's curation and are not
-added. Before adding anything the stage checks that the tables reproduce what Timo published
-for every group both have (943 of 943 on 2026-12-07); if more than 2% differ, Timo's rules have
-changed and the stage fails, keeping yesterday's library. When Timo's catalogue can be read
-again, `story-chapters` replaces the library and its own entries take over.
+The fallback checked shared groups before adding entries. All 943 matched
+on 2026-12-07. A discrepancy above 2% retained the previous library. A
+successful chapter import takes precedence. These historical import rules
+are separate from the current packaged reader and its pinned supplements.

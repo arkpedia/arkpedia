@@ -58,7 +58,8 @@ export function portraitFrames(track:PortraitTrack) {
     times.add(cue.start);
     times.add(cue.start + duration);
     if (cue.opacityTime != null) times.add(cue.start + cue.opacityTime);
-    const count = cue.action === 'shake' ? cycles(cue) : cue.action === 'jump' ? cycles(cue) * 2 : cue.ease ? 16 : 1;
+    // Both endpoints are at rest. A single shake still needs a midpoint.
+    const count = cue.action === 'shake' ? Math.max(2, cycles(cue)) : cue.action === 'jump' ? cycles(cue) * 2 : cue.ease ? 16 : 1;
     for (let i = 1; i < count; i++) times.add(cue.start + duration * i / count);
   }
   const until = end ?? Math.max(...times);

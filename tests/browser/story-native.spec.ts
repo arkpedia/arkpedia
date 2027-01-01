@@ -5,6 +5,8 @@ import { unpackPageProps } from '../../lib/content/pageRows';
 import type { StoryStats } from '../../lib/story/nativeStory';
 import { restoreStoryProps } from '../../lib/story/storyPageData';
 import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
+import { catalogueReader } from '../../lib/story/storyRelease';
+import stageContents from '../../data/stages-content.json';
 import supplement from '../../config/story-supplement.json';
 import type { Section, SectionTag } from '../../lib/story/storyChapters';
 import review from '../../scripts/tests/fixtures/story-monster-hunter.json';
@@ -106,6 +108,10 @@ for (const native of [true, false]) test('Relaunch Anchor ' + (native
   });
   await page.goto('/story?chapter=sandbox_2');
   const dialog = page.getByRole('dialog', { name: 'Relaunch Anchor' });
+  const stage = dialog.locator('[data-story-stage-mode="sandbox_2"]');
+  const hasTerminal = catalogueReader && Object.hasOwn(stageContents, 'sandbox_2');
+  const progress = () => page.evaluate(key => localStorage.getItem(key), STORY_PROGRESS_KEY);
+  const prior = await progress();
   const positions = () => dialog.locator('.story-continue, .story-chapter-name').evaluateAll(nodes =>
     nodes.map(node => {
       const { x, y, width, height } = node.getBoundingClientRect();
@@ -117,11 +123,23 @@ for (const native of [true, false]) test('Relaunch Anchor ' + (native
     await expect(dialog.locator('.story-chapter-name')).toHaveText(anchorParts);
     await expect(dialog.locator('.story-continue')).toBeVisible();
     await expect(dialog.locator('.story-continue[href], .story-chapter-name[href]')).toHaveCount(0);
-    await expect(dialog.getByRole('link')).toHaveCount(0);
+    await expect(dialog.locator('.story-chapter-actions, .story-chapter-rows').locator('a[href]')).toHaveCount(0);
+    await expect(dialog.locator('.story-chapter-actions[inert], .story-chapter-rows[inert]')).toHaveCount(2);
+    // The game's Terminal is independent of the reader pin. It is the
+    // only active link until the local or Timo episode targets resolve.
+    await expect(dialog.getByRole('link')).toHaveCount(hasTerminal ? 1 : 0);
+    if (hasTerminal) {
+      await expect(stage).toHaveAccessibleName('Stage pages');
+      await expect(stage).toHaveAttribute('href', '/stages/content/sandbox_2');
+      await stage.focus();
+      await expect(stage).toBeFocused();
+    }
     await page.evaluate(async () => { await document.fonts.ready; });
     waiting = await positions();
   } finally { release(); }
   await expect(dialog.locator('.story-chapter-rows')).toHaveAttribute('aria-busy', 'false');
+  if (hasTerminal) await expect(stage).toBeFocused();
+  expect(await progress()).toEqual(prior);
   await expect(dialog.getByText('Reclamation Algorithm', { exact: true })).toHaveCount(1);
   await expect(dialog).not.toContainText(/Interlude|Abnormal Spectrum|Bresk|16-\d/);
   const parts = dialog.locator('.story-chapter-part');

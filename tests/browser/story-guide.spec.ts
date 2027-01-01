@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test';
+import { DOCTOR_NAME_KEY } from '../../lib/story/storyDoctorStorage';
+import { catalogueReader } from '../../lib/story/storyRelease';
+
+const prologue = '/story/read?chapter=main_0&part=0#line-138';
+const file = /\/story-reader-supplement\/[a-f0-9]{40}\/guide\/[a-z]{2}\.json$/;
+test.beforeEach(async ({ page }) => {
+  test.skip(!catalogueReader,'Requires the supplemental reader package');
+  await page.emulateMedia({ reducedMotion:'reduce' });
+});
+
+test('the optional guide shows two battles and alternative transitions without changing the reading position', async ({ page }) => {
+  const requests:string[] = [];
+  page.on('request',request => { if (file.test(request.url())) requests.push(request.url()); });
+  await page.addInitScript(key => localStorage.setItem(key,'Meridian'),DOCTOR_NAME_KEY);
+  await page.goto(prologue);
+  const trigger = page.getByRole('button',{name:'In-game battle tutorial'});
+  await trigger.click();
+  const dialog = page.getByRole('dialog');
+  const open = dialog.getByRole('button',{name:'Read tutorial transcript'});
+  await expect(open).toBeVisible();
+  expect(requests).toEqual([]);
+  await open.click();
+  const first = dialog.locator('[data-guide-group="first"]');
+  await expect(first.locator('li')).toHaveCount(30);
+  await expect(first.locator('li span')).toHaveCount(17);
+  await expect(first.locator('b')).toHaveCount(14);
+  await expect(first.locator('p').first()).toHaveAttribute('lang','en');
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatch(/\/guide\/en\.json$/);
+  await dialog.getByRole('button',{name:'Transition'}).click();
+  await expect(dialog.locator('[data-guide-group="after"] li')).toHaveCount(1);
+  const alternate = dialog.locator('[data-guide-group="restart"]');
+  await expect(alternate.locator('li')).toHaveCount(3);
+  await expect(alternate).toContainText('Dr. Meridian');
+  await expect(dialog).not.toContainText('{@nickname}');
+  await dialog.getByRole('button',{name:'Battle 2'}).click();
+  const second = dialog.locator('[data-guide-group="second"]');
+  await expect(second.locator('li')).toHaveCount(31);
+  await expect(second.locator('li span')).toHaveCount(9);
+  await expect(second.locator('b')).toHaveCount(5);
+  await expect(second).toContainText('Dobermann');
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth+1)).toBe(true);
+  expect(requests).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/part=0#line-138$/);
+  await trigger.click();
+  await expect(open).toHaveAttribute('aria-expanded','false');
+  await dialog.getByRole('button',{name:'Continue after the battle'}).click();
+  await expect(page).toHaveURL(/part=1#line-0$/);
+  await page.goto('/story/read?chapter=main_0&part=1#line-74');
+  await page.getByRole('button',{name:'Return to the in-game home screen'}).click();
+  await expect(open).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+});
+
+test('unavailable guide text does not block retry, close or continuing into Part 2', async ({ page }) => {
+  let fail = true;
+  await page.route(file,route => fail ? route.fulfill({json:{version:1,groups:{}}}) : route.fallback());
+  await page.goto(prologue);
+  await page.getByRole('button',{name:'In-game battle tutorial'}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Read tutorial transcript'}).click();
+  await expect(dialog.getByRole('status')).toContainText('could not load');
+  await expect(dialog.locator('[data-guide-group]')).toHaveCount(0);
+  const skip = dialog.getByRole('button',{name:'Continue after the battle'});
+  await expect(skip).toBeEnabled();
+  fail = false;
+  await dialog.getByRole('button',{name:/retry|try again/i}).click();
+  await expect(dialog.locator('[data-guide-group="first"] li')).toHaveCount(30);
+  await dialog.getByRole('button',{name:'Hide tutorial transcript'}).click();
+  await expect(dialog.locator('[data-guide-transcript]')).toHaveCount(0);
+  await skip.click();
+  await expect(page).toHaveURL(/part=1#line-0$/);
+});

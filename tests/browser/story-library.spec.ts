@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import external from '../../data/story-library.json';
 import mapData from '../../data/story-map.json';
 import { STORY_CATEGORIES, type StoryCategory } from '../../lib/story/storyLibrary';
-import { LOCAL_STORY, STORY_REVISION } from '../../lib/story/storyRelease';
+import { catalogueReader, LOCAL_STORY, STORY_REVISION } from '../../lib/story/storyRelease';
 import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
 
@@ -14,10 +14,11 @@ const generated = 'public/story-reader/catalogue.json';
 const libraryData: typeof external = LOCAL_STORY && existsSync(generated)
   ? JSON.parse(readFileSync(generated, 'utf8')) ?? external : external;
 
-// Counted from the immutable story-catalogue/story-{library,map}.json files.
+// Counted from story-catalogue/story-{library,map}.json and the verified
+// catalogue supplement, which restores Mechanist's missing module.
 const catalogue = {
   revision: 'cd758bf6e2f24b61805c019f63c70f64c2940dc2',
-  counts: { main: 18, side: 53, mini: 21, manga: 18, rogue: 48, sandbox: 3, extra: 10, record: 379, module: 489 } satisfies Record<StoryCategory, number>,
+  counts: { main: 18, side: 53, mini: 21, manga: 18, rogue: 48, sandbox: 3, extra: 10, record: 379, module: catalogueReader ? 490 : 489 } satisfies Record<StoryCategory, number>,
 };
 const categoryCount = (id: StoryCategory) => LOCAL_STORY
   ? id === 'manga' ? mapData.manga.length : libraryData.entries.filter(entry => entry.category === id).length
@@ -126,7 +127,9 @@ test('the complete library navigates categories and opens an off-canvas module',
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('h2')).toContainText('Ling, SUM Y');
   const link = dialog.getByRole('link', { name: /Start reading/ });
-  await expect(link).toHaveAttribute('href', 'https://arknights.timo.beer/story.html#module&uniequip_002_ling&0');
+  const timo = 'https://arknights.timo.beer/story.html#module&uniequip_002_ling&0';
+  await expect(link).toHaveAttribute('href', catalogueReader ? '/story/read?chapter=uniequip_002_ling&part=0' : timo);
+  if (catalogueReader) await expect(dialog.locator('.story-chapter-part .story-episode-external')).toHaveAttribute('href', timo);
   await dialog.getByRole('button', { name: 'Mark all as read', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveText('Read');
   await page.keyboard.press('Escape');
@@ -249,7 +252,7 @@ test('reading status combines saved chapters, reader positions, category and sea
   await expect(saved).toHaveAttribute('data-read-state', 'read');
   await expect(page.getByRole('searchbox', { name: 'Search stories' })).toHaveValue('main_0');
   await status.click();
-  await page.getByRole('option', { name: 'Unread' }).click();
+  await page.getByRole('option', { name: 'Unread', exact: true }).click();
   await expect(cards).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL(/\/story\?view=list$/);

@@ -1,0 +1,141 @@
+{
+  "repository": "arkpedia/arkpedia-data",
+  "revision": "6b32dbd5b8c8e24188b982fe285ac7e439a011cb",
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+  "v3Metadata": "57c5d4b7459e0ea015fe3a106a3a89fdbda7d98b",
+  "archived": {
+    "rogue_0": "1be695b5f0b768dc2db6702fa6d0c9d8438ed601",
+    "act1sandbox": "0d714c5426d7f3d947607122eab688fa72d5f4eb"
+  },
+  "languages": {
+    "en": {
+      "sha256": "b08db252e16729a60ce899d5b094680d526e9b28dbc25374d51898742afb39ef",
+      "hashes": {
+        "rogue_0": "31e3d3224854c3c842933c836f6634db58a4f313a525fc694f03c23f5f681b4a",
+        "act1sandbox": "78ffa66449175c325ccf99abb7aa5e013aa3f1c866fa54678a4a9065ae6f8d4c",
+        "rogue_1": "de9ec520ddd8a49adb441bf3c6ef34d29faef453b5baf3a5f8888edd5a849d49",
+        "rogue_2": "287e0c74e5b42dd944e364e49bb8fc4a240f91ab5e08b32bfe2724182fbab5cb",
+        "rogue_3": "a2395d2ec02c15f3fbd789f352d06b50ea70b77ca6cc7d5c0bf0b60b5884f678",
+        "rogue_4": "085dd9a4232400e818e730621dc8209185aa18edfe7416abc4dd268c7fa52728",
+        "rogue_5": "21f464cf88484bff680058ef7f6d4b60d8e292c1c27c2b9b49a14db1150e4bfe",
+        "rogue_6": "acfc5b3dec25383550e25b73913af7485e1465b10c85bab5e837109b244e969d",
+        "sandbox_1": "8823685742a521e124f87f4e579d46ab2f0341a21322ddb723051c33bcd90d09",
+        "sandbox_2": "750329cc56fd0897f7fc2a644d36628bcb805daf658e8c201311c909b71a6aa2"
+      }
+    },
+    "jp": {
+      "sha256": "2be1394d4d59fc6d97a4167bd7a1b5bcb268e6993393a01e285ce3cc1e72ace8",
+      "hashes": {
+        "rogue_0": "07850259138af249fb23984c16f9fc6f016ba1d45fd189f2f320934b893174b0",
+        "act1sandbox": "cd767cc9a1f5b2ee27664f7876a3eb70d17ff8fa29770f5469de87b3b58d0ccf",
+        "rogue_1": "a3db7718362f545864765d5e2a06e55598585c2384e8895b7d630c140371c349",
+        "rogue_2": "956ca86113042c926ef90ff1c312a2fe4a6b4a7992f33e358c2b3d397a052c88",
+        "rogue_3": "026efb2f5abe0559b351ee1274064f2dc4e49d4671d365ae96ddd4e346683af5",
+        "rogue_4": "fbfce73923da3eef5475423625731075325bec0cd38416aefeba807d9c1781f5",
+        "rogue_5": "905a9556c21474f3e19e396aaf4a619c731a0c406ddfb9dd95f70e451f178c7b",
+        "rogue_6": "571a734351d6e7e7b0018423d4448162e3df3aa243a4b9d1c23f507b8da45494",
+        "sandbox_1": "d60879a4c94b353f12ada896f6ac9d0f0b57e61caf8b96ceb94887a77e301939",
+        "sandbox_2": "4283b62d0dfd44a4c6ea1e092ad9f2c38b172678af3cad14aee7b450c6c6abce"
+      }
+    },
+    "kr": {
+      "sha256": "8050519136d3512f9e950e1f939c8c7860190d2d526e5edf3cc7e64ae40dee43",
+      "hashes": {
+        "rogue_0": "e3be3983f7d65a56c54076166b0560eeb239fb65a85b9c5cee9b47d509d07f19",
+        "act1sandbox": "2262423aa352bd58a831a6223f6b7e13664a220cc77b5ec2903f575ae294510a",
+        "rogue_1": "88bc8e16b20a88e64fa50b21fb028eb7ba907a5e92e27474a98ece677a8e0c18",
+        "rogue_2": "20ca69e4f9f88cea59a601a95e6242979e3d31b1621c778662776c9f193e067f",
+        "rogue_3": "85563030f371cf97ee5eb0b3b021f1a1f550ab2c4b00a72b1003488ef4f51d42",
+        "rogue_4": "013f10cb3e26212314ca5f1ff8ebd8787978e0856e20d857c9750702c14daa2a",
+        "rogue_5": "fbf26412ee3c2c2b3b636ac1d664ea7490015d9d01380e62f731de2c2594943c",
+        "rogue_6": "80057d605b350d2768f7aeee053564d3d0d07036c439a55d34451adb5ebd5d9c",
+        "sandbox_1": "eab0a34bdc5f51f35d1355547835d5a46c4efe33e177c99d761107fd5aded6c2",
+        "sandbox_2": "c8e0e920bb5890f0cedaad81ad35151d36cbc321808f62ed68a82bd0a47214ac"
+      }
+    },
+    "cn": {
+      "sha256": "efdf2351002a511f1221fed915caf1c7c7691db21ce46c76540c0e6f65573df8",
+      "hashes": {
+        "rogue_0": "05ae756218da2b088f34453de76df149b0d65703e798724016f490fa8d9a81be",
+        "act1sandbox": "78c1c240cc61978119aa79942f389a20011a68c71ba76f369dda5e5bef8b39c3",
+        "rogue_1": "f9d61902d572529ced5247959eb166eb157685ff1836cc43ccfe2a32dedeb3d3",
+        "rogue_2": "e1f69d3dcb6aa66368033b7bb841e5c3170d3aec9e1a969357644c800c7dd323",
+        "rogue_3": "7db0ee7309240dc0cf43bbb51256098986e0dd83cb2fce55f9a85acd8ceb9202",
+        "rogue_4": "bbcb8d29a69dc2db115ccb0a1fdbf5167bc34029fb2fbd67398a18fa4420d463",
+        "rogue_5": "4264390e27d7926419c623abaee97fd68069d7dfbd07661a88b1670bdad161d4",
+        "rogue_6": "65fd363f3d37af2ebcfaa9898a71150a5773053c8910bd50d20a8e5e5579c97b",
+        "sandbox_1": "c7dc47959a43b445e043c0020e93557c244fe9f30a509725b9ecfa5ed075e994",
+        "sandbox_2": "8a90d1280fc1f8bb1aea03d7aa4ca4ed54c2ecb28c10d459497fe52c6c3a1bfe"
+      }
+    },
+    "tw": {
+      "sha256": "cded05dda0ecb3be448c755e7604f49f7690349151883b0cf5402500403bea16",
+      "hashes": {
+        "rogue_1": "d138c20e9de257b29dda94f6b37d4088fd37a75e52ad65522f3117e0096eedce",
+        "rogue_2": "b6c6bb5c299c47be81f175ff530edfc7232ed28b55dbea95fecceb51aead183f",
+        "rogue_3": "0d3ad1cd04b608449f46bcfc22aa61839cd60b9d69efbf583a7bcb1b947eea02",
+        "rogue_4": "8e81709c2ae9053c3475e6e070550e62e243c1889cf81aed1e56ff24b47c22b0",
+        "rogue_5": "243c174e1e19352b190bbb9e5762380d75549530c60c61508657984d11613eb0",
+        "sandbox_1": "b1c9404a02334c9ebc9d3f5be6f01519c3ae9bd69fff63c8a47103084d0c6908",
+        "sandbox_2": "2d557d2e7d722a2451f4dde4261f7d44358ed97b425b073ccd37c420465ba7d9"
+      }
+    }
+  },
+  "routes": {
+    "act1sandbox": [
+      {
+        "id": "main-1-click",
+        "title": "Main quest",
+        "after": 0
+      },
+      {
+        "id": "mantic-1-click",
+        "title": "Manticore Killer",
+        "after": 4
+      },
+      {
+        "id": "trademan-1-click",
+        "title": "Liaison",
+        "after": 4
+      }
+    ],
+    "sandbox_1": [
+      {
+        "id": "main1-1-op",
+        "title": "Act 1: The Mad Plunderer",
+        "after": 1
+      },
+      {
+        "id": "main2-1-op",
+        "title": "Act 2: Darksand Surge",
+        "after": 3
+      },
+      {
+        "id": "main3-1-op",
+        "title": "Act 3: Shadow of Arsalan",
+        "after": 5
+      },
+      {
+        "id": "miner-1-op",
+        "title": "Warrior of Freedom",
+        "after": 7
+      },
+      {
+        "id": "xbele-1-ed",
+        "title": "Missing Stone Statue",
+        "after": 7
+      },
+      {
+        "id": "clking-1-react",
+        "title": "Treasure Hunt Adventure",
+        "after": 7
+      },
+      {
+        "id": "cook-1-op",
+        "title": "What's For Chow Time",
+        "after": 7
+      }
+    ]
+  }
+}

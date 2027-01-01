@@ -162,9 +162,12 @@ test('site artifacts bind source, run, dependencies and fixture pins; archive pa
   validateSiteManifest(manifest,identity,checksum);
   for(const key of Object.keys(identity))assert.throws(()=>validateSiteManifest({...manifest,[key]:'wrong'},identity,checksum));
   assert.throws(()=>validateSiteManifest(manifest,identity,'f'.repeat(64)),/checksum/);
-  for(const file of ['.next/server/pages/index.js','data/records.json','public/build-info.json','.cache/browser-plan.json'])
+  for(const file of ['.next/server/pages/index.js','data/records.json','public/build-info.json','.cache/browser-plan.json',
+    '.cache/story-supplement/aliases.json','.cache/story-supplement/related-links.json'])
     assert.equal(safeArchiveEntry(file),true,file);
-  for(const file of ['/etc/passwd','../.env','.next/../../.env','.env','node_modules/a.js','.next/cache/private','.next/standalone/a','public\\a'])
+  for(const file of ['/etc/passwd','../.env','.next/../../.env','.env','node_modules/a.js','.next/cache/private','.next/standalone/a','public\\a',
+    '.cache/story-supplement/','.cache/story-supplement/aliases.json/','.cache/story-supplement/related-links.json/private',
+    '.cache/story-supplement/dates.json','.cache/story-supplement/catalogue.json'])
     assert.equal(safeArchiveEntry(file),false,file);
 });
 const step=name=>({name,status:'completed',conclusion:'success'});

@@ -1,7 +1,14 @@
 import { MANGA_READER_MESSAGES } from './MangaReaderStrings';
+import { DIALOGUE_SEARCH_MESSAGES } from './DialogueSearchStrings';
+import { STORY_OFFLINE_MESSAGES } from './StoryOfflineStrings';
+import { STORY_RELATED_MESSAGES } from './StoryRelatedStrings';
+import { STORY_NEXT_MESSAGES } from './StoryNextStrings';
+import { STORY_LORE_MESSAGES } from './StoryLoreStrings';
+import { STORY_GUIDE_MESSAGES } from './StoryGuideStrings';
 import { PEOPLE_MESSAGES } from './peopleStrings';
 import { NPC_MESSAGES } from './npcStrings';
 import { STORY_AUDIO_MESSAGES } from './storyAudioStrings';
+import { STORY_READER_MESSAGES } from './StoryReaderStrings';
 import { defineText } from '@/lib/i18n/siteText';
 
 // The picker and its copy exist only in the private development build.
@@ -28,9 +35,16 @@ function localMediaMessages() {
  * map's board text is the community board's own.
  */
 export const STORY_TEXT = defineText('story', 'Story', {
+  ...DIALOGUE_SEARCH_MESSAGES,
+  ...STORY_OFFLINE_MESSAGES,
+  ...STORY_RELATED_MESSAGES,
+  ...STORY_NEXT_MESSAGES,
+  ...STORY_LORE_MESSAGES,
+  ...STORY_GUIDE_MESSAGES,
   ...PEOPLE_MESSAGES,
   ...NPC_MESSAGES,
   ...STORY_AUDIO_MESSAGES,
+  ...STORY_READER_MESSAGES,
   ...MANGA_READER_MESSAGES,
   ...(process.env.NODE_ENV === 'development' ? localMediaMessages() : {} as ReturnType<typeof localMediaMessages>),
   'reader.trigger.video': 'In-game cutscene',
@@ -84,6 +98,10 @@ export const STORY_TEXT = defineText('story', 'Story', {
 
   // A chapter's dialog.
   'chapter.synopsis': 'Synopsis',
+  'chapter.inBattle': 'In battle',
+  'chapter.stagePages': 'Stage pages',
+  'chapter.stagePage': 'Open stage {code}',
+  'chapter.battleFailed': 'This battle transcript could not be loaded.',
   'return.reader': 'Back to reader',
   'return.chapter': 'Back to chapter',
   'return.people': 'Back to People',
@@ -107,10 +125,12 @@ export const STORY_TEXT = defineText('story', 'Story', {
   'chapter.intro': 'Opening',
   'chapter.openingVideo': 'Opening video',
   'chapter.interlude': 'Interlude',
+  'chapter.partNumber': 'Part {number}',
   'chapter.mark': 'Mark {label} as {state}',
   'chapter.markRead': 'read',
   'chapter.markUnread': 'unread',
   'chapter.opens': "{label} (opens Timo's reader in a new tab)",
+  'chapter.teaser': "{label} (open the teaser on Timo’s chapter page in a new tab)",
   'chapter.readButton': 'Read',
   'chapter.before': 'Before',
   'chapter.after': 'After',
@@ -149,7 +169,7 @@ export const STORY_TEXT = defineText('story', 'Story', {
 
   // The list.
   'library.categories': 'Categories',
-  'library.find': 'Search',
+  'library.find': 'Title or stage',
   'library.sort': 'Sort stories',
   'library.order': 'Sort by',
   'library.grouped': 'By category',
@@ -164,6 +184,36 @@ export const STORY_TEXT = defineText('story', 'Story', {
   'library.statusShort': 'Status',
   'library.allStatuses': 'All statuses',
   'library.hideRead': 'Hide read',
+  'library.hideUnread': 'Hide unread',
+  'library.later': 'Read later',
+  'library.rated': 'Rated',
+  'library.myRating': 'My rating',
+  'library.stars': '{count, plural, one {# star} other {# stars}}',
+  'library.clearRating': 'Clear rating',
+  'library.local': 'Read later and ratings stay in this browser.',
+  'library.saveFailed': 'This browser could not save your choice.',
+  'library.stats': 'Reading stats',
+  'library.statsScope': 'All tracked titles, regardless of filters.',
+  'stats.titles': 'Title progress',
+  'stats.estimate': 'Words & time',
+  'stats.source': 'English scripts include all branches. Read totals use finished sections.',
+  'stats.category': 'Category',
+  'stats.words': 'Words',
+  'stats.left': 'Time left',
+  'stats.longest': 'Longest chapters and events',
+  'stats.wpm': 'Words per minute',
+  'stats.daily': 'Minutes per day',
+  'stats.invalidSpeed': 'Enter a positive whole number of words per minute.',
+  'stats.invalidDay': 'Enter 1 to 1,440 minutes per day.',
+  'stats.duration': '{hours}h {minutes}m',
+  'stats.minutes': '{minutes}m',
+  'stats.remaining': '{days, plural, one {# day left} other {# days left}}',
+  'stats.all': '{time} total',
+  'stats.complete': 'All scripts read',
+  'library.noStats': 'No titles have progress tracking yet.',
+  'library.total': 'Total',
+  'library.laterEmpty': 'Choose Read later in a chapter to save it here.',
+  'library.ratedEmpty': 'Rate a chapter with the stars to see it here.',
   'library.category': 'Story category',
   'library.allCategories': 'All categories ({count})',
   'library.categoryCount': '{category} ({count})',

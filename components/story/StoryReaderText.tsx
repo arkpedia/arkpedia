@@ -1,8 +1,11 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import type { StoryLine } from '@/lib/story/nativeStory';
+import { textPace, textSteps } from '@/lib/story/readerNavigation';
 import type { PrintedCard, TextPart, storyTextFrame } from '@/lib/story/storyText';
 import { cueTime } from '@/lib/story/storyCueTiming';
+import { storyMentions } from '@/lib/story/storyTerms';
+import { StoryTerm } from './StoryTerms';
 import styles from './StoryReaderText.module.css';
 
 type TextFrame = ReturnType<typeof storyTextFrame>;
@@ -13,27 +16,62 @@ function inkStyle(color?:string) {
   return { color, ...(dark && { textShadow:'0 0 3px white, 0 0 9px white, 0 0 15px white' }) };
 }
 
-/** Fade whole words at the authored character pace while keeping wrapping
+/** Fade words or CJK graphemes at the authored pace while keeping wrapping
  * and selectable text fixed. A long passage never holds the next turn. */
-export function StoryWords({ part, text, turn }: { part:TextPart; text:string; turn:boolean }) {
-  const step = turn && part.delay ? part.delay : 0;
-  if (!part.ink && !step) return text;
+export function StoryWords({ part, text, turn, speed, row, lang = 'en', showAt = 0, mentions, preview }: {
+  part:TextPart; text:string; turn:boolean; speed:number; row?:number; lang?:string; showAt?:number;
+  mentions?:ReturnType<typeof storyMentions>; preview?:boolean;
+}) {
+  const step = turn ? textPace(part.delay, speed) : 0;
+  const matches = mentions ?? (row === undefined ? [] : storyMentions(text, lang));
+  if (!part.ink && !step && !matches.length) return text;
+  // Splitting around a definition or an ink span must not turn the
+  // punctuation at the end of a word into a second, delayed word.
+  const tokens = step ? textSteps(text).steps : [];
+  let offset = 0, tokenStart = 0, tokenIndex = 0;
   function words(start:number, end:number) {
-    const segment = text.slice(start, end);
-    if (!step) return segment;
-    return Array.from(segment.matchAll(/\S+|\s+/g), match => /^\s/.test(match[0]) ? match[0] :
-      <span key={match.index} data-story-word="" style={{ '--word-at':(start + match.index) * step + 's' } as CSSProperties}>{match[0]}</span>);
+    if (!step) return text.slice(start, end);
+    const rendered:ReactNode[] = [];
+    while (tokenStart < end && tokenIndex < tokens.length) {
+      const { token, at } = tokens[tokenIndex];
+      const next = tokenStart + token.length;
+      const fragment = text.slice(Math.max(start, tokenStart), Math.min(next, end));
+      offset = at;
+      rendered.push(/^\s/.test(fragment) ? fragment :
+        <span key={at} data-story-word="" style={{ '--word-at':at * step + 's' } as CSSProperties}>{fragment}</span>);
+      if (next > end) break;
+      tokenStart = next;
+      tokenIndex++;
+    }
+    return rendered;
+  }
+  function styled(start:number, end:number) {
+    if (!part.ink) return words(start, end);
+    const spans:ReactNode[] = [];
+    for (const run of part.ink) {
+      if (run.end <= start || run.start >= end) continue;
+      if (run.start > start) spans.push(words(start, run.start));
+      spans.push(<span key={run.start} style={{
+        ...inkStyle(run.color), fontWeight:run.bold ? 700 : undefined, fontStyle:run.italic ? 'italic' : undefined,
+      }}>{words(Math.max(start, run.start), Math.min(end, run.end))}</span>);
+      start = Math.min(end, run.end);
+    }
+    if (start < end) spans.push(words(start, end));
+    return spans;
   }
   const spans:ReactNode[] = [];
   let start = 0;
-  for (const run of part.ink ?? []) {
-    if (run.start > start) spans.push(words(start, run.start));
-    spans.push(<span key={run.start} style={{
-      ...inkStyle(run.color), fontWeight:run.bold ? 700 : undefined, fontStyle:run.italic ? 'italic' : undefined,
-    }}>{words(run.start, run.end)}</span>);
-    start = run.end;
+  const used = new Set<string>();
+  for (const mention of matches) {
+    if (mention.start > start) spans.push(styled(start, mention.start));
+    const copy = styled(mention.start, mention.end);
+    const { topic } = mention;
+    spans.push(<StoryTerm key={lang + '/' + topic.id + '/' + mention.start} topic={topic} row={row!}
+      repeat={used.has(topic.id)} delay={showAt + offset * (step ?? 0)} preview={preview}>{copy}</StoryTerm>);
+    used.add(topic.id);
+    start = mention.end;
   }
-  spans.push(words(start, text.length));
+  if (start < text.length) spans.push(styled(start, text.length));
   return <>{spans}</>;
 }
 
@@ -84,12 +122,14 @@ function placeCards(container:HTMLElement, cards:PrintedCard[]) {
 
 interface PrintProps {
   lines:StoryLine[];
+  lang:string;
   index:number;
   number:number;
   cards:PrintedCard[];
   script:boolean;
   turn:boolean;
   size:number;
+  speed:number;
   label:string;
   initialScroll?:number;
   advance:()=>void;
@@ -134,12 +174,12 @@ export function useReaderScroll(initialScroll?:number, cards?:PrintedCard[]) {
   return { scroll, overflow, below };
 }
 
-export function StoryPrint({ lines, index, number, cards, script, turn, size, label, initialScroll, advance,
+export function StoryPrint({ lines, lang, index, number, cards, script, turn, size, speed, label, initialScroll, advance,
   exit, exitAt, showAt, overlay }:PrintProps) {
   const { scroll, overflow, below } = useReaderScroll(initialScroll, cards);
   const interactive = !script && !overlay && !exit;
   const region = interactive && overflow;
-  return <div ref={scroll} className={styles.print} lang="en" aria-hidden={!interactive || undefined}
+  return <div ref={scroll} className={styles.print} lang={lang} aria-hidden={!interactive || undefined}
     data-below={interactive && below || undefined}
     data-reader-dialogue={interactive ? '' : undefined} data-print-script={script || undefined}
     data-print-overlay={overlay || undefined} data-story-leave-text={exit ? '' : undefined}
@@ -170,7 +210,8 @@ export function StoryPrint({ lines, index, number, cards, script, turn, size, la
             data-story-dialogue-at={animate && showAt || undefined}
             style={{ '--stamp-time':(part.duration ?? .4) + 's', '--text-at':(animate && showAt || 0) + 's',
               marginTop:i && (part.breaks ?? 0) > 1 ? '1em' : undefined } as CSSProperties}>
-            <StoryWords part={part} text={lines[part.index].text} turn={animate} />
+            <StoryWords part={part} text={lines[part.index].text} turn={animate} speed={speed}
+              lang={lang} row={interactive && current ? number : undefined} showAt={showAt} />
           </span>;
         })}
       </p>;

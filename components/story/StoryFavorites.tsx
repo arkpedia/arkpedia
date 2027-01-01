@@ -14,6 +14,7 @@ import styles from './StoryFavorites.module.css';
 
 interface Active {
   id: string; part: number; chapter: StoryStats; lines: StoryLine[];
+  text?: { tag:string; fallback:ReadonlySet<number> };
 }
 
 export function SavePassage({ row, onMessage }: { row: StoryFavorite; onMessage: (message: string) => void }) {
@@ -43,7 +44,9 @@ function Entry({ row, active, onJump, onClose, onRemove }: Options & { onClose: 
   const stats = useStoryStats(!comic && active?.id !== id ? id : undefined);
   const chapter = active?.id === id ? active.chapter : stats;
   const episode = chapter?.sections.find(section => section.index === part);
-  const passage = active?.id === id && active.part === part ? active.lines[storyRowPosition(active.lines, line)] : undefined;
+  const index = active?.id === id && active.part === part ? storyRowPosition(active.lines, line) : -1;
+  const passage = active?.lines[index];
+  const lang = active?.text && !active.text.fallback.has(index) ? active.text.tag : 'en';
   const title = series?.title || chapter?.title || id;
   const position = comic ? t('shelf.bookmark', { chapter:part, page:line })
     : [episode?.code, episode?.title || t('favorites.section', { number:part + 1 }), t('chapter.savedLine', { line:savedLineNumber(id, part, line) })].filter(Boolean).join(' · ');
@@ -58,7 +61,7 @@ function Entry({ row, active, onJump, onClose, onRemove }: Options & { onClose: 
     }}>
       <strong>{title}</strong>
       <small>{position}</small>
-      {passage && <span lang="en">{[passage.speaker, passage.text].filter(Boolean).join(' · ')}</span>}
+      {passage && <span lang={lang}>{[passage.speaker, passage.text].filter(Boolean).join(' · ')}</span>}
     </Link>
     <button type="button" className="btn-bare" aria-label={remove} title={remove} onClick={onRemove}><ReaderGlyph icon="exit" /></button>
   </li>;

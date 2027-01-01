@@ -16,7 +16,7 @@ import supplement from '../../config/story-supplement.json';
 import { packagedStory, storyCatalogueMap } from '../../lib/story/storyCatalogue';
 import { decodeTerraGeometry } from '../../lib/story/terraGeometry';
 
-test('the immutable package serves only the missing chapter and seven native parts from the verified supplement', {
+test('the Relaunch Anchor supplement serves one chapter and seven native parts', {
   skip: !supplementedReader,
 }, () => {
   const load = (file: string) => {
@@ -30,7 +30,7 @@ test('the immutable package serves only the missing chapter and seven native par
   assert.deepEqual(stats.sections.map(s => s.path), parts.map(part => 'obt/sandboxperm/sandbox_2/sandbox_2_' + part));
   const rows: StoryLine[] = stats.sections.flatMap(({ index }) => load('sandbox_2/' + index));
   assert.deepEqual([rows.length, rows.filter(row => row.person).length, stats.cast.length], [286, 172, 30]);
-  for (const key of ['sandbox_2/7', 'sandbox_2/00', 'sandbox_20', 'sandbox_1', 'main_17', 'people', 'npcs']) {
+  for (const key of ['sandbox_2/7', 'sandbox_2/00', 'sandbox_20', 'sandbox_1/2', 'main_17', 'people', 'npcs']) {
     assert.equal(storyReaderUrl(key), STORY_ROOT + 'story-reader/' + key + '.json');
   }
   const prior = { ...stats, title: 'Chapter 17' };

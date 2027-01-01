@@ -25,6 +25,13 @@ dialog.dialog {
 .dialog header :global(.entity-title) > span { color: var(--utility-ink); font: 700 clamp(18px, 4.7vw, 26px)/1.14 var(--font-body); text-transform: none; letter-spacing: -.04em; }
 .dialog header button { color: var(--utility-muted); }
 .dialog > div { padding: 0 var(--utility-space) var(--utility-space); }
+dialog.reference[open] {
+  --dialog-w: 700px;
+  --dialog-top: max(11px, 5dvh);
+  margin-block-start: var(--dialog-top);
+  max-height: calc(100dvh - var(--dialog-top) - 11px);
+}
+dialog.reference > div { display: flex; flex-direction: column; }
 .transfer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .explanation, .note { margin: 0; color: var(--utility-muted); font: 400 15px/1.5 var(--font-body); }
 .note { color: var(--utility-ink); font-size: 13px; overflow-wrap: anywhere; }
