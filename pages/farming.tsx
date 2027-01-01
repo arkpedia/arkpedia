@@ -155,8 +155,8 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                         <span>{t('tier', { n })}</span>
                         <span className="farming-accordion-meta" aria-hidden="true">
                           <span id={`farming-tier-${n}-facts`} className="farming-accordion-facts">
-                          {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}{' '}
-                          <span>{t('tierMaterials', { count: materials.length })}</span>
+                            {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}{' '}
+                            <span>{t('tierMaterials', { count: materials.length })}</span>
                           </span>
                           <span className="farming-accordion-arrow">▸</span>
                         </span>
@@ -176,9 +176,9 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                   </section>
                 );
               })}
-              {floor.spacer}
             </div>
           </>}
+          {floor.spacer}
         </div>
       </main>
     </>
