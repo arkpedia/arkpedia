@@ -132,7 +132,7 @@ function Search({ targets, allowed, restore }: { targets: DialogueSection[]; all
   return <div className={styles.search}>
     <div className={styles.scope}>
       <p>{t('dialogue.scope')}</p>
-      <StoryLanguageSelect />
+      <StoryLanguageSelect surface="utility" />
     </div>
     {(categories.length > 1 || books.size > 1) && <div className={styles.filters}>
       <StyledSelect label={t('dialogue.category')} value={category}

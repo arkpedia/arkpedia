@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { catalogueReader } from '../../lib/story/storyRelease';
 import { STORY_LANGUAGE_KEY } from '../../lib/story/storyLanguages';
+import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
+import { setTheme } from './overlay-checks';
 import { storyTimingFixture } from './storyTimingFixture';
 
 const language = (scope:Page | Locator) => scope.getByRole('combobox', { name:'Story language' });
@@ -23,6 +25,69 @@ test.beforeEach(async ({ page, isMobile }) => {
       version:1, analytics:false, externalMedia:false, externalMediaChosen:true, savedAt:Date.now(),
     }));
   }, isMobile ? 'light' : 'dark');
+});
+
+/** A visible span can still match its background. Composite the trigger or
+ * option over the actual dialog, including translucent selected states. */
+async function readable(text:Locator) {
+  await expect(text).toBeVisible();
+  const contrast = await text.evaluate(el => {
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    const paint = (color:string) => {
+      canvas.fillStyle = color;
+      canvas.fillRect(0,0,1,1);
+    };
+    const luminance = () => {
+      const rgb = Array.from(canvas.getImageData(0,0,1,1).data, byte => byte / 255)
+        .map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+      return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    };
+    const layers = [];
+    for (let node:Element | null = el; node; node = node.parentElement) {
+      layers.push(getComputedStyle(node).backgroundColor);
+    }
+    layers.reverse().forEach(paint);
+    const ground = luminance();
+    paint(getComputedStyle(el).color);
+    const ink = luminance();
+    return (Math.max(ink,ground) + .05) / (Math.min(ink,ground) + .05);
+  });
+  expect(contrast, await text.textContent() ?? '').toBeGreaterThanOrEqual(4.5);
+}
+
+test('the shelf, chapter and Dialogue language controls stay legible with the keyboard in both themes', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width:320, height:740 });
+  await page.addInitScript(([progress,language]) => {
+    localStorage.setItem(progress,JSON.stringify({ main_0:[0] }));
+    localStorage.setItem(language,'kr');
+  }, [STORY_PROGRESS_KEY,STORY_LANGUAGE_KEY]);
+  async function check(scope:Locator, utility = false) {
+    const trigger = language(scope);
+    await expect(trigger).toContainText('한국어');
+    const label = trigger.getByText('Story language',{ exact:true });
+    for (const theme of ['light','dark'] as const) {
+      await setTheme(page,theme);
+      await readable(trigger.locator('[lang="ko"]'));
+      if (utility || await label.isVisible()) await readable(label);
+      expect(await trigger.locator(':scope > span').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await trigger.press('Enter');
+      await trigger.press('ArrowDown');
+      const options = page.getByRole('option');
+      await expect(options).toHaveCount(5);
+      await expect(options.nth(3)).toHaveAttribute('data-active','true');
+      await readable(trigger.locator('[lang="ko"]'));
+      for (const option of await options.all()) await readable(option.locator('[lang]'));
+      await trigger.press('Escape');
+      await expect(trigger).toBeFocused();
+    }
+  }
+  await page.goto('/story?view=list');
+  await check(nav(page));
+  await page.getByRole('button',{ name:'Search dialogue', exact:true }).press('Enter');
+  await check(page.getByRole('dialog',{ name:'Search dialogue' }),true);
+  await page.keyboard.press('Escape');
+  await page.goto('/story?view=list&chapter=main_0');
+  await check(chapter(page));
 });
 
 test('the shelf loads only selected title metadata, then the reader follows the same section address in all five languages', async ({ page }) => {

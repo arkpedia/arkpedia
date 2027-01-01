@@ -250,7 +250,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
   }
   return (
     <ImportDialog title={title ?? fallbackTitle} titleLang={title ? officialStories.lang : officialStories.explicitLanguage ? 'en' : undefined}
-      actions={stats !== null && <StoryLanguageSelect />} className={`story-chapter-dialog ${styles.dialog}`} onClose={onClose}>
+      actions={stats !== null && <StoryLanguageSelect surface="chapter" />} className={`story-chapter-dialog ${styles.dialog}`} onClose={onClose}>
       {backdrop && <EpisodeArt src={backdrop} className="story-chapter-backdrop" />}
       {theme && lore && <ImportDialog className={styles.transcript} title={title || link.title}
         titleLang={title ? officialStories.lang : 'en'} onClose={() => setLore(false)}>

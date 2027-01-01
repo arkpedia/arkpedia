@@ -1,4 +1,15 @@
 .name { font-weight: 500; color: var(--route-muted); }
+/* Dialogue follows the utility theme. Keep its label beside the selected
+   language even when the scope and selector stack on narrow screens. */
+.utility .name { color: var(--utility-muted); }
+.utility button[role="combobox"] {
+  background: var(--utility-ground);
+  color: var(--utility-ink);
+  font-weight: 600;
+}
+.utility [role="combobox"] > span { flex: 1; justify-content: space-between; }
+.utility [role="combobox"] > svg,
+.utility [role="combobox"]:is(:hover, [aria-expanded="true"]) { color: var(--utility-link); }
 /* The chapter header and Story navigation keep a dark surface in either theme. */
 .chapter {
   --route-ink: rgb(245 243 232);

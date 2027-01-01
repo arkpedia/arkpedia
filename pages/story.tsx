@@ -126,7 +126,7 @@ export default function StoryPage({ map, chapters:publishedChapters, library: pu
           {view === 'diagram' && <InfoPopover label={t('page.about')}><p>
             {withSlots(t('page.aboutSource', { source: slot('source') }), { source: <a href={map.source} target="_blank" rel="noopener noreferrer">{map.title}</a> })}
           </p><p>{t('page.aboutControls')}</p></InfoPopover>}
-          {view === 'list' && <StoryLanguageSelect shelf />}
+          {view === 'list' && <StoryLanguageSelect surface="shelf" />}
           <StoryTools {...tools} onDiagram={view === 'diagram' ? undefined : tools.onDiagram} onMap={view === 'diagram' ? showTerra : undefined} />
         </StoryNav>
         <h1 className="story-access-title">{t(view === 'list' ? 'page.listHeading' : 'terra.diagramTitle')}</h1>
