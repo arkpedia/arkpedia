@@ -6,6 +6,7 @@ import { isNpcArchive, npcArtSource, npcArtUrl, npcById, npcBySpeaker, withNpcIl
 import { npcArtTable } from '../../lib/story/npcArtTable';
 import { contentUrl } from '../../lib/content/urls';
 import { measureEpisode } from '../../lib/story/nativeStoryStats';
+import { storyRowPosition } from '../../lib/story/storyRowAddress';
 import { exchanges, isChapterSpeaker, matchesName, profileId } from '../../lib/story/storyConnections';
 import { mergeStorySpeakers } from '../build/build-story-people';
 import { fillNpcPortraits, npcArchiveBuilder } from '../build/build-npc-archive';
@@ -66,6 +67,9 @@ test('a scoped name with two actors links only the reviewed focused dialogue and
   const chapter = { chapter: 'chapter', title: 'A', category: 'side' };
   const line: StoryLine = { kind: 'dialogue', speaker: 'Jun', person: 'mixed', text: 'A' };
   const frame = { l: role.art[0], r: 'other.png' };
+  assert.equal(builder.canonical('chapter', 'Jun', 'Jun', frame), undefined);
+  assert.equal(builder.canonical('other', 'Jun', 'Jun', { ...frame, focus: 'l' }), undefined);
+  assert.equal(builder.canonical('chapter', 'Jun', 'Jun', { ...frame, focus: 'l' })?.id, role.id);
   const lines: StoryLine[] = [
     { ...line, frame }, { ...line, frame: { ...frame, focus: 'r' } },
     { ...line, frame: { ...frame, focus: 'l' } }, line, { ...line, frame: {} },
@@ -184,7 +188,16 @@ test('compiled archive keeps icon-only records and separates namesakes, non-spea
     const get = (id: string) => npcById(data, 'npc_' + id)!;
     assert.equal(npcBySpeaker(data, 'npc_Jun'), get('Jun'));
     assert.equal(npcBySpeaker(data, 'npc_Dario'), undefined);
-    assert.equal(npcBySpeaker(data, 'npc_Mio'), undefined);
+    assert.equal(npcBySpeaker(data, 'npc_Mio'), get('Mio'));
+    assert.equal(npcBySpeaker(data, 'npc_Mio_(Ato)'), get('Mio_(Ato)'));
+    assert.equal(npcBySpeaker(data, 'npc_Guard'), undefined);
+    assert.equal(npcBySpeaker(data, 'npc_Butler'), undefined);
+    assert.equal(get('Guard').peopleId, undefined);
+    assert.equal(get('Butler').peopleId, undefined);
+    assert.deepEqual(get('Guard').journeys.map(j => [j.chapter, j.firstPart, j.firstLine, j.lines]), [
+      ['main_1', 15, 29, 19], ['main_9', 20, 154, 16], ['main_13', 1, 20, 221], ['act10mini', 5, 5, 69],
+    ]);
+    assert.deepEqual(get('Butler').journeys.map(j => j.chapter), ['act5d0', 'act27side', 'story_bison_set_1']);
     assert.equal(npcBySpeaker(data, 'char_458_rfrost'), undefined);
     assert.equal(get('Jun').profile, undefined);
     assert.equal(get('Jun').journeys[0].chapter, 'act49side');
@@ -203,7 +216,7 @@ test('compiled archive keeps icon-only records and separates namesakes, non-spea
       }
       for (const j of npc.journeys) {
         const lines: StoryLine[] = read(j.chapter + '/' + j.firstPart);
-        const first = lines[j.firstLine];
+        const first = lines[storyRowPosition(lines, j.firstLine)];
         assert.ok(first?.speaker && [npc.name, ...(npc.aliases ?? [])].includes(first.speaker), npc.id + ' ' + j.chapter);
       }
     }

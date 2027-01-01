@@ -3,6 +3,30 @@
 // names the focused portrait in the script or the supporting operator file / scene.
 // Keep group labels, impersonations and ambiguous voices separate. Preserve the
 // printed speaker name in dialogue. The reader compiler resolves alternate forms.
+//
+// An exact catalogue match can still be a job, species, or another person.
+// For these labels require a reviewed operator appearance. Scoped NPC claims
+// (e.g. Houei speaking as Midnight) take precedence within a chapter.
+const scopedNames = new Map<string, string[]>([
+  ['Courier', ['act10d5', 'act7d5', 'act7mini', 'story_blackd_set_2', 'story_cerber_set_1', 'story_yak_set_1']],
+  ['Doc', ['act32side', 'story_iana_set_1', 'story_rdoc_set_1']],
+  ['Durin', ['story_durin_set_1', 'story_nblade_set_1']],
+  ['Executor', ['act4d0', 'story_excu2_set_1']],
+  ['Frost', ['act17d0', 'act32side', 'story_blitz_set_1', 'story_rfrost_set_1']],
+  ['Lin', []], // The bare name is the Rat King here. Lin Yühsia has her own reviewed aliases below.
+  ['Mechanist', ['act19side', 'act40side', 'main_15', 'main_17', 'sandbox_2', 'story_beagle_set_1', 'story_closur_set_1', 'story_huang_set_1']],
+  ['Midnight', ['act50side', 'act7d5', 'story_ethan_set_1', 'story_midn_set_1', 'story_orchid_set_2', 'story_spot_set_1', 'story_yuki_set_1']],
+  ['Passenger', ['act18d0', 'story_sesa_set_1']],
+  ['Rangers', ['act17d0', 'story_12fce_set_1', 'story_durin_set_1', 'story_nblade_set_1', 'story_plosis_set_1']],
+  ['Record Keeper', ['act23side', 'act31side']],
+  ['Steward', ['act7d5', 'story_adnach_set_1', 'story_ansel_set_1', 'story_ardign_set_1', 'story_glassb_set_1', 'story_melan_set_1']],
+  ['Tragodia', []], // The teacher speaks. Lucian inherits the title afterwards.
+]);
+
+export function operatorNameInChapter(chapter: string, name: string) {
+  return scopedNames.get(name)?.includes(chapter) ?? true;
+}
+
 export const storyOperatorAliases: Record<string, string> = {
   // 12F
   "story_12fce_set_1_46A": 'char_009_12fce', // char_009_12fce_1
@@ -19,6 +43,7 @@ export const storyOperatorAliases: Record<string, string> = {
   // Aosta
   "story_broca_set_2_Aosta (In the Distance)": 'char_346_aosta', // Broca record, distant line
   // Aphrissa
+  "rogue_6_Lorenz": 'char_4229_aphris', // 2:14 identifies Aphrissa. Only Toni speaks in 5 and 9.
   "act21mini_Lorenz": 'char_4229_aphris', // avg_4229_aphris_1
   // April
   "story_aprl_set_1_Aerlie": 'char_365_aprl', // avg_365_aprl_1
@@ -45,6 +70,7 @@ export const storyOperatorAliases: Record<string, string> = {
   // Astgenne the Lightchaser
   "act46side_Elena": 'char_1047_halo2', // avg_1047_halo2_1
   // Bassline
+  "story_kaitou_set_1_Michael": 'char_4109_baslin', // 0:179, Zwillingstürme and avg_4109_baslin_1
   "act29side_Micha": 'char_4109_baslin', // avg_4109_baslin_1
   "act29side_Michael": 'char_4109_baslin', // avg_4109_baslin_1
   "act42side_Michael": 'char_4109_baslin', // avg_4109_baslin_1
@@ -175,6 +201,8 @@ export const storyOperatorAliases: Record<string, string> = {
   // Figurino
   "act38side_Apprentice Tailor": 'char_4155_talr', // avg_4155_talr_1
   "act38side_Luchino": 'char_4155_talr', // avg_4155_talr_1
+  // Firewhistle
+  "story_firwhl_set_1_Agni": 'char_493_firwhl', // Firewhistle's Rim Billiton record, avg_493_firwhl_1
   // Flametail
   "act13d5_Flametail Knight": 'char_420_flamtl', // Flametail archive and record
   "act13d5_Sona": 'char_420_flamtl', // Flametail archive and record
@@ -186,6 +214,11 @@ export const storyOperatorAliases: Record<string, string> = {
   "story_wildmn_set_1_Sona": 'char_420_flamtl', // Flametail archive and record
   // Franka
   "story_franka_set_1_Young Franka": 'char_106_franka', // Franka record
+  // Friston-3
+  "act25side_'Preserver'": 'char_4093_frston', // 23:365–366 names Trevor directly, see Friston-3's engineering record
+  "act25side_Trevor Friston": 'char_4093_frston', // 23:365, also the transition in main_15/12
+  "main_15_Trevor Friston": 'char_4093_frston',
+  "main_15_Friston": 'char_4093_frston',
   // Gnosis
   "act14side_Boy Gnosis": 'char_206_gnosis', // avg_npc_290_1
   "act14side_Young Gnosis": 'char_206_gnosis', // act14side childhood scenes
@@ -247,6 +280,7 @@ export const storyOperatorAliases: Record<string, string> = {
   "story_fartth_set_1_'Justice Knight'": 'char_4000_jnight', // Justice Knight record and act13side
   "story_jnight_set_1_'Justice Knight'": 'char_4000_jnight', // Justice Knight record and act13side
   // Kal'tsit
+  "main_15_AMa-10": 'char_003_kalts', // act25side/18 names Kal'tsit
   "act18d0_Mysterious Woman": 'char_003_kalts', // char_003_kaltsn07_1
   "story_wintim_set_1_Feline Researcher": 'char_003_kalts', // char_003_kalts_1
   // Kazemaru
@@ -332,6 +366,7 @@ export const storyOperatorAliases: Record<string, string> = {
   // Mostima
   "story_angel_set_2_Distant Mostima": 'char_213_mostma', // Exusiai record
   // Mountain
+  "act25side_Anthony": 'char_264_f12yin', // 5:167, Rhine Lab and avg_264_f12yin_1
   "act15d0_Anthony": 'char_264_f12yin', // char_264_mountain_1
   "story_f12yin_set_2_Anthony": 'char_264_f12yin', // avg_264_f12yin_1
   // Mr. Nothing
@@ -503,6 +538,8 @@ export const storyOperatorAliases: Record<string, string> = {
   "main_13_Feist": 'char_4072_ironmn', // avg_4072_ironmn_1
   "main_14_Feist": 'char_4072_ironmn', // avg_4072_ironmn_1
   "story_ironmn_set_1_Feist": 'char_4072_ironmn', // Stainless record, avg_npc_402_1 in main_11
+  // Surfer
+  "act42side_Tila": 'char_4052_surfer', // Blacksteel, Surfer's EN handbook profile
   // Swire
   "act6d5_Rich Girl": 'char_308_swire', // char_308_swire_1
   "story_swire_set_1_Young Swire": 'char_308_swire', // Swire record
@@ -544,6 +581,7 @@ export const storyOperatorAliases: Record<string, string> = {
   // Vina Victoria
   "act18mini_Vina": 'char_1019_siege2', // avg_1019_siege2_1
   "act37side_Vina": 'char_1019_siege2', // avg_1019_siege2_1
+  "sandbox_2_Vina": 'char_1019_siege2', // avg_1019_siege2_1 with Morgan, Indra and Dagda
   "story_closur_set_1_Vina": 'char_1019_siege2', // avg_1019_siege2_1
   // Violet Mizutsune Orchid
   "act50side_Calm Hunter": 'char_1048_orchd2', // avg_1048_orchd2_1
@@ -554,6 +592,7 @@ export const storyOperatorAliases: Record<string, string> = {
   "story_cello_set_1_Arturia": 'char_245_cello', // avg_245_cello_1
   "story_excu_set_2_Arturia": 'char_245_cello', // Virtuosa archive and act29side
   // Viviana
+  "act13side_Droste": 'char_4098_vvana', // 0:48–51, Viviana Droste and the Candle Knight
   "act13side_Candle Knight": 'char_4098_vvana', // Viviana archive, Kazimierz competition
   "act13side_The Candle Knight": 'char_4098_vvana', // Viviana archive, Kazimierz competition
   // Viy

@@ -1,0 +1,160 @@
+{
+  "corrections": [
+    {
+      "chapter": "act33side",
+      "source": "char_198_blackd"
+    },
+    {
+      "chapter": "act20side",
+      "source": "char_501_durin",
+      "exchanges": {
+        "npc_Croque_Diamondface": 3,
+        "char_187_ccheal": 2,
+        "char_401_elysm": 1,
+        "char_411_tomimi": 1
+      }
+    },
+    {
+      "chapter": "story_glider_set_1",
+      "source": "npc_Lydia",
+      "target": {
+        "id": "story_glider_set_1_Lydia",
+        "name": "Lydia",
+        "chapterScoped": true
+      },
+      "exchanges": {
+        "char_449_glider": 35,
+        "story_glider_set_1_Carl": 2,
+        "story_glider_set_1_Martenson": 1
+      }
+    },
+    {
+      "chapter": "story_nian_set_1",
+      "source": "npc_Yi",
+      "target": {
+        "id": "story_nian_set_1_Yi",
+        "name": "Yi",
+        "chapterScoped": true
+      }
+    },
+    {
+      "chapter": "act44side",
+      "source": "npc_Mio",
+      "target": {
+        "id": "npc_Mio_(Ato)",
+        "name": "Mio (Ato)",
+        "icon": "/npc-icons/Mio%20(Ato).webp"
+      },
+      "exchanges": {
+        "act44side_Mifune": 79,
+        "char_136_hsguma": 60,
+        "char_4202_haruka": 31,
+        "char_4199_makiri": 20,
+        "act44side_Tetsuya": 16,
+        "act44side_Sarasa": 3,
+        "char_4203_kichi": 2
+      }
+    },
+    {
+      "chapter": "story_durnar_set_2",
+      "source": "npc_Dario",
+      "target": {
+        "id": "story_durnar_set_2_Dario",
+        "name": "Dario",
+        "chapterScoped": true
+      }
+    },
+    {
+      "chapter": "act21mini",
+      "source": "npc_Marcin",
+      "target": {
+        "id": "act21mini_Marcin",
+        "name": "Marcin",
+        "chapterScoped": true
+      }
+    },
+    {
+      "chapter": "act23side",
+      "source": "npc_Doctor",
+      "exchanges": {
+        "char_243_waaifu": 8
+      }
+    },
+    {
+      "chapter": "act16mini",
+      "source": "npc_Doctor",
+      "exchanges": {
+        "char_230_savage": 2
+      }
+    },
+    {
+      "chapter": "story_breeze_set_2",
+      "source": "npc_Doctor",
+      "exchanges": {
+        "char_275_breeze": 42
+      }
+    },
+    {
+      "chapter": "story_swire_set_1",
+      "source": "npc_Doctor",
+      "exchanges": {
+        "npc_Wei_Yenwu": 1,
+        "char_308_swire": 1
+      }
+    }
+  ],
+  "names": {
+    "act47side_Space Finbeast": "054",
+    "act27side_Keller": "Adele Keller",
+    "act46side_Adso": "Adso Browntail",
+    "act17side_Captain Alfonso": "Alfonso",
+    "main_17_Alita": "Alita Valueva",
+    "main_17_Anastasia": "Anastasia Lacitsara",
+    "main_17_Anatoliy": "Anatoliy Svetlanov",
+    "act47side_Maryam": "Andenate Maryam",
+    "act38side_Antonio": "Antonio Venezia",
+    "act48side_Behnui": "Behnui Enshi-Pah",
+    "act21side_Bernardo": "Bernardo Bellone",
+    "act29side_Brandt": "Brandt Reiner",
+    "act29side_Cora": "Cora Löwenstein",
+    "act17mini_Crownie": "Crownie Mantel",
+    "act19mini_Sword-Bearing Woman": "Delivering Blade",
+    "act17d0_Drudge": "Drudge Tulla",
+    "act37side_The Young Duke": "Earl of March",
+    "main_17_Evgeny": "Evgeny Kuznetsov",
+    "act38side_Venezia Sr.": "Fabrizio Venezia",
+    "act17side_Chief Mate": "Garcia",
+    "act29side_Gerhard": "Gerhard Hoffmann",
+    "act43side_Greta": "Greta Stone",
+    "main_17_Klim": "Klim Valuev",
+    "act44side_Detective Koretou": "Koretou",
+    "act44side_Mifune": "Kouhei Mifune",
+    "act41side_The Exiled King": "Labhréathach",
+    "act28side_Leone": "Leone Theremin",
+    "act17d0_Levi": "Levi Klitschko",
+    "act25side_Loken": "Loken Williams",
+    "act29side_Loris": "Loris Bordin",
+    "main_9_Captain Kelly": "Louis Kelly",
+    "story_lolxh_set_1_Xiaobai": "Luo Xiaobai",
+    "act19side_Mary": "Mary Banner",
+    "act43side_Melanie": "Melanie Rutherford",
+    "act47side_Mercia": "Mercia Selene",
+    "act34side_'Seaborn'": "Mártus",
+    "act18d3_Bishop": "Quintus",
+    "act32side_Reynell": "Reynell Kowalski",
+    "act44side_Sarasa": "Sarasa Nishigori",
+    "main_9_Bard Williams": "Seamus Williams",
+    "act19side_Sonny": "Sonny Romano",
+    "act26side_Abbot": "Stefano Torregrossa",
+    "act43side_Steven": "Steven Quay",
+    "main_17_Svetlana": "Svetlana Ulyanova",
+    "act44side_Tetsuya": "Tetsuya Sorimachi",
+    "act42side_'Saint'": "The First Saint",
+    "act18d3_Seaborn": "The First To Talk",
+    "act38side_Umberto": "Umberto de Montano",
+    "act18d0_Grand Duke Vanya": "Vanya",
+    "act18d0_Count Vincent": "Vincent",
+    "act49side_True Lung": "Yan Li",
+    "act29side_Yulia": "Yulia Schüler"
+  }
+}

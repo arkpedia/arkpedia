@@ -450,7 +450,7 @@ export const TerraAtlas = memo(function TerraAtlas({ moving: cameraMoving, panni
       </span>;
     })}
     {stable && layers.filter(t => automatic || t.id === detail).map(renderTile)}
-    {story.scans.map(scan => <TerraStoryConstruction key={scan.id} scan={scan} finish={story.finish} />)}
+    {story.scans.map(scan => <TerraStoryConstruction key={scan.id} scan={scan} finish={story.finish} listen={story.listen} />)}
     {animate && all && <TerraMotionAtlas moving={cameraMoving} panning={panning} sites={sharedSites} subject={subject} onRunning={onRunning} />}
     {animate && !all && (!automatic || regional) && moving.slice(0, meshes).map(({ id, pixels }) =>
       !scanning.includes(id) && (!building || !TERRA_LANDMARKS[id].localOnly) && (automatic ? inView.includes(id) : id === detail) && layers.some(t => t.id === id && t.state === 'ready') &&

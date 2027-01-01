@@ -1,6 +1,7 @@
 import { fetchAsset } from '@/lib/assets/assetRetry';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { storyReaderUrl } from '@/lib/story/storyRelease';
+import { storyChapterSnapshot, storyPeopleSnapshot } from './storySnapshot';
 import type { StoryPeople, StoryStats } from './nativeStory';
 
 // A chapter and its text are separate downloads. Never fetch the global cast for a chapter dialog.
@@ -25,6 +26,11 @@ export function useSnapshot<T>(file?: string, attempt = 0) {
 /** Undefined while loading. Null for unavailable scripts or older content releases. */
 export function useStoryStats(id?: string) {
   const value = useSnapshot<StoryStats>(id && /^[a-z0-9_-]+$/i.test(id) && id !== 'people' ? id : undefined);
-  return value && !Array.isArray(value.sections) ? null : value;
+  return useMemo(() => value && id ? Array.isArray(value.sections)
+    ? storyChapterSnapshot(value, id) : null : value, [value, id]);
 }
-export function useStoryPeople() { return useSnapshot<StoryPeople>('people'); }
+export function useStoryPeople(enabled = true, attempt = 0) {
+  const value = useSnapshot<StoryPeople>(enabled ? 'people' : undefined, attempt);
+  return useMemo(() => value ? Array.isArray(value.cast) && value.journeys
+    ? storyPeopleSnapshot(value) : null : value, [value]);
+}

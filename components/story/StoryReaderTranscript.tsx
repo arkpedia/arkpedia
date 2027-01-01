@@ -25,8 +25,11 @@ const TranscriptLine = memo(function TranscriptLine({ line, number, person, star
   const t = useSiteText(STORY_TEXT);
   const response = answer === undefined ? undefined : line.decision?.[answer];
   const show = !!line.decision?.length && (active || !response);
-  return <div id={'line-' + number} className={styles.line} data-kind={line.kind}
-    data-scene={line.scene || undefined} data-current={active || undefined} data-line={active ? number : undefined}>
+  const rowId = line.rowId ?? number;
+  const log = line.stageText?.find(cue => cue.kind === 'sticker' && cue.hideLog !== undefined);
+  return <div id={'line-' + rowId} className={styles.line} data-kind={line.kind}
+    data-story-hide-log={log?.kind === 'sticker' ? log.hideLog : undefined}
+    data-scene={line.scene || undefined} data-current={active || undefined} data-line={active ? rowId : undefined}>
     <span className={styles.number} aria-hidden="true">{number + 1}</span>
     {(start || active && line.speaker) && (person?.icon
       ? <Link className={styles.voice} prefetch={false} href={'/story/people?person=' + encodeURIComponent(person.id)}

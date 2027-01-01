@@ -3,6 +3,7 @@ import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { TERRA_LANDMARKS, tileTransform } from '@/lib/story/terraAtlas';
 import preview from '@/lib/story/terraPreviews.json';
 import { constructionFrame, constructionProgress, constructionStep, constructionTiming } from '@/lib/story/terraConstruction';
+import { useTerraCue } from './useTerraSounds';
 
 const grid = preview.localGrid;
 const timing = grid.keys.map(constructionTiming);
@@ -22,10 +23,11 @@ function prepare(canvas: HTMLCanvasElement, sheet: HTMLImageElement) {
     const phase = constructionProgress(progress, timing[index]);
     // A waiting or completed model keeps its last pixels, including when
     // a reversal crosses its start or finish a second time.
-    if (phase === previous) return;
+    if (phase === previous) return phase;
     previous = phase;
     paint(frame.data, phase);
     ctx.putImageData(frame, 0, 0);
+    return phase;
   };
 }
 
@@ -35,12 +37,13 @@ export function TerraConstruction({ opening, sheet, finish }: {
   opening: boolean; sheet: RefObject<HTMLImageElement | null>; finish: (open: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const sound = useTerraCue('scan', true);
   const progress = useRef(opening ? 0 : 1);
   const direction = useRef(opening);
   useClientLayoutEffect(() => { direction.current = opening; }, [opening]);
   useClientLayoutEffect(() => {
     const root = host.current!;
-    const draws = new Map<HTMLCanvasElement, (progress: number) => void>();
+    const draws = new Map<HTMLCanvasElement, ReturnType<typeof prepare>>();
     let frame = 0, last = performance.now();
     const paint = (canvas: HTMLCanvasElement) => {
       if (draws.has(canvas)) return;
@@ -60,6 +63,17 @@ export function TerraConstruction({ opening, sheet, finish }: {
         else if (draws.delete(canvas)) canvas.width = canvas.height = 1;
       }
     }, { rootMargin: '140px' });
+    // The paint margin prewarms offscreen tiles. Only the visible ones
+    // contribute to the single sound of this regional crossing.
+    const visible = new Set<HTMLCanvasElement>();
+    let audible = false;
+    const sight = sound.current && new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const canvas = entry.target as HTMLCanvasElement;
+        if (entry.isIntersecting) visible.add(canvas);
+        else visible.delete(canvas);
+      }
+    });
     // Seed the visible region before the first paint, especially when a
     // full-colour model hands off to the descending scan on zoom-out.
     const rect = root.getBoundingClientRect(), k = rect.width / root.offsetWidth;
@@ -68,6 +82,7 @@ export function TerraConstruction({ opening, sheet, finish }: {
       const px = rect.left + x * k, py = rect.top + y * k, margin = size * k / 2 + 140;
       if (px > -margin && px < innerWidth + margin && py > -margin && py < innerHeight + margin) paint(canvas);
       nearby.observe(canvas);
+      sight?.observe(canvas);
     });
     const tick = (now: number) => {
       const open = direction.current;
@@ -75,12 +90,20 @@ export function TerraConstruction({ opening, sheet, finish }: {
       last = now;
       root.dataset.progress = progress.current.toFixed(4);
       if (progress.current === Number(open)) { finish(open); return; }
-      for (const draw of draws.values()) draw(progress.current);
+      let total = 0, count = 0;
+      for (const [canvas, draw] of draws) {
+        const phase = draw(progress.current);
+        if (sight && visible.has(canvas)) { total += phase; count++; }
+      }
+      if (count && total > 0 && total < count) {
+        audible = true;
+        sound.current?.(total / count);
+      } else if (audible) sound.current?.(count ? total / count : null);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => { nearby.disconnect(); cancelAnimationFrame(frame); };
-  }, [sheet, finish]);
+    return () => { nearby.disconnect(); sight?.disconnect(); cancelAnimationFrame(frame); };
+  }, [sheet, finish, sound]);
 
   return <div ref={host} aria-hidden="true" data-terra-build={opening ? 'in' : 'out'}
     style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none' }}>

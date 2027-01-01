@@ -1,12 +1,16 @@
+import { useContext } from 'react';
 import { animations, qualities } from '@/lib/story/terraSettings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { STORY_TEXT } from './strings';
 import type { TerraControls } from './useTerraSettings';
+import { TerraSounds } from './useTerraSounds';
 import styles from './StoryNav.module.css';
 
 export function TerraSettings({ controls, toggle }: { controls: TerraControls; toggle: () => void }) {
   const t = useSiteText(STORY_TEXT);
+  const sound = useContext(TerraSounds);
   const { settings, budget, device, choose, ultra, toggleUltra } = controls;
+  const soundHint = sound?.reason ?? (sound?.enabled && budget.accents && !budget.meshes ? 'terra.soundIntro' : null);
   const paused = settings.animation === 'off';
   const action = t(paused ? 'terra.resume' : 'terra.pause');
   const hint = device.saver ? t('terra.saver') : device.reduced ? t('terra.reduced')
@@ -47,5 +51,12 @@ export function TerraSettings({ controls, toggle }: { controls: TerraControls; t
       </label>)}
     </div>
     <p id="terra-animation-budget" role="status">{hint}</p>
+    {sound && <label className={`check scrim-control ${styles.sounds}`}>
+      <input type="checkbox" checked={sound.enabled} onChange={sound.toggle}
+        disabled={!budget.accents && !sound.enabled}
+        aria-describedby={soundHint ? 'terra-sound-status' : !budget.accents ? 'terra-animation-budget' : undefined} />
+      {t('terra.sounds')}
+    </label>}
+    {soundHint && <div id="terra-sound-status" className={styles.soundHint} role="status">{t(soundHint)}</div>}
   </div>;
 }

@@ -83,10 +83,12 @@ test('all indexed speakers and measured exchanges are reachable on a single map'
   const key = ({ a, b, count }: typeof pairs[number]) => JSON.stringify([a, b, count]);
   assert.deepEqual(network.edges.map(key).sort(), index.pairs.map(key).sort());
   let people = 0, exchanges = 0;
-  for (const zoom of [1, 1.5, 3, 6, 12, 24]) {
+  for (const zoom of [1, 1.5, 3, 6, 8, 12, 24]) {
     const revealed = network.nodes.filter(n => n.minZoom <= zoom).length;
     const unlocked = network.edges.filter(e => e.minZoom <= zoom).length;
-    assert.ok(revealed > people && unlocked > exchanges);
+    // The smaller named cast can be fully visible before weak ties unlock.
+    assert.ok(people === index.cast.length ? revealed === people : revealed > people);
+    assert.ok(unlocked > exchanges);
     people = revealed;
     exchanges = unlocked;
   }
@@ -135,7 +137,7 @@ test('zoom reveals real people and counts inside the phone and desktop viewport'
   for (const id of ['char_311_mudrok', 'char_345_folnic']) {
     const point = network.byId.get(id)!;
     const links = connections(index, speakers, id);
-    for (const frame of [{ width: 375, height: 570 }, { width: 1000, height: 600 }]) {
+    for (const frame of [{ width: 375, height: 570 }, { width: 412, height: 601 }, { width: 1000, height: 600 }]) {
       const lens = peopleHome(network, id, links[0]?.speaker.id, frame);
       assert.deepEqual([lens.x, lens.y], [point.x, point.y]);
       const views = [lens.zoom, lens.zoom * 1.45, lens.zoom * 1.45 ** 2, lens.zoom * 1.45 ** 3, 8, 12, 24, PEOPLE_MAX_ZOOM].map(zoom =>

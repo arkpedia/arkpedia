@@ -6,19 +6,29 @@ import type { StoryIdentity } from './build-story-operators';
 /** Collapse verified labels in the People index only. Recompute first appearances
  * from the chapter's own section order, including aliases in the same scene. */
 export function mergeStorySpeakers(archive: NpcArchive | undefined, people: StoryPeople,
-  chapters: Map<string, StoryStats>, operators: StoryIdentity[] = []) {
+  chapters: Map<string, StoryStats>, identities: StoryIdentity[] = []) {
   const cast = new Map(people.cast.map(speaker => [speaker.id, speaker]));
   const redirects = new Map<string, string>();
   const mergedNames = new Set<string>();
-  const groups = [...operators];
-  const bySource = new Map(operators.flatMap(group => [...group.sources].map(id => [id, group] as const)));
+  const groups = [...identities];
+  const bySource = new Map<string, StoryIdentity>();
+  for (const group of groups) {
+    for (const id of group.sources) {
+      if (bySource.has(id)) throw Error('Conflicting story identity: ' + id);
+      bySource.set(id, group);
+    }
+  }
   for (const npc of archive?.entries ?? []) {
-    const { peopleId, speakerIds } = npc;
-    if (!peopleId || !speakerIds) continue;
+    const { peopleId } = npc;
+    if (!peopleId) continue;
+    // A single reviewed alias can still be a title ("Chief Mate" for
+    // Garcia). Use the archive name in People and keep the script wording.
+    if (!npc.speakerIds && cast.get(peopleId)?.name === npc.name) continue;
+    const speakerIds = npc.speakerIds ?? [peopleId];
     // A verified NPC alias may also be a playable operator. Flatten the
     // whole group before counting, so evidence and legacy links need one lookup.
     const matches = new Set(speakerIds.map(id => bySource.get(id)).filter(Boolean));
-    if (matches.size > 1) throw Error('Ambiguous operator identity: ' + npc.id);
+    if (matches.size > 1) throw Error('Ambiguous story identity: ' + npc.id);
     const match = [...matches][0];
     if (match) {
       for (const id of speakerIds) match.sources.add(id);

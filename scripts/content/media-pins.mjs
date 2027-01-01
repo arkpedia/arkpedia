@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { assetReferences, publicFile } from '../../workers/assets/contract.mjs';
+import { assetReferences, publicFile, shardFor } from '../../workers/assets/contract.mjs';
 import { fetchAsset } from '../../lib/assets/githubRetry.mjs';
 import { MAX_READY_BYTES, MAX_READY_PINS, readyIdentity, validateReadiness } from '../../lib/assets/mediaReadiness.mjs';
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
+const storyMotionPin = () => json('config/story-motion.json');
 
 // Both the build and the mirror need every code-owned pin. Keep structured
 // artwork distinct from the absolute URLs found in generated game records.
@@ -79,6 +80,10 @@ export async function collectMediaPins() {
     if (art?.repository !== undefined || art?.revision !== undefined) fixedImages(art, [art.path], 'item-icons');
   }
   for (const art of backgrounds) fixedImages(art, [art.path], 'profile-medals');
+  // The reader constructs every film, scene and texture path under this manifest's root.
+  const motion = await storyMotionPin();
+  if (motion.repository !== 'arkpedia-image-assets') throw Error('Unexpected Story Reader media repository');
+  if (motion.revision !== null) fixedImages(motion, ['story-motion/manifest.json'], 'story-motion');
   return { pins: [...unique.values()], entrances, dormScenes, fullReferences, imageRoots };
 }
 
@@ -93,5 +98,23 @@ export async function publicReadiness({ repository, revision }) {
     if (length > MAX_READY_BYTES) throw Error('Oversized public media readiness');
     chunks.push(bytes);
   }
-  return validateReadiness(JSON.parse(Buffer.concat(chunks).toString('utf8')), repository, revision);
+  const ready = validateReadiness(JSON.parse(Buffer.concat(chunks).toString('utf8')), repository, revision);
+  // The reader requires the exact approved URL, even when other art shares
+  // older files. Refuse a missing or relocated folder before staging the app.
+  if (repository === 'arkpedia-image-assets' && revision === (await storyMotionPin()).revision) {
+    const { illustrations } = await json('lib/story/storyMotionManifest.json');
+    const folders = ['story-motion', 'story-motion/videos'];
+    for (const id of Object.keys(illustrations)) {
+      const scene = 'story-motion/illustrations/' + id;
+      folders.push(scene, scene + '/' + id + '[ui]');
+    }
+    for (const folder of folders) {
+      const target = ready.native?.overrides[folder] ?? ready.native?.baseRevision ?? revision;
+      const relocated = Object.entries(ready.native?.files ?? {}).some(([rev, groups]) => rev !== revision && Object.hasOwn(groups, folder));
+      if (!ready.shards[await shardFor(folder + '/')] || target !== revision || relocated) {
+        throw Error(`Missing or relocated Story Reader media: ${folder}`);
+      }
+    }
+  }
+  return ready;
 }

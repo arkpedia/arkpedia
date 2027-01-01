@@ -47,9 +47,10 @@ export function measureEpisode(lines: StoryLine[], identify: (label: string, fra
     if (!/[\p{L}\p{N}]/u.test(line.speaker)) { previous = undefined; continue; }
     const person = identify(line.speaker, frame);
     line.person = person.id;
-    totals.speaker(person, i);
+    const rowId = line.rowId ?? i;
+    totals.speaker(person, rowId);
     if (previous && previous.id !== person.id) totals.pair(previous.id, person.id, 1, previous.line);
-    previous = { id: person.id, line: i };
+    previous = { id: person.id, line: rowId };
   }
   return { ...totals.result(), words };
 }

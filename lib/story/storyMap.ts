@@ -82,6 +82,8 @@ export function lineDrawing(line: StoryLine): LineDrawing {
 export interface StoryManga {
   id: string; title: string; url: string; image: string | null; section: string | null; onBoard?: string;
   description?: string; chapters?: number; latestUrl?: string; updated?: string;
+  /** Verified first publication, independent of the latest chapter update. */
+  releaseDate?: string;
 }
 
 export interface StoryMap {

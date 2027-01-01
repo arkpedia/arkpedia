@@ -3,6 +3,7 @@ import { TERRA_LANDMARKS, tileTransform } from '@/lib/story/terraAtlas';
 import { constructionFrame, constructionLift, constructionStep, constructionTiming, returnDuration, type ConstructionLift } from '@/lib/story/terraConstruction';
 import preview from '@/lib/story/terraPreviews.json';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { useTerraCue } from './useTerraSounds';
 
 type Source = { image: HTMLImageElement; kind: 'tile' | 'cell'; lift: ConstructionLift };
 type Scan = { id: string; source: Source; opening: boolean; waiting: boolean };
@@ -60,7 +61,20 @@ export function useStoryConstruction(enabled: boolean, id: string | undefined, r
     setScans(current => current.some(waiting)
       ? current.map(scan => waiting(scan) ? { ...scan, waiting: false } : scan) : current);
   }, [arrived, id]);
-  return { tile, scans: enabled ? scans : empty, finish };
+  // Paired exits and entrances share one voice. A fast reversal changes
+  // the foreground clock without starting another sound. If the incoming
+  // tile is still decoding, wait for its own painted frames.
+  const front = scans.find(scan => !scan.waiting && (scan.opening || !id));
+  const sound = useTerraCue('scan', enabled && !!front);
+  const foreground = useRef(front);
+  useClientLayoutEffect(() => { foreground.current = front; }, [front]);
+  const listen = useCallback((scan: Scan, canvas: HTMLCanvasElement, phase: number, returning: number) => {
+    if (scan !== foreground.current || !sound.current) return;
+    const box = canvas.getBoundingClientRect();
+    const shown = box.left < innerWidth && box.right > 0 && box.top < innerHeight && box.bottom > 0;
+    sound.current(shown ? phase : null, returning);
+  }, [sound]);
+  return { tile, scans: enabled ? scans : empty, finish, listen };
 }
 
 function prepare(canvas: HTMLCanvasElement, { id, source: { image, kind, lift } }: Scan) {
@@ -84,7 +98,9 @@ function prepare(canvas: HTMLCanvasElement, { id, source: { image, kind, lift } 
   };
 }
 
-export function TerraStoryConstruction({ scan, finish }: { scan: Scan; finish: (scan: Scan) => void }) {
+export function TerraStoryConstruction({ scan, finish, listen }: {
+  scan: Scan; finish: (scan: Scan) => void; listen: ReturnType<typeof useStoryConstruction>['listen'];
+}) {
   const { id, opening, source, waiting } = scan;
   const canvas = useRef<HTMLCanvasElement>(null);
   const current = useRef(scan);
@@ -120,12 +136,13 @@ export function TerraStoryConstruction({ scan, finish }: { scan: Scan; finish: (
         returning = Math.min(1, returning + elapsed / returnDuration);
         source.lift.update(1, returning);
       } else returning = 0;
+      listen(active, canvas.current!, phase, returning);
       if (returning === 1 || (!active.opening && phase === 0)) { finish(active); return; }
       frame = requestAnimationFrame(tick);
     };
     let frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [source, span, finish, waiting]);
+  }, [source, span, finish, waiting, listen]);
 
   const model = TERRA_LANDMARKS[id];
   return <canvas ref={canvas} aria-hidden="true" data-story-build={waiting ? undefined : opening ? 'in' : 'out'} data-hologram={waiting ? undefined : id}

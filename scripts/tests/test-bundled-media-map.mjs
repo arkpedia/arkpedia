@@ -145,6 +145,7 @@ test('the real build loader scopes an independent entrance revision but never dr
   await writeFile(join(root,'config/community-project-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
   await writeFile(join(root,'config/pull-poll-art.json'),'{}');
   await writeFile(join(root,'config/interface-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
+  await writeFile(join(root,'config/story-motion.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:null}));
   await writeFile(join(root,'config/endfield-poll-items.json'),'{}');
   await writeFile(join(root,'config/ccb-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
   const large={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:960},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};

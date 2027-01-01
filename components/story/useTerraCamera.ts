@@ -121,7 +121,7 @@ export function useTerraCamera(scene: string, surface: RefObject<HTMLDivElement 
     // from the child's map centre and scale multiplies their in-between
     // scales. A single matrix also absorbs the header/footer size change.
     const k = scale * magnification;
-    el.style.setProperty('--junction-scale', String(Math.min(1, k / 2.08) / scale));
+    el.style.setProperty('--map-magnification', String(magnification));
     const left = origin.current.x + x - center.x * k;
     const top = origin.current.y + y - center.y * k;
     el.style.setProperty('--atlas', `translate(${left}px,${top}px) scale(${k})`);

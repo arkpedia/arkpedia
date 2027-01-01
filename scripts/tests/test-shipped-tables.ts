@@ -239,11 +239,10 @@ test('Worker code leaves the story fallback and profile avatar catalogue in stat
   const embedded = Object.keys(result.metafile!.inputs).filter(file =>
     /data\/(story-map|story-chapters|story-library|profile-avatars)\.json$/.test(file));
   assert.deepEqual(embedded, []);
-  const { bundledStoryMap, bundledStoryLibrary, shippedStoryMap, shippedStoryLibrary, shippedStoryChapters } =
+  const { bundledStoryMap, bundledStoryLibrary, shippedStoryMap, shippedStoryLibrary, shippedStoryChapters, storyMapAndLibrary } =
     await import('../../lib/story/storyMapData');
-  const { storyLibraryArt } = await import('../../lib/story/storyLibraryArt');
-  const map = await shippedStoryMap();
+  const { map, library } = storyMapAndLibrary(await shippedStoryMap(), await shippedStoryLibrary());
   assert.deepEqual(map, bundledStoryMap());
-  assert.deepEqual(storyLibraryArt(await shippedStoryLibrary(), map), bundledStoryLibrary());
+  assert.deepEqual(library, bundledStoryLibrary());
   assert.deepEqual(await shippedStoryChapters(), JSON.parse(fs.readFileSync('data/story-chapters.json', 'utf8')));
 });

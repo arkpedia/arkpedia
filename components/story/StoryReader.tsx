@@ -1,12 +1,16 @@
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from '@/lib/settings/useReducedMotion';
+import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useRouter } from 'next/router';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { focusReaderPicker, ReaderExit, ReaderModes, Tool, useReaderFocus } from './StoryReaderTools';
 import tools from './StoryReaderTools.module.css';
+import { storyLinesSnapshot } from '@/lib/story/storySnapshot';
+import { loadStoryEffects, patchStoryEffects } from '@/lib/story/storyEffectPackage';
 import { storyReaderUrl } from '@/lib/story/storyRelease';
+import { storyRowPosition } from '@/lib/story/storyRowAddress';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { nativeOnlyChapter, readerLink } from '@/lib/story/storyChapters';
 import { nativeReaderUrl, nativeScriptUrl, type StoryStats, type StoryLine, type StoryEpisode } from '@/lib/story/nativeStory';
@@ -45,19 +49,22 @@ export function useStoryReaderSettings() {
     return () => clearTimeout(id);
   }, [note]);
   const focus = useReaderFocus();
+  // This ref lives on the reader page, beyond a single keyed section.
+  // A copied #line-0 address carries no Continue intent.
+  const continuation = useRef<string | undefined>(undefined);
   const { setClean } = focus;
   useEffect(() => {
     const saved = currentVisit()?.reader;
     if (saved) setClean(saved.clean);
   }, [setClean]);
-  return { ...focus, ...preferences, note, setNote };
+  return { ...focus, ...preferences, note, setNote, continuation };
 }
 
 export default function StoryReader({ id, chapter, section, settings, origin }: {
   origin?: ReturnType<typeof useStoryTrail>;
   id: string; chapter: StoryStats; section: StoryEpisode; settings: ReturnType<typeof useStoryReaderSettings>;
 }) {
-  const { clean, toggleControls, mode, fontSize, update, note, setNote } = settings;
+  const { clean, toggleControls, mode, fontSize, update, note, setNote, continuation } = settings;
   const t = useSiteText(STORY_TEXT);
   const router = useRouter();
   const url = storyReaderUrl(id + '/' + section.index);
@@ -65,26 +72,34 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
   const [attempt, setAttempt] = useState(0);
   const [answers, setAnswers] = useState<StoryAnswers>({});
   const [index, setIndex] = useState(0);
+  const [ending, setEnding] = useState<StoryLine>();
+  const effectsActive = useRef(false);
+  const [filmActive, setFilmActive] = useState(false);
   const path = useMemo(() => lines && storyChoicePath(lines, answers), [lines, answers]);
   const indices = path?.indices;
   // Old bookmarks may point to a predicate tag that no longer has a row.
   const match = indices?.findIndex(n => n >= index) ?? 0;
   const position = match >= 0 ? match : Math.max(0, (indices?.length ?? 0) - 1);
   const number = indices?.[position] ?? index;
+  const rowId = lines?.[number]?.rowId ?? number;
   const waiting = !!lines?.[number]?.decision?.length && answers[number] === undefined;
-  const restoreLine = useCallback((source: StoryLine[], line: number) => {
+  const lastTurn = useRef<number | undefined>(undefined);
+  const restoreLine = useCallback((source: StoryLine[], line: number, play = false) => {
+    lastTurn.current = undefined;
+    setTurn(play && !reducedMotion());
+    setEnding(undefined);
     const favorite = location.hash === '#bookmark-' + line ? readFavorite({ id, part:section.index, line }) : undefined;
     const saved = favorite?.revision === chapter.revision && favorite.answers
       ? favorite.answers : readReplies(id, section.index, chapter.revision, source);
-    setAnswers(inferStoryAnswers(source, line, saved));
-    setIndex(line);
+    const target = Math.max(0, storyRowPosition(source, line));
+    setAnswers(inferStoryAnswers(source, target, saved));
+    setIndex(target);
   }, [chapter.revision, id, section.index]);
   const reduced = useReducedMotion();
   const [turn, setTurn] = useState(false);
-  // Drop the current cue when motion is reduced. Restoring System should
-  // animate the next deliberate turn, never replay a line already read.
-  useClientLayoutEffect(() => { if (reduced) setTurn(false); }, [reduced]);
-  const lastTurn = useRef(0);
+  // Settle the current turn on a preference change. Later deliberate
+  // turns still animate the picture in both modes.
+  useClientLayoutEffect(() => { setTurn(false); }, [reduced, mode]);
   const navigating = useRef(false);
   const [resume] = useState(() => {
     const saved = currentVisit()?.reader;
@@ -92,7 +107,7 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
   });
   useStoryDeparture(visit => {
     if (!lines) return;
-    visit.reader = { chapter: id, part: section.index, line: number, mode, clean, fontSize,
+    visit.reader = { chapter: id, part: section.index, line: rowId, mode, clean, fontSize,
       transcript: captureTranscript(),
       dialogue: document.querySelector('[data-reader-dialogue]')?.scrollTop };
   });
@@ -110,22 +125,30 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     const controller = new AbortController();
     let active = true;
     const timeout = setTimeout(() => controller.abort(), 18000);
-    fetchAsset(url, { signal:controller.signal,
-      cache: process.env.NEXT_PUBLIC_LOCAL_TERRA_ART === '1' ? 'no-cache' : 'default' }).then(response => response.ok ? response.json() : null)
-      .then(data => {
+    // Load the compatibility supplement alongside the selected script.
+    // Keep its generated JSON out of the reader's initial route bundle.
+    Promise.all([fetchAsset(url, { signal:controller.signal,
+      cache: process.env.NEXT_PUBLIC_LOCAL_TERRA_ART === '1' ? 'no-cache' : 'default' }).then(response => response.ok ? response.json() : null),
+    loadStoryEffects(id, section.index)])
+      .then(([data, effects]) => {
         if (!active) return;
         if (!Array.isArray(data) || !data.length) { setLines(null); return; }
-        const link = linkedLine(data.length);
-        const start = resume?.line ?? link ?? readStoryLine(id, section.index) ?? 0;
+        const source = patchStoryEffects(effects, id, section.index, data);
+        const link = linkedLine(source.length);
+        const saved = readStoryLine(id, section.index);
+        const start = resume?.line ?? link ?? saved ?? 0;
+        const fresh = !resume && link === undefined && saved === undefined && !location.hash;
+        const continued = !resume && link === 0 && location.hash === '#line-0' && continuation.current === url;
+        continuation.current = undefined;
         if (resume || link !== undefined && location.hash.startsWith('#bookmark-')) chosen.current = true;
         else if (link !== undefined) save(link);
-        restoreLine(data, start < data.length ? start : 0);
-        setLines(data);
+        restoreLine(source, start < source.length ? start : 0, fresh || continued);
+        setLines(storyLinesSnapshot(source, id, section.cast));
       })
       .catch(() => { if (active) setLines(null); })
       .finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
-  }, [url, attempt, id, section.index, save, resume, restoreLine]);
+  }, [url, attempt, id, section.index, section.cast, save, resume, restoreLine, continuation]);
 
   // Native fragment jumps and Next links keep this section mounted.
   // Follow the existing history entry without fetching or writing another.
@@ -154,7 +177,7 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     const restore = (event?: Event) => {
       if (chosen.current) return;
       const saved = readStoryLine(id, section.index);
-      if (saved !== undefined && saved < lines.length && (saved !== index || event?.type === STORY_REPLIES_EVENT)) restoreLine(lines, saved);
+      if (saved !== undefined && saved < lines.length && (saved !== rowId || event?.type === STORY_REPLIES_EVENT)) restoreLine(lines, saved);
     };
     restore();
     window.addEventListener(STORY_REPLIES_EVENT, restore);
@@ -165,13 +188,16 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
       window.removeEventListener(READER_BOOKMARKS_EVENT, restore);
       window.removeEventListener('storage', restore);
     };
-  }, [lines, id, section.index, index, restoreLine]);
+  }, [lines, id, section.index, rowId, restoreLine]);
 
   const seek = useCallback((line: number, animate = false, selection = answers) => {
     if (!lines || line < 0 || line >= lines.length) return;
+    lastTurn.current = undefined;
+    setEnding(undefined);
     setTurn(animate && !reduced);
     setIndex(line);
-    save(line);
+    const target = lines[line].rowId ?? line;
+    save(target);
     // A People deep link should reopen on the latest deliberate turn.
     if (location.hash.startsWith('#bookmark-') || selection !== answers) {
       if (!saveReplies({ id, part:section.index, revision:chapter.revision, answers:selection })) setNote(warning);
@@ -179,7 +205,7 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     if (/^#(?:line|bookmark)-\d+$/.test(location.hash)) {
       // Pages Router replays its stored URL on popstate, including the
       // original deep-link fragment unless it too follows the line.
-      const href = location.pathname + location.search + '#line-' + line;
+      const href = location.pathname + location.search + '#line-' + target;
       history.replaceState({ ...history.state, as: href, url: href }, '', href);
     }
   }, [lines, save, answers, id, section.index, chapter.revision, setNote, warning, reduced]);
@@ -188,7 +214,8 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     if (!answered.current) return;
     answered.current = false;
     const target = document.querySelector<HTMLElement>('[data-line] [aria-pressed=true]') ??
-      document.querySelector<HTMLElement>('[data-line] button, [data-reader-dialogue]');
+      document.querySelector<HTMLElement>('[data-line] button') ??
+      document.querySelector<HTMLElement>('[data-reader-dialogue]');
     target?.focus({ preventScroll: true });
   }, [answers]);
   const choose = useCallback((line: number, option: number) => {
@@ -198,13 +225,16 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     const target = route.indices.find(n => n > line) ?? line;
     answered.current = true;
     setAnswers(nextAnswers);
-    seek(target, true, nextAnswers);
+    seek(target, target !== line, nextAnswers);
   }, [answers, lines, seek]);
   function move(line: number) {
     if (!indices || indices[line] === undefined || (waiting && line > position)) return;
     const now = performance.now();
-    seek(indices[line], line === position + 1 && now - lastTurn.current > 115);
-    lastTurn.current = now;
+    // Measure rapid forward turns against the previous forward input.
+    // The clock starts at navigation, which can be less than 115 ms ago.
+    const forward = line === position + 1;
+    seek(indices[line], forward && (lastTurn.current == null || now - lastTurn.current > 115));
+    if (forward) lastTurn.current = now;
   }
   function switchMode(value: Mode) {
     if (!update({ mode:value })) setNote(t('reader.settingsFailed'));
@@ -237,10 +267,13 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     // Continuing starts at the first line, even on a previously visited part.
     // Picking a section in the toolbar still resumes its saved position.
     const target = next ? { chapter:id, part:next.index } : chapter.next;
+    continuation.current = target ? storyReaderUrl(target.chapter + '/' + target.part) : undefined;
     const transition = target
       ? router.push(nativeReaderUrl(target.chapter, target.part) + '#line-0', undefined, { shallow:true, scroll:false })
       : router.push(library);
-    void transition.finally(() => { navigating.current = false; });
+    void transition.then(ok => { if (!ok) continuation.current = undefined; }, () => {
+      continuation.current = undefined;
+    }).finally(() => { navigating.current = false; });
   }
   const tag = (episode: StoryEpisode) => episode.tag === 'before' ? t('chapter.beforeFull') : episode.tag === 'after' ? t('chapter.afterFull') : '';
   const finishLabel = t(next ? 'reader.nextSection' : chapter.next ? 'reader.nextChapter' : 'reader.finish');
@@ -272,7 +305,8 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
       <div className={styles.sizes}>
         <Tool disabled={fontSize <= 16} label={t('reader.smaller')} onClick={() => resize(fontSize - 2)}>A−</Tool>
         <Tool disabled={fontSize >= 26} label={t('reader.larger')} onClick={() => resize(fontSize + 2)}>A+</Tool>
-        {path && <StoryAudio chapter={id} part={section.index} index={position} number={number} lines={path.lines} />}
+        {path && <StoryAudio chapter={id} part={section.index} effectsActive={effectsActive} filmActive={filmActive} ending={ending}
+          index={ending && position === path.lines.length - 1 ? position + 1 : position} number={rowId} lines={path.lines} />}
         <FavoriteList active={lines ? { id, part:section.index, chapter, lines } : undefined} onJump={jumpBookmark} />
         <Tool icon={read ? 'done' : 'mark'} disabled={!lines} label={markLabel} pressed={read} onClick={() => mark(!read)}><span>{markLabel}</span></Tool>
         <Tool icon="focus" shortcut="H" disabled={!lines} label={t('reader.focusReading')} onClick={toggleControls}>
@@ -285,8 +319,8 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     {lines === undefined ? <p role="status">{t('reader.loading')}</p> : !lines || !path || !indices || !path.lines.length
       ? <div className={tools.notice} role="alert">{t('reader.loadFailed')} <button className="ghost btn-sm" onClick={() => { setLines(undefined); setAttempt(value => value + 1); }}>{t('reader.retry')}</button>{sources}</div>
       : <>
-        <StoryReaderScene {...{ chapter, section, indices, move, seek, turn, finish, finishLabel, sources, waiting, choose }}
-          bookmark={<SavePassage row={{ id, part:section.index, line:number, revision:chapter.revision, answers }} onMessage={setNote} />}
+        <StoryReaderScene {...{ chapter, section, indices, move, seek, turn, finish, finishLabel, sources, waiting, choose, ending, setEnding, library, effectsActive, setFilmActive, next }}
+          bookmark={<SavePassage row={{ id, part:section.index, line:rowId, revision:chapter.revision, answers }} onMessage={setNote} />}
           lines={path.lines} index={position} total={lines.length} answer={answers[number]}
           size={fontSize} script={!scene} initialScroll={restoreScroll?.dialogue} />
         {!scene && <StoryReaderTranscript {...{ indices, section, fontSize, answers, choose }} lines={path.lines} index={position} onLine={seek} initialScroll={restoreScroll?.transcript}>

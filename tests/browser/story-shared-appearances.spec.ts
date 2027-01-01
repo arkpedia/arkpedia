@@ -83,19 +83,20 @@ test('Shared appearances bounds large groups, filters by name or story and keeps
   const dialog = shared(page);
   await expect(dialog.getByText('Read Lorenz’s explanation')).toHaveCount(0);
   const rows = dialog.getByRole('listitem');
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(8);
   const find = dialog.getByRole('searchbox', { name: 'Find a name or story' });
   await find.fill('NoSuchPerson404');
   await expect(dialog.getByRole('status')).toBeVisible();
   await find.fill('Bitter Root');
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Bitter Root');
   await find.fill('The Sprouts of Life');
   await expect(rows.first()).toContainText('The Sprouts of Life');
   await find.fill('');
   await dialog.getByRole('button', { name: /^Show .* more$/ }).click();
-  expect(await rows.count()).toBeGreaterThan(40);
-  await expect(rows.nth(12).getByRole('link').first()).toBeFocused();
+  await expect(rows).toHaveCount(10);
+  await expect(rows.filter({ hasText: /Guard Operator|Rhodes Island Operator/ })).toHaveCount(0);
+  await expect(rows.nth(8).getByRole('link').first()).toBeFocused();
   await rows.last().scrollIntoViewIfNeeded();
   expect(await dialog.evaluate(element => element.querySelector('.account-dialog-body')!.scrollWidth <= element.clientWidth)).toBe(true);
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
@@ -104,22 +105,14 @@ test('Shared appearances bounds large groups, filters by name or story and keeps
   await expect(reveal(page)).toBeFocused();
 });
 
-test('Shared appearances keeps separate artwork groups and hides on unshared profiles', async ({ page }) => {
-  await page.goto('/story/people?person=char_124_kroos');
-  await showConnections(page);
-  await expect(reveal(page)).toHaveCount(0);
-  await page.goto('/story/people?person=char_4013_kjera');
-  await showConnections(page);
-  await reveal(page).click();
-  const dialog = shared(page);
-  const groups = dialog.getByRole('region');
-  await expect(groups).toHaveCount(2);
-  await expect(groups.nth(0).getByRole('img')).toHaveCount(1);
-  await expect(groups.nth(1).getByRole('img')).toHaveCount(1);
-  const src = await dialog.locator('img').evaluateAll(items => items.map(image => image.getAttribute('src')));
-  expect(new Set(src).size).toBe(2);
-  await expect(dialog).not.toContainText('Beagle');
-  await expect(dialog.getByText('Read Lorenz’s explanation')).toHaveCount(0);
+test('Shared appearances hides groups left with only ambient roles', async ({ page }) => {
+  // Kjera’s two old groups each shared a sprite with a different bystander.
+  // Neither Passerby nor Passing Girl is an identified person.
+  for (const id of ['char_124_kroos', 'char_4013_kjera']) {
+    await page.goto('/story/people?person=' + id);
+    await showConnections(page);
+    await expect(reveal(page)).toHaveCount(0);
+  }
 });
 
 test('Shared appearances still links a speaker without a portrait if an episode index is unavailable', async ({ page }) => {

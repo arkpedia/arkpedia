@@ -15,7 +15,8 @@ import { chapterProgress, chapterRead, useStoryProgress } from '@/lib/story/stor
 import ChapterDialog from '@/components/story/ChapterDialog';
 import StoryMapView, { type ChapterOpener } from '@/components/story/StoryMapView';
 import { withContentPage, withPageTransport } from '@/lib/content/server';
-import { useQueryState } from '@/lib/hooks/useQueryState';
+import { useQueryRecord, useQueryState } from '@/lib/hooks/useQueryState';
+import { SHELF_DEFAULTS } from '@/lib/story/storyShelf';
 import type { StoryLink } from '@/lib/story/storyMap';
 import { storyChaptersForRelease } from '@/lib/story/storyChapters';
 import { storyPageEntries, storyReaderEntries } from '@/lib/story/storyLibrary';
@@ -50,8 +51,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
     }
   }, [view]);
   // Read filters with the page so switching back to the list preserves a filtered search.
-  const query = useQueryState('q');
-  const category = useQueryState('category');
+  const filters = useQueryRecord(SHELF_DEFAULTS);
   const [point, setPoint] = useQueryState('story');
   const [place, setPlace] = useQueryState('place');
   useEffect(() => {
@@ -124,13 +124,13 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
         </StoryNav>
         <h1 className="story-access-title">{t(view === 'list' ? 'page.listHeading' : 'terra.diagramTitle')}</h1>
         {warning}
-        <StoryMapView map={map} onMap={showTerra} chapters={opener} library={library} query={query} category={category} view={view === 'diagram' ? 'map' : 'list'} />
+        <StoryMapView map={map} onMap={showTerra} chapters={opener} library={library} filters={filters} view={view === 'diagram' ? 'map' : 'list'} />
       </main>}
 
       {guide === '1' && <ImportDialog title={t('page.guide')} className={`story-guide-dialog ${utility.dialog} ${utility.guide}`} onClose={() => setGuide('')}>
         <EventVideos className="story-guide-videos" run="launch" videos={[{ videoId: 'ew2htOBEyO0', title: t('page.guideVideo'), kind: 'video', published: '' }]} />
       </ImportDialog>}
-      {shown && guide !== '1' && <ChapterDialog key={chapter} link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} onMark={onMark} />}
+      {shown && guide !== '1' && <ChapterDialog key={chapter} link={shown.link} category={entry?.category} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} onMark={onMark} />}
       {transfer && <StoryDataDialog onClose={() => setTransfer(false)} />}
     </OfficialStoryTitlesProvider></StoryArtwork>
   );
@@ -145,13 +145,12 @@ export const getStaticProps = withPageTransport(withContentPage<Props>('/story',
 }, { bundledWhenUnpublished: true, finalize: async props => {
   const { packagedStory, storyCatalogue } = await import('@/lib/story/storyCatalogue');
   if (packagedStory && '__contentRelease' in props) props = { ...props, ...await storyCatalogue() };
-  const { storyLibraryArt } = await import('@/lib/story/storyLibraryArt');
-  const { shippedStoryChapters, shippedStoryLibrary } = await import('@/lib/story/storyMapData');
+  const { shippedStoryChapters, shippedStoryLibrary, storyMapAndLibrary } = await import('@/lib/story/storyMapData');
   const [library, fallback] = await Promise.all([
     props.library ?? shippedStoryLibrary(),
     props.chaptersComplete ? {} : shippedStoryChapters().then(data => data.chapters),
   ]);
-  const entries = storyLibraryArt(storyReaderEntries(library), props.map);
-  return { ...props, library: storyPageEntries(entries),
+  const { map, library: entries } = storyMapAndLibrary(props.map, storyReaderEntries(library));
+  return { ...props, map, library: storyPageEntries(entries),
     chapters: storyChaptersForRelease(props.chapters ?? {}, fallback, props.chaptersComplete === true) };
 } }), encodeStoryProps);

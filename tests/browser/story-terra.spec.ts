@@ -1,5 +1,6 @@
 import sites from '../../lib/story/terraSites.json';
-import { terraYaw } from '../../lib/story/terraAtlas';
+import { terraYaw, TERRA_SITES } from '../../lib/story/terraAtlas';
+import { coversModel, crossesBox } from '../../lib/story/terraCaptions';
 import { standardTerraDevice, switchFromTerra } from './story-views';
 import { expect, test } from '@playwright/test';
 
@@ -42,6 +43,69 @@ test('Terra links the map, story art, real chapter dialog and authored crosslink
   await expect(page.locator('[data-pin="chernobog"]')).toBeVisible();
   await switchFromTerra(page, 'Diagram');
   await expect(page.locator('.story-map-board')).toBeVisible();
+});
+
+test('Relaunch Anchor opens its own seven parts and never inherits Chapter 16 inspection', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const active = page.locator('[data-node][aria-current]');
+  const selected = page.locator('[data-selected-story]');
+  const open = selected.getByRole('link', { name: 'Open story' });
+  const anchor = async () => {
+    await expect(active).toHaveAttribute('data-story-id', 'sandbox_2');
+    await expect(active).toHaveText('Relaunch Anchor');
+    await expect(selected).not.toContainText(/Bresk|Abnormal Spectrum|16-\d/);
+    await expect(open).toHaveAttribute('href', '/story?chapter=sandbox_2');
+    await expect(page.locator('[data-site], [data-inspect], [data-terra-references]')).toHaveCount(0);
+  };
+  await page.goto('/story?story=MAHdC2AP9x8');
+  await anchor();
+  await open.click();
+  await expect(page.locator('[data-story-chapter=sandbox_2]')).toBeVisible();
+  const dialog = page.locator('.story-chapter-dialog');
+  await expect(dialog.getByText('Reclamation Algorithm', { exact: true })).toHaveCount(1);
+  await expect(dialog).not.toContainText('Interlude');
+  const parts = page.locator('.story-chapter-name');
+  await expect(parts).toContainText(['Prologue', 'Ending 1', 'Ending 2', 'Ending 3', 'Ending 4', 'Part 1', 'Part 2']);
+  await expect(parts).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    await expect(parts.nth(i)).toHaveAttribute('href', new RegExp(`(?:#sandbox&sandbox_2&|[?]chapter=sandbox_2&part=)${i}$`));
+  }
+  await page.keyboard.press('Escape');
+  await anchor();
+  const choose = async (id: string) => {
+    await page.getByRole('button', { name: 'Search stories' }).click();
+    const search = page.getByRole('combobox', { name: 'Search stories' });
+    await search.fill(id);
+    await search.press('Enter');
+    await expect(page).toHaveURL(new RegExp('story=' + id));
+  };
+  await choose('main_16');
+  await expect(active).toHaveText('Abnormal Spectrum');
+  await expect(selected).toContainText('Bresk');
+  await expect(open).toHaveAttribute('href', '/story?chapter=main_16');
+  await expect(page.locator('[data-site=ursus] [data-inspect]')).toBeVisible();
+  await open.click();
+  await expect(dialog).toContainText('16-3');
+  await expect(dialog).toContainText('16-17');
+  await expect(dialog).not.toContainText('Reclamation Algorithm');
+  await page.keyboard.press('Escape');
+  await choose('sandbox_2');
+  await anchor();
+  await page.reload();
+  await anchor();
+});
+
+test('Relaunch Anchor opens the same chapter in the diagram and Reclamation Algorithm library', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [view, selector] of [['diagram', '.story-map-picture'], ['list&category=sandbox', '.story-list-card']]) {
+    await page.goto('/story?view=' + view);
+    const cover = page.locator(selector + '[href="/story?chapter=sandbox_2"]');
+    await expect(cover).toHaveAccessibleName(/Relaunch Anchor/);
+    await cover.press('Enter');
+    await expect(page.locator('[data-story-chapter=sandbox_2]')).toBeVisible();
+    await expect(page.locator('.story-chapter-name')).toHaveCount(7);
+    await expect(page.locator('.story-chapter-dialog')).not.toContainText(/Bresk|Abnormal Spectrum|16-\d/);
+  }
 });
 
 test('reduced motion, search, URL, pan and zoom', async ({ page }) => {
@@ -683,6 +747,7 @@ test('a missing local painting leaves search usable and no invisible target', as
   await search.press('Enter');
   await expect(page.locator('[data-node][aria-current]')).toHaveAttribute('data-story-id', 'act16d5');
   await expect(page.locator('[data-site=sui]')).toBeVisible();
+  await expect(page.locator('[data-inspect]')).toHaveCount(0);
 });
 
 test('Iberian coastal models open their own stories and leaving inspection restores directional reading', async ({ page, isMobile }) => {
@@ -1010,6 +1075,46 @@ test('the local sheet can replace failed detail once decoded and never follows a
   await expect(page.locator('[data-node][aria-current]')).toHaveAttribute('data-story-id', 'act16d5');
   await expect(page.locator('[data-local-grid], [data-preview], [data-local-landmark]')).toHaveCount(0);
   await expect(page.locator('[data-site=sui]')).toBeVisible();
+});
+
+test('regional zoom keeps every country emblem beside its name and clear of local models', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/story');
+  const atlas = page.locator('[data-terra] picture img');
+  await expect(page.locator('[data-landmark=chernobog]')).toBeInViewport();
+  await page.evaluate(() => document.fonts.ready);
+  const map = (await atlas.boundingBox())!;
+  const pins = page.locator('[data-pin]');
+  await expect(pins).toHaveCount(22);
+  let zoom = 1;
+  for (const to of [2.06, 1.83, 3.8, 5.6]) {
+    await atlas.dispatchEvent('wheel', {
+      clientX: map.x + map.width * 597 / 1200, clientY: map.y + map.width * 690 / 1200,
+      deltaY: -Math.log(to / zoom) / .002,
+    });
+    zoom = to;
+    await expect.poll(async () => (await atlas.boundingBox())!.width / map.width).toBeCloseTo(to, 2);
+    await expect(page.locator('[data-regional=true]')).toBeVisible();
+    const boxes = await pins.evaluateAll(items => {
+      const map = document.querySelector('[data-terra] picture img')!.getBoundingClientRect();
+      const k = map.width / 1200;
+      return items.map(pin => {
+        const image = pin.querySelector('img')!.getBoundingClientRect();
+        const text = pin.querySelector('span')!.getBoundingClientRect();
+        return {
+          id: pin.getAttribute('data-pin'), icon: image.width,
+          left: (image.left - map.left) / k, right: (text.right - map.left) / k,
+          top: (Math.min(image.top, text.top) - map.top) / k - 400,
+          bottom: (Math.max(image.bottom, text.bottom) - map.top) / k - 400,
+        };
+      });
+    });
+    for (const [i, box] of boxes.entries()) {
+      expect(box.icon, box.id!).toBeGreaterThan(10);
+      expect(boxes.slice(0, i).filter(other => crossesBox(box, other)), box.id!).toEqual([]);
+      expect(TERRA_SITES.filter(site => coversModel(box, site)).map(site => site.key), box.id!).toEqual([]);
+    }
+  }
 });
 
 test('intermediate zoom leaves country labels anchored clear of the cities', async ({ page }) => {

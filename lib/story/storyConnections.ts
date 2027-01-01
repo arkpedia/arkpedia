@@ -68,6 +68,11 @@ export function exchanges(stats: StoryStats, left: string, right: string, redire
   });
 }
 
+export function journeyCategoryKey(category: string) {
+  if (category === 'sandbox' || category === 'rogue') return `category.${category}` as const;
+  return category === 'main' ? 'people.main' : category === 'mini' ? 'people.mini' : 'people.side';
+}
+
 export function journeyStops(entries: StoryJourney[], chronology: TerraStop[]) {
   return entries.map(entry => {
     const stops = chronology.filter(event => event.story === entry.chapter);

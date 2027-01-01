@@ -1,5 +1,6 @@
 import { fetchAsset, assetAudioUrl, retryAssetAudioOnNextPress } from '@/lib/assets/assetRetry';
-import type { AudioStep, AudioClip, AudioFrame, AudioLane } from './storyAudioState';
+import { laneLevel, MAX_EFFECT_GAIN, type AudioStep, type AudioClip, type AudioFrame, type AudioLane } from './storyAudioState';
+import { storyAudioChannel } from './storyAudioMix';
 
 import { audioSources } from './storyAudioSources';
 import { audioLibrary } from './storyReviewAudio';
@@ -20,6 +21,7 @@ type Voice = {
   timer?: number;
   tailUntil?: number;
   stopped?: boolean;
+  initialized?: boolean;
   shot: boolean;
   asset?: Asset;
   intro?: Asset;
@@ -41,9 +43,10 @@ const streamNodes = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>()
 export class StoryAudioPlayer {
   private settings = audioSettings();
   private voices = new Set<Voice>();
+  private levels = new Map<AudioLane, ReturnType<typeof storyAudioChannel>>();
   private needsGesture = false;
   private unlock = (event: Event) => {
-    if (!event.isTrusted || document.hidden || !context || (!this.settings.effects && !this.settings.music)) return;
+    if (this.film || !event.isTrusted || document.hidden || !context || (!this.settings.effects && !this.settings.music)) return;
     if (event.target instanceof Element && event.target.closest('[data-audio-line]')) return;
     if (this.needsGesture || (!this.activation && context.state !== 'running')) {
       this.change(this.settings, true);
@@ -61,6 +64,9 @@ export class StoryAudioPlayer {
   private current?: AudioStep;
   private line = -1;
   private pending?: number;
+  private beat?: { at:number; run:()=>void };
+  private film?: { since:number; streams:Set<HTMLAudioElement> };
+  private pausedMs = 0;
   private activation?: Promise<void>;
   private cancelActivation?: () => void;
   private request = new AbortController();
@@ -79,6 +85,8 @@ export class StoryAudioPlayer {
       for (const event of ['keydown','pointerdown','touchend','click']) window.removeEventListener(event, this.unlock, true);
       window.removeEventListener('pageshow', this.visibility);
       this.silence();
+      this.film = undefined;
+      this.pausedMs = 0;
       this.line = -1;
       this.music = [];
       this.settings = audioSettings();
@@ -104,15 +112,63 @@ export class StoryAudioPlayer {
     this.cancelActivation?.();
     this.effects.clear();
     this.lookahead.clear();
-    window.clearTimeout(this.pending);
+    this.cancelBeat();
     this.current = this.frame;
     for (const voice of this.voices) this.discard(voice);
+    for (const level of this.levels.values()) level.disconnect();
+    this.levels.clear();
   };
 
   private visibility = () => {
     if (document.hidden) this.silence();
-    else this.sync(false);
+    else if (!this.film) this.sync(false);
   };
+
+  private cancelBeat() {
+    window.clearTimeout(this.pending);
+    this.beat = undefined;
+  }
+
+  private scheduleBeat(at:number, run:()=>void) {
+    this.beat = { at, run };
+    if (!this.film) this.pending = window.setTimeout(() => {
+      this.beat = undefined;
+      run();
+    }, at + this.pausedMs - performance.now());
+  }
+
+  // Keep the current position in both the decoded and streamed soundtracks.
+  // A regular mute would discard the voices and restart the line on resume.
+  holdForFilm(active:boolean) {
+    if (active === !!this.film) return;
+    if (active) {
+      this.film = { since:performance.now(), streams:new Set() };
+      window.clearTimeout(this.pending);
+      this.effects.pause();
+      this.lookahead.pause();
+      for (const voice of this.voices) {
+        window.clearTimeout(voice.timer);
+        const { stream } = voice;
+        if (stream && !stream.paused) {
+          this.film.streams.add(stream);
+          stream.pause();
+        }
+      }
+      void context?.suspend().catch(() => {});
+      return;
+    }
+    const { since, streams } = this.film!;
+    this.film = undefined;
+    this.pausedMs += performance.now() - since;
+    if (document.hidden || !this.settings.music && !this.settings.effects) return;
+    if (context?.state === 'running') this.resumeTails();
+    else if (context) this.activate(context);
+    for (const { stream } of this.voices) if (stream && streams.has(stream)) {
+      void stream.play().catch(() => this.report('blocked'));
+    }
+    if (this.beat) this.scheduleBeat(this.beat.at, this.beat.run);
+    this.sync(false);
+  }
 
   step(frames: readonly AudioFrame[], line: number, music: readonly AudioClip[]) {
     const frame = frames[line];
@@ -124,33 +180,33 @@ export class StoryAudioPlayer {
     const forward = line === this.line + 1;
     this.line = line;
     this.frame = this.current = frame;
-    window.clearTimeout(this.pending);
+    this.cancelBeat();
     if (!this.settings.music && !this.settings.effects) return;
     for (const v of this.voices) {
-      if (v.shot && (!forward || (!v.source && !v.stream))) this.discard(v);
+      if (v.stopped && !forward || v.shot && (!forward || (!v.source && !v.stream))) this.discard(v);
       if (!v.shot && !v.source && !v.stream && frame.tracks.get(v.clip.channel)?.started !== v.clip.started) this.discard(v);
     }
     // Collapse slider input before fetching. A normal turn keeps the scene
     // clock and cancels all pending beats from the previous line.
     if (forward) this.playLine();
-    else this.pending = window.setTimeout(() => {
-      if (entered) this.playLine();
+    else this.scheduleBeat(performance.now() - this.pausedMs + 125, () => {
+      if (entered) this.playLine(false, true);
       else this.sync(false);
-    }, 125);
+    });
   }
 
-  private playLine(unmute = false) {
-    if (!this.frame || document.hidden) return;
-    window.clearTimeout(this.pending);
+  private playLine(unmute = false, seek = false) {
+    if (!this.frame || document.hidden || this.film) return;
+    this.cancelBeat();
     const { timeline } = this.frame;
     const first = unmute ? timeline.find(step => !step.outro && ((this.settings.effects && step.shots.length)
       || [...step.tracks.values()].some(clip => this.settings[clip.lane]))) : undefined;
-    const start = performance.now() - (first?.at ?? 0) * 1000;
+    const start = performance.now() - this.pausedMs - (first?.at ?? 0) * 1000;
     const run = (i: number) => {
       this.current = timeline[i];
-      this.sync(true);
+      this.sync(true, seek && i === 0);
       const next = timeline[i + 1];
-      if (next) this.pending = window.setTimeout(() => run(i + 1), start + next.at * 1000 - performance.now());
+      if (next) this.scheduleBeat(start + next.at * 1000, () => run(i + 1));
     };
     run(first ? timeline.indexOf(first) : 0);
   }
@@ -158,7 +214,7 @@ export class StoryAudioPlayer {
   // WebKit may decode a short sound before the gesture unlocks the context.
   // Share that gesture across voices, with a retry path if resume never settles.
   private activate(ctx: AudioContext) {
-    if (ctx.state === 'running' || this.activation) return;
+    if (this.film || ctx.state === 'running' || this.activation) return;
     const resume = ctx.resume();
     this.activation = new Promise<void>(resolve => {
       const cancel = () => {
@@ -169,8 +225,9 @@ export class StoryAudioPlayer {
       const finish = () => {
         if (this.cancelActivation !== cancel) return;
         cancel();
-        if (!this.frame || context !== ctx || document.hidden) return;
+        if (this.film || !this.frame || context !== ctx || document.hidden) return;
         if (ctx.state !== 'running') { this.needsGesture = true; this.report('blocked'); return; }
+        this.resumeTails();
         // A silent row may already have missed its first lookahead timer.
         this.effects.schedule();
         this.lookahead.schedule();
@@ -188,6 +245,15 @@ export class StoryAudioPlayer {
     const volume = previous.volume.music !== next.volume.music || previous.volume.effects !== next.volume.effects;
     if (!resume && (next.music || next.effects) && !volume && previous.effects === next.effects && previous.music === next.music) return;
     this.settings = next;
+    // User levels sit downstream from the script's gain envelopes.
+    // Sliding a control must never reset a 60s ramp or miss a fading tail.
+    if (volume) for (const [lane, { level }] of this.levels) {
+      const now = level.context.currentTime;
+      const value = level.gain.value;
+      level.gain.cancelScheduledValues(now);
+      level.gain.setValueAtTime(value, now);
+      level.gain.linearRampToValueAtTime(laneLevel(next.volume[lane]), now + .02);
+    }
     if (!this.settings.music || !this.settings.volume.music) this.lookahead.clear();
     if (!this.settings.effects || !this.settings.volume.effects) this.effects.clear();
     if (resume || (!next.music && !next.effects)) {
@@ -210,7 +276,7 @@ export class StoryAudioPlayer {
       }
     } catch { this.report('failed'); return; }
     if (unmute || resume) this.playLine(true);
-    else this.sync(enableEffects, volume);
+    else this.sync(enableEffects);
   }
 
   /** If the reader enabled playback before the index arrived, use the
@@ -220,9 +286,9 @@ export class StoryAudioPlayer {
     this.playLine(true);
   }
 
-  private sync(shots: boolean, volume = false) {
+  private sync(shots: boolean, seek = false) {
     const frame = this.current;
-    if (!frame || document.hidden || (!this.settings.music && !this.settings.effects)) return;
+    if (this.film || !frame || document.hidden || (!this.settings.music && !this.settings.effects)) return;
     if (!context) { this.needsGesture = true; this.report('blocked'); return; }
     const active = new Map<string, AudioClip>();
     const effects = [...frame.tracks.values()].filter(c => c.lane === 'effects').slice(-6);
@@ -233,37 +299,45 @@ export class StoryAudioPlayer {
       const { clip } = voice;
       if (!this.settings[clip.lane] || !this.settings.volume[clip.lane]) { this.discard(voice); continue; }
       if (voice.stopped) continue;
+      const stopLevel = frame.stopLevels?.get(clip.channel) ??
+        (clip.lane === 'effects' ? frame.stopLevels?.get('fx:*') : undefined);
       if (voice.shot) {
         const fade = frame.stops.get(clip.channel) ?? frame.stops.get('fx:*');
-        if (shots && fade !== undefined) this.stop(voice, fade);
-        else if (volume && (voice.source || voice.stream)) this.volume(voice, .02);
+        const change = frame.shotLevels?.get(clip.channel);
+        if (shots && fade !== undefined) this.stop(voice, fade, stopLevel);
+        else if (shots && change && !clip.fadeOut) {
+          // A named channel can still be sounding after a one-shot's
+          // initial beat. Its volume command never restarts the sample.
+          voice.clip = { ...clip, ...change };
+          if (voice.source || voice.stream) this.volume(voice, change.fade);
+        }
         continue;
       }
       const wanted = active.get(clip.channel);
       if (wanted?.started === clip.started && wanted.key === clip.key && wanted.delay === clip.delay) {
         const change = clip.volume !== wanted.volume;
         voice.clip = wanted;
-        if ((change || volume) && (voice.source || voice.stream)) this.volume(voice, change ? wanted.fade : .03);
+        const settle = seek && wanted.started < this.line;
+        if ((change || settle) && (voice.source || voice.stream)) this.volume(voice, settle ? 0 : wanted.fade);
         active.delete(clip.channel);
-      } else this.stop(voice, frame.stops.get(clip.channel) ?? wanted?.fade ?? .15);
+      } else this.stop(voice, frame.stops.get(clip.channel) ?? wanted?.fade ?? .15, stopLevel);
     }
     for (const clip of active.values()) this.prepare(clip, false);
     this.prefetch();
     if (!this.settings.effects || !this.settings.volume.effects) return;
     if (shots) this.playShots(frame);
+    this.levels.get('effects')?.balance?.(this.frames, this.voices);
     const at = frame === this.frame ? Infinity : frame.at;
     const next = upcomingEffects(this.frames, this.line, at, asset => this.buffers.has(asset));
     this.effects.update(next, context);
   }
 
   private playShots(frame: AudioStep) {
-    const played = new Set<string>();
+    // Two PlaySound commands on the same beat can share an asset, channel
+    // and offset but carry different gains. Only the decode is shared.
     for (const clip of frame.shots) {
-      const id = clip.channel + ':' + clip.key;
-      if (played.has(id)) continue;
       const asset = audioSources(clip).asset;
       if (!asset) continue;
-      played.add(id);
       const existing = [...this.voices].filter(v => v.shot);
       if (existing.length >= 10) this.discard(existing[0]);
       this.prepare(clip, true);
@@ -283,9 +357,14 @@ export class StoryAudioPlayer {
     const { asset, intro: selected } = audioSources(clip);
     const intro = (clip.started === this.line || !asset) ? selected : undefined;
     if ((!asset && !intro) || !context) return;
+    let level = this.levels.get(clip.lane);
+    if (!level) {
+      level = storyAudioChannel(context, clip.lane, this.settings.volume[clip.lane]);
+      this.levels.set(clip.lane, level);
+    }
     const gain = context.createGain();
     gain.gain.value = 0;
-    gain.connect(context.destination);
+    gain.connect(level.input);
     const voice: Voice = { clip, gain, shot, asset, intro };
     this.voices.add(voice);
     void this.start(voice);
@@ -328,7 +407,7 @@ export class StoryAudioPlayer {
       this.ended(v);
     };
     await element.play();
-    if (v.stream === element && this.voices.has(v) && !v.stopped) this.volume(v, v.clip.fade);
+    if (v.stream === element && this.voices.has(v) && !v.stopped) this.enter(v);
   }
 
   private releaseStream(v: Voice) {
@@ -380,7 +459,7 @@ export class StoryAudioPlayer {
       const activation = this.activation;
       if (ctx.state !== 'running' && activation) await activation;
       if (!this.voices.has(v) || v.stopped || context !== ctx || document.hidden || !this.settings[v.clip.lane]) return;
-      if (ctx.state !== 'running') {
+      if (!this.film && ctx.state !== 'running') {
         if (!activation) { this.needsGesture = true; this.report('blocked'); }
         this.discard(v);
         return;
@@ -395,7 +474,7 @@ export class StoryAudioPlayer {
         v.source = undefined;
         this.ended(v);
       };
-      this.volume(v, v.clip.fade);
+      this.enter(v);
       source.start();
     } catch (error) {
       if (!this.voices.has(v) || v.stopped) return;
@@ -407,16 +486,25 @@ export class StoryAudioPlayer {
     }
   }
 
-  private volume(v: Voice, seconds: number, level = this.settings.volume[v.clip.lane] * v.clip.volume) {
+  private enter(v:Voice) {
+    // The loop shares its intro's remaining fade. A fresh deep link
+    // starts inherited tracks at their settled level.
+    if (!v.initialized) this.volume(v, v.clip.started === this.line ? v.clip.fade : 0);
+  }
+
+  private volume(v: Voice, seconds: number, level = v.clip.volume, ceiling = MAX_EFFECT_GAIN) {
     const param = v.gain.gain;
     const now = v.gain.context.currentTime;
+    const from = !v.initialized && !v.stopped && v.clip.started === this.line ? v.clip.startVolume : undefined;
+    const current = Math.min(ceiling, from ?? param.value);
+    v.initialized = true;
     param.cancelScheduledValues(now);
-    param.setValueAtTime(param.value, now);
+    param.setValueAtTime(current, now);
     const decay = v.clip.fadeOut;
     if (decay && !v.stopped) {
       if (v.tailUntil === undefined) {
         v.tailUntil = now + decay;
-        v.timer = window.setTimeout(() => this.discard(v), decay * 1000 + 20);
+        this.releaseAfterFade(v);
       }
       const left = Math.max(0, v.tailUntil - now);
       param.linearRampToValueAtTime(level * left / decay, now + Math.min(seconds, left * .35));
@@ -424,13 +512,27 @@ export class StoryAudioPlayer {
     } else param.linearRampToValueAtTime(level, now + seconds);
   }
 
-  private stop(v: Voice, fade: number) {
+  private stop(v: Voice, fade: number, level?: number) {
     if (!fade || (!v.source && !v.stream)) { this.discard(v); return; }
-    for (const old of this.voices) if (old.stopped && old.clip.channel === v.clip.channel) this.discard(old);
-    window.clearTimeout(v.timer);
+    if (!v.shot) for (const old of this.voices) {
+      if (!old.shot && old.stopped && old.clip.channel === v.clip.channel) this.discard(old);
+    }
     v.stopped = true;
-    this.volume(v, fade, 0);
-    v.timer = window.setTimeout(() => this.discard(v), fade * 1000 + 20);
+    this.volume(v, fade, 0, level);
+    v.tailUntil = v.gain.context.currentTime + fade;
+    this.releaseAfterFade(v);
+  }
+
+  // Suspended Web Audio freezes its ramps while browser timers keep ticking.
+  private releaseAfterFade(v:Voice) {
+    window.clearTimeout(v.timer);
+    if (this.film || v.tailUntil == null || v.gain.context.state !== 'running') return;
+    const remaining = Math.max(0, v.tailUntil - v.gain.context.currentTime);
+    v.timer = window.setTimeout(() => this.discard(v), remaining * 1000 + 20);
+  }
+
+  private resumeTails() {
+    for (const v of this.voices) if (v.tailUntil != null) this.releaseAfterFade(v);
   }
 
   private discard(v: Voice) {
@@ -443,5 +545,6 @@ export class StoryAudioPlayer {
       v.source.stop();
       v.source.disconnect();
     }
+    if (v.clip.lane === 'effects') this.levels.get('effects')?.balance?.(this.frames, this.voices);
   }
 }

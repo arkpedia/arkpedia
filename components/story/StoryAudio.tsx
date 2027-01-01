@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import type { StoryLine } from '@/lib/story/nativeStory';
 import { StoryAudioPlayer } from '@/lib/story/storyAudioPlayer';
 import { inheritedStoryAudio, toggleStoryMute, type StoryAudioPreferences } from '@/lib/story/storyAudioPreferences';
 import { storyAudioWithOutro } from '@/lib/story/storyAudioOutro';
-import type { AudioLane } from '@/lib/story/storyAudioState';
+import { storyAudioFrames, type AudioLane } from '@/lib/story/storyAudioState';
 import { musicStarts } from '@/lib/story/storyMusicLookahead';
 import { loadAudioIndex, storyAudioIndex } from '@/lib/story/storyAudioIndex';
 import { LOCAL_STORY } from '@/lib/story/storyRelease';
@@ -22,6 +22,9 @@ interface Props {
   lines: StoryLine[];
   index: number;
   number?: number;
+  effectsActive?: RefObject<boolean>;
+  filmActive?: boolean;
+  ending?: StoryLine;
 }
 
 // The personal player reads its stored volume only once its playback
@@ -41,7 +44,7 @@ function playback(options: StoryAudioPreferences) {
   return { music: music && !muted && volume.music > 0, effects: effects && !muted && volume.effects > 0, volume };
 }
 
-export default function StoryAudio({ chapter, part, lines, index, number = index }: Props) {
+export default function StoryAudio({ chapter, part, lines, index, number = index, effectsActive, filmActive = false, ending }: Props) {
   const t = useSiteText(STORY_TEXT);
   const saved = useSiteSetting('storyAudio');
   const events = useSiteSetting('eventMusic');
@@ -54,13 +57,21 @@ export default function StoryAudio({ chapter, part, lines, index, number = index
   const [failed, setFailed] = useState(false);
   const [issue, setIssue] = useState<'' | 'blocked' | 'failed'>('');
   const [player] = useState(() => new StoryAudioPlayer(setIssue));
-  const frames = useMemo(() => storyAudioWithOutro(lines), [lines]);
+  const frames = useMemo(() => {
+    const score = storyAudioWithOutro(lines);
+    // A playable closing film also needs its pre-roll and final fades.
+    return ending && score.length === lines.length ? storyAudioFrames([...lines, ending]) : score;
+  }, [lines, ending]);
   const frame = frames[index];
   const music = useMemo(() => musicStarts(frames), [frames]);
   const enabled = !options.muted && (options.music || options.effects);
   const audible = enabled && ((options.music && options.volume.music > 0) || (options.effects && options.volume.effects > 0));
 
   useEffect(() => player.attach(), [player, chapter, part]);
+  useEffect(() => player.holdForFilm(filmActive), [player, filmActive]);
+  useEffect(() => {
+    if (effectsActive) effectsActive.current = playback(options).effects && !failed && !issue;
+  }, [effectsActive, options, failed, issue]);
   useEffect(() => { if (frame) player.step(frames, index, music); }, [player, frame, frames, index, music]);
   useEffect(() => { player.change(playback(options)); }, [player, chapter, part, options]);
   useEffect(() => {

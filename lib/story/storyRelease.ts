@@ -1,6 +1,7 @@
 import { assetUrl, encodeAssetPath } from '../assets/assetUrl';
 import type { MediaDeliveryMaps } from '../assets/mediaDelivery.mjs';
 import files from './storyMediaFiles.json';
+import supplement from '../../config/story-supplement.json';
 
 /** The Story catalogue, reader and artwork are one immutable image package.
  * Keep it independent of the current page release's shared icon revisions. */
@@ -35,6 +36,14 @@ export function storyArtwork(src: string): string | undefined {
   if (src === resolved || (src === file && !resolved.startsWith(STORY_ROOT))) return resolved;
 }
 
+const localReader = LOCAL_STORY || (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_LOCAL_STORY_READER === '1');
+export const supplementedReader = !localReader && STORY_REVISION === supplement.package;
+
 export function storyReaderUrl(file: string) {
-  return LOCAL_STORY ? '/story-reader/' + file + '.json' : storyReleaseUrl('story-reader/' + file + '.json');
+  if (localReader) return '/story-reader/' + file + '.json';
+  // This package has the external bookmarks but no native files for them.
+  if (supplementedReader && /^sandbox_2(?:\/[0-6])?$/.test(file)) {
+    return '/story-reader-supplement/' + supplement.revision + '/' + file + '.json';
+  }
+  return storyReleaseUrl('story-reader/' + file + '.json');
 }

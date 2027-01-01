@@ -593,6 +593,7 @@ const RUNTIME = 'lib/vendor/spine-3.8/spine-webgl.js';
 const ENTRANCE_PROVIDER = 'components/events/EventEntranceProvider.tsx';
 const ENTRANCE_PLAYER = 'lib/events/gameUiPlayer.ts';
 const ENTRANCE_SPINE = 'lib/events/gameUiSpine.ts';
+const STORY_SPINE = 'lib/story/storyPanelSpine.ts';
 const ARTWORK = 'components/skins/DynamicArtwork.tsx';
 const LAYER_RENDERER = 'components/skins/dynamicLayerRenderer.ts';
 const PARTICLE_DATA = 'lib/skins/particleData.ts';
@@ -629,7 +630,11 @@ test('no page loads the Spine runtime or the animated artwork with itself: only 
   // Type-only imports (the layer renderer's) are erased from the bundle.
   const naming = ['pages', 'components', 'lib'].flatMap(walk)
     .filter((file) => /vendor\/spine-3\.8/.test(fs.readFileSync(file, 'utf8').replace(/^import type [^\n]*$/gm, '')));
-  assert.deepEqual(naming.sort(), [HOME_SPINE_LAYER, 'components/operators/ChibiCanvas.tsx', ARTWORK, 'lib/credits/spineLicense.ts', ENTRANCE_SPINE, 'lib/operators/chibiAnimations.ts']);
+  assert.deepEqual(naming.sort(), [HOME_SPINE_LAYER, 'components/operators/ChibiCanvas.tsx', ARTWORK, 'lib/credits/spineLicense.ts', ENTRANCE_SPINE, 'lib/operators/chibiAnimations.ts', STORY_SPINE]);
+  const sequence = 'components/story/StoryReaderPanelSequence.tsx';
+  assert.equal(pathToTarget(sequence, [STORY_SPINE])?.at(-1), STORY_SPINE);
+  assert.equal(pathToTarget(sequence, [STORY_SPINE], { lazy:false }), null);
+  assert.equal(pathToTarget(STORY_SPINE, [RUNTIME], { lazy:false }), null);
   assert.equal(pathToTarget('pages/events/[slug].tsx', [RUNTIME])?.at(-1), RUNTIME);
   assert.deepEqual(pathToTarget(ENTRANCE_PROVIDER, [RUNTIME]), [ENTRANCE_PROVIDER, ENTRANCE_PLAYER, ENTRANCE_SPINE, RUNTIME]);
   assert.equal(pathToTarget(ENTRANCE_PLAYER, [RUNTIME], { lazy: false }), null);

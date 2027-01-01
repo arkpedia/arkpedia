@@ -6,6 +6,7 @@ import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useTerraSettings } from './useTerraSettings';
+import { TerraSounds, useTerraSounds } from './useTerraSounds';
 import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { storyMapLabelId } from '@/lib/i18n/recordEditorialText';
@@ -45,6 +46,7 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
   const [intro, setIntro] = useState(false);
   const [replay, setReplay] = useState(0);
   const motion = control.visible && !chapter && control.budget.accents > 0;
+  const sounds = useTerraSounds(motion);
   const { t, progress } = useStoryWords();
   const official = useOfficialStoryTitles();
   const names = useOfficialRecordNames();
@@ -70,7 +72,9 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
     if (linked) setLastChapter(keyOf(linked));
     if (chapter) setRecent(chapter);
   }, [linked, chapter]);
-  const selected = linked ?? nodes.find(n => keyOf(n) === (lastChapter || point) || chapters.manga.get(n.id)?.comic.id === (lastChapter || point));
+  // Existing links can name a board picture that has since gained a reader ID.
+  const selection = lastChapter || point;
+  const selected = linked ?? nodes.find(n => n.id === selection || n.link?.story === selection || chapters.manga.get(n.id)?.comic.id === selection);
   // Direct chapter links still open the picker first. Selecting its map
   // shortcut should frame only this story, without inventing connections.
   const recentExtra = !chapter && !selected ? extras.find(entry => entry.id === recent) : undefined;
@@ -139,7 +143,8 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
     setSearch('');
     searchButton.current?.focus({ preventScroll: true });
   };
-  return <main className={styles.workspace} id="story-content" data-terra="" data-instant={control.device.reduced ? '' : undefined} data-focused={!!selected || !!extra}
+  return <TerraSounds.Provider value={sounds}><main className={styles.workspace} id="story-content" data-terra="" data-instant={control.device.reduced ? '' : undefined} data-focused={!!selected || !!extra}
+    onClickCapture={sounds.gesture} onKeyDownCapture={sounds.gesture}
     onPointerDownCapture={event => {
       if (recentExtra && !extra && !(event.target as Element).closest('[data-show-extra]')) setRecent('');
     }}
@@ -220,5 +225,5 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
         <Icon name="read" /><span>{t('shelf.read')}</span></a> : link?.url && <a aria-describedby="terra-selected-title" className={styles.open} {...storyLinkProps(link, chapters)} aria-label={t('terra.open')}>
         <Icon name="read" /><span>{t('terra.open')}</span>{!chapters.has(link.story) && ' ↗'}</a>}
     </div>}
-  </main>;
+  </main></TerraSounds.Provider>;
 }

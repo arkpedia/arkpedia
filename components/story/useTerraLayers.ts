@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSnapshot } from '@/lib/story/nativeStoryHooks';
-import type { StoryPeople } from '@/lib/story/nativeStory';
+import { useStoryPeople } from '@/lib/story/nativeStoryHooks';
 import { terraAppearances, terraCountryMarks, terraLayerMarks, type LayerMark, type TerraStoryType } from '@/lib/story/terraLayers';
 import { TERRA_BOOKMARKS_KEY, TERRA_BOOKMARKS_EVENT, parseTerraBookmarks } from '@/lib/story/terraBookmarks';
 
@@ -75,8 +74,7 @@ export function useTerraLayers({ nodes, extras, library, chapters }: Inputs) {
     setSaved(next);
     if (added && !options.bookmark) update({ bookmark: true });
   };
-  const snapshot = useSnapshot<StoryPeople>(options.character ? 'people' : undefined, attempt);
-  const people = snapshot && (!Array.isArray(snapshot.cast) || !snapshot.journeys) ? null : snapshot;
+  const people = useStoryPeople(!!options.character, attempt);
   const person = useMemo(() => options.person ? people?.cast.find(p =>
     p.id === options.person || p.id === people.redirects?.[options.person]) : undefined, [people, options.person]);
   const active = options.progress || options.bookmark || options.character || options.type;

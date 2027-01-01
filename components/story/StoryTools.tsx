@@ -37,7 +37,8 @@ function Icon({ name }: { name: keyof typeof paths }) {
 // without changing native click, keyboard, or outside-pointer handling.
 function focusControl(event: MouseEvent<HTMLElement>) {
   if (event.button !== 0 || !(event.target instanceof Element)) return;
-  const control = event.target.closest<HTMLElement>('button, input[type="radio"], a');
+  const control = event.target.closest<HTMLElement>('button, input, a') ??
+    event.target.closest('label')?.querySelector('input');
   if (!control || !event.currentTarget.contains(control)) return;
   event.preventDefault();
   control.focus({ preventScroll: true });

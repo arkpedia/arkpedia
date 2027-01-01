@@ -1,0 +1,100 @@
+{
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "profiles": 7757,
+  "sections": [
+    {
+      "chapter": "act15mini",
+      "part": 0,
+      "path": "activities/act15mini/level_act15mini_st01",
+      "revision": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+      "artRevision": "c3e445e67f358120b445f98e9f59cc3ca65d0a5d",
+      "minutes": 122,
+      "updatedMinutes": 123,
+      "episodeMinutes": 18,
+      "updatedEpisodeMinutes": 18,
+      "lines": [
+        {
+          "id": "char_248_mgllan",
+          "label": "Magallan",
+          "episode": 156,
+          "story": 794,
+          "global": 1182,
+          "change": 8
+        },
+        {
+          "id": "char_341_sntlla",
+          "label": "Santalla",
+          "episode": 43,
+          "story": 315,
+          "global": 541,
+          "change": 13
+        }
+      ],
+      "pairs": [
+        {
+          "a": "char_248_mgllan",
+          "b": "char_341_sntlla",
+          "episode": 43,
+          "story": 125,
+          "global": 234,
+          "change": 12,
+          "from": 309,
+          "to": 309
+        }
+      ]
+    },
+    {
+      "chapter": "story_weedy_set_1",
+      "part": 0,
+      "path": "obt/memory/story_weedy_1_1",
+      "revision": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+      "artRevision": "c3e445e67f358120b445f98e9f59cc3ca65d0a5d",
+      "minutes": 12,
+      "updatedMinutes": 12,
+      "episodeMinutes": 12,
+      "updatedEpisodeMinutes": 12,
+      "lines": [
+        {
+          "id": "char_4228_closur",
+          "label": "Closure",
+          "episode": 62,
+          "story": 62,
+          "global": 1919,
+          "change": 1
+        }
+      ],
+      "pairs": [
+        {
+          "a": "char_017_huang",
+          "b": "char_4228_closur",
+          "episode": 18,
+          "story": 18,
+          "global": 28,
+          "change": 1,
+          "from": 22,
+          "to": 22
+        },
+        {
+          "a": "char_400_weedy",
+          "b": "char_4228_closur",
+          "episode": 15,
+          "story": 15,
+          "global": 15,
+          "change": 1,
+          "from": 170,
+          "to": 36
+        },
+        {
+          "a": "char_017_huang",
+          "b": "char_400_weedy",
+          "episode": 13,
+          "story": 13,
+          "global": 49,
+          "change": -1,
+          "from": 31,
+          "to": 31
+        }
+      ]
+    }
+  ]
+}

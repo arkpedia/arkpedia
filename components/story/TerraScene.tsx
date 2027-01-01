@@ -59,7 +59,9 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
   const home = TERRA_ANCHORS[place] ?? TERRA_ANCHORS[arc.id];
   const [area, setArea] = useState(0);
   const [art, setArt] = useState<TerraArt>({ atlas: 'loading', ready: [] });
-  const sceneSite = TERRA_STORY_SITES[active.link?.story ?? ''] ?? place;
+  // A region frames the reading group. Only the story that owns a miniature
+  // can open its references, even when the regional artwork is a fallback.
+  const sceneSite = TERRA_STORY_SITES[active.link?.story ?? ''];
   const requested = focused ? TERRA_LANDMARKS[sceneSite] : undefined;
   const missing = requested?.localOnly && (art.failed === sceneSite || art.atlas === 'fallback');
   const siteId = missing ? (sceneSite === YAN_SCROLL ? 'sui' : '') : sceneSite;
@@ -69,7 +71,8 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
   const shown = model?.localOnly ? art.ready.includes(siteId) || art.lift?.id === siteId
     : art.atlas === 'ready' || art.atlas === 'fallback';
   const [inspection, setInspection] = useState('');
-  const inspecting = !!model && active.id === inspection;
+  const inspectable = model && model.story === active.link?.story;
+  const inspecting = !!inspectable && active.id === inspection;
   const shaded = focused && !inspecting && !intro;
   // Keep the opening and subject together until the shade has faded
   // out. Dropping either first darkens the selection on dismissal.
@@ -308,7 +311,7 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
       </button>
       <button className="btn-bare" type="button" aria-label={t('map.zoomOut')} title={t('map.zoomOut')} onClick={() => zoom(0.8)}>−</button>
     </div>}
-    {model && shown && !site && <button type="button" className={`btn-bare ${styles.inspectFallback}`} {...inspectProps}>{lens}</button>}
+    {inspectable && shown && !site && <button type="button" className={`btn-bare ${styles.inspectFallback}`} {...inspectProps}>{lens}</button>}
     {focused && !site && <div className={styles.region} data-region={place}>{region(place, arcs.find(a => a.id === place) ?? arc)}</div>}
     <span hidden id="terra-map-keys">{t('terra.mapKeys')}</span>
     <span hidden id="terra-route-keys">{t('terra.routeKeys')}</span>
@@ -345,10 +348,10 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
             data-small={site.radius < 68}
             style={{ '--site-inverse': 100 / site.radius,
               transform: `translate(${site.x}px, ${site.y}px) translate(-50%, -50%) scale(${site.radius / 100})` } as CSSProperties}>
-            <button type="button" className={`btn-bare ${styles.inspect}`} {...inspectProps}>
+            {inspectable && <button type="button" className={`btn-bare ${styles.inspect}`} {...inspectProps}>
               <span data-terra-motion="">{lens}</span>
-            </button>
-            {model && <TerraReticle key={model.key} lift={art.lift} motion={motion} model={model} inspecting={inspecting} />}
+            </button>}
+            {inspectable && <TerraReticle key={model.key} lift={art.lift} motion={motion} model={model} inspecting={inspecting} />}
             <div className={styles.region} data-terra-motion="" data-region={place}>{region(place, arcs.find(a => a.id === place) ?? arc)}</div>
           </div>}
           {!focused && !area && [
@@ -377,7 +380,7 @@ export function TerraScene({ recenter, marks, graph, selectExtra, extras, standa
             return <button type="button" key={id} tabIndex={-1} ref={world ? observeStop : undefined} className={`btn-bare ${styles.pin}`} data-terra-motion="" data-terra-fade="" data-pin={id} data-compact={COMPACT_PINS.has(id)}
               aria-describedby={description ? 'layer-pin-' + id : undefined}
               title={world ? undefined : id === 'lungmen' ? title(start) : owner.name} onClick={() => enterRegion(id, owner, start)}
-              style={{ translate, transform: `translate(${left}px, ${top}px) translate(-50%, -50%) scale(var(${world && area && id === 'lungmen' ? '--junction-scale' : '--label-scale'}, 1))` }}>{region(id, owner)}
+              style={{ translate, transform: `translate(${left}px, ${top}px) translate(-50%, -50%) scale(var(--pin-scale, var(--label-scale, 1)))` }}>{region(id, owner)}
               {description && <i hidden id={'layer-pin-' + id}>{description}</i>}
               {world && !area && <TerraLayerBadge mark={marks.countries.get(id)} />}
             </button>;

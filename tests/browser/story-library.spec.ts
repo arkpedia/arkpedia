@@ -1,13 +1,20 @@
 import { switchFromTerra } from './story-views';
 import { expect, test } from '@playwright/test';
 import { rowCensus } from './row-census';
-import libraryData from '../../data/story-library.json';
+import { existsSync, readFileSync } from 'node:fs';
+import external from '../../data/story-library.json';
 import mapData from '../../data/story-map.json';
 import { STORY_CATEGORIES, type StoryCategory } from '../../lib/story/storyLibrary';
 import { LOCAL_STORY, STORY_REVISION } from '../../lib/story/storyRelease';
+import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
+import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
+
+// Local reviews use the merged reader catalogue after generate:public.
+const generated = 'public/story-reader/catalogue.json';
+const libraryData: typeof external = LOCAL_STORY && existsSync(generated)
+  ? JSON.parse(readFileSync(generated, 'utf8')) ?? external : external;
 
 // Counted from the immutable story-catalogue/story-{library,map}.json files.
-// The browser game-data pin predates IS7. Only local art reviews use those tables.
 const catalogue = {
   revision: 'cd758bf6e2f24b61805c019f63c70f64c2940dc2',
   counts: { main: 18, side: 53, mini: 21, manga: 18, rogue: 48, sandbox: 3, extra: 10, record: 379, module: 489 } satisfies Record<StoryCategory, number>,
@@ -205,4 +212,82 @@ test('Integrated Strategies search opens IS7 endings and monthly texts in both n
     await page.reload();
     await expect(scene.locator('[data-line="1"]')).toBeVisible();
   }
+});
+
+test('reading status combines saved chapters, reader positions, category and search without changing progress', async ({ page }) => {
+  const manga = mapData.manga.find(item => item.section === 'Rhine Lab')!;
+  await page.addInitScript(({ id, progress, bookmarks }) => {
+    if (localStorage.getItem(progress)) return;
+    localStorage.setItem(progress, JSON.stringify({ main_1: [0] }));
+    localStorage.setItem(bookmarks, JSON.stringify([['main_0', 2, 12], [id, 1, 3]]));
+  }, { id: manga.id, progress: STORY_PROGRESS_KEY, bookmarks: READER_BOOKMARKS_KEY });
+  await page.goto('/story?view=list&status=partial');
+  const status = page.getByRole('combobox', { name: 'Reading status' });
+  const cards = page.locator('.story-list-card');
+  await expect(cards).toHaveCount(3);
+  await expect(cards.filter({ hasText: manga.title })).toContainText('Ch. 1 · p. 3');
+  const saved = page.locator('.story-list-card[href="/story?chapter=main_0"]');
+  const partial = page.locator('.story-list-card[href="/story?chapter=main_1"]');
+  await expect(saved).toContainText('In progress');
+  await expect(partial).toContainText('% read');
+  await page.getByRole('combobox', { name: 'Story category' }).click();
+  await page.getByRole('option', { name: /^Main Story/ }).click();
+  await expect(cards).toHaveCount(2);
+  await status.click();
+  await page.getByRole('option', { name: 'Hide read' }).click();
+  await page.getByRole('searchbox', { name: 'Search stories' }).fill('main_0');
+  await expect(cards).toHaveCount(1);
+  await saved.click();
+  await page.getByRole('button', { name: 'Mark all as read', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(cards).toHaveCount(0);
+  await status.click();
+  await page.getByRole('option', { name: 'Read', exact: true }).click();
+  await expect(saved).toHaveAttribute('data-read-state', 'read');
+  await expect(page).toHaveURL(/status=read/);
+  await page.reload();
+  await expect(saved).toHaveAttribute('data-read-state', 'read');
+  await expect(page.getByRole('searchbox', { name: 'Search stories' })).toHaveValue('main_0');
+  await status.click();
+  await page.getByRole('option', { name: 'Unread' }).click();
+  await expect(cards).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/\/story\?view=list$/);
+  await expect(page.getByRole('searchbox', { name: 'Search stories' })).toBeFocused();
+  await expect(saved).toHaveAttribute('data-read-state', 'read');
+  await expect(partial).toHaveAttribute('data-read-state', 'partial');
+});
+
+test('release order applies across categories and survives compact view and reload', async ({ page, isMobile }) => {
+  await page.addInitScript(mobile => localStorage.setItem('theme', mobile ? 'light' : 'dark'), isMobile);
+  await page.goto('/story?view=list');
+  const sort = page.getByRole('combobox', { name: 'Sort stories' });
+  await sort.press('Enter');
+  await sort.press('ArrowDown');
+  await sort.press('Enter');
+  const dates = page.locator('.story-list-card time');
+  await expect(dates.first()).toBeVisible();
+  const values = () => dates.evaluateAll(elements => elements.map(el => el.getAttribute('datetime')!));
+  const newest = await values();
+  expect(new Set(newest).size).toBeGreaterThan(1);
+  expect(newest).toEqual([...newest].sort().reverse());
+  await page.getByRole('button', { name: 'Compact list' }).click();
+  await sort.click();
+  await page.getByRole('option', { name: /oldest first/ }).click();
+  await expect(page).toHaveURL(/sort=oldest/);
+  const oldest = await values();
+  expect(oldest).toEqual([...oldest].sort());
+  expect(oldest[0] < newest[0]).toBe(true);
+  await page.reload();
+  await expect(sort).toHaveText('Oldest');
+  await expect(dates.first()).toHaveAttribute('datetime', oldest[0]);
+  await page.getByRole('combobox', { name: 'Story category' }).click();
+  await page.getByRole('option', { name: /^Manga/ }).click();
+  await expect(page.locator('.story-list-card').first().locator('time')).toBeVisible();
+  await expect(page.locator('.story-list-card').last()).toContainText('Date unknown');
+  await expect(page.locator('.story-list-card')).toHaveCount(categoryCount('manga'));
+  await sort.click();
+  await page.getByRole('option', { name: 'By category' }).click();
+  await expect(page.getByRole('heading', { name: /^Manga / })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

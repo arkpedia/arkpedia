@@ -1,17 +1,56 @@
 import { expect, test, type Page } from '@playwright/test';
 import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
+import { storyTimingFixture } from './storyTimingFixture';
+
+test.beforeEach(({ page }) => storyTimingFixture(page));
 
 const base = '/story/read?chapter=main_0&part=0';
 const line = (p: Page, n: number) => p.locator('[data-line="' + n + '"]');
 const option = (p: Page, n: number, i: number) => p.locator('[data-reader-choice="' + n + '"] [data-answer="' + i + '"]');
 const control = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
 
-test('a single Doctor reply and a multi-option choice require input before a normal turn', async ({ page }) => {
+for (const mode of ['Scene', 'Script']) test(mode + ' selects a sole reply with a deliberate right arrow and remembers it', async ({ page }) => {
+  await page.goto('/story/read?chapter=act3d0&part=1#line-204');
+  if (mode === 'Script') await control(page, mode).click();
+  const reply = option(page, 204, 0);
+  await expect(reply).toHaveAccessibleName('I have a call?');
+  await expect(reply).toHaveAttribute('aria-keyshortcuts', '1 ArrowRight');
+  await expect(reply).toBeFocused();
+  await page.keyboard.press('Shift+ArrowRight');
+  await reply.dispatchEvent('keydown', { key: 'ArrowRight', repeat: true });
+  await expect(reply).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('ArrowLeft');
+  await expect(option(page, 202, 0)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(option(page, 202, 0)).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('2');
+  await expect(reply).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(line(page, 206)).toContainText('Hey, Doctor, can you hear me?');
+  await expect(page).toHaveURL(/#line-206$/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(reply).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(option(page, 202, 1)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a forward slider key can answer one reply but cannot choose among several', async ({ page }) => {
+  await page.goto(base + '#line-54');
+  const slider = page.getByRole('slider', { name: 'Jump to line' });
+  await expect(option(page, 54, 0)).toBeFocused();
+  await slider.press('ArrowUp');
+  await expect(line(page, 56)).toBeVisible();
+  await slider.fill('69');
+  await expect(option(page, 68, 0)).toBeFocused();
+  await slider.press('ArrowRight');
+  await expect(line(page, 68)).toBeVisible();
+});
+
+test('wheel skips no replies, Enter selects and numbered choices keep the selected branch', async ({ page }) => {
   await page.goto(base + '#line-54');
   const first = option(page, 54, 0);
   await expect(first).toHaveAccessibleName('Who... are you?');
   await expect(control(page, 'Next line')).toBeDisabled();
-  await page.keyboard.press('ArrowRight');
   await page.getByRole('article', { name: 'Scene' }).dispatchEvent('wheel', { deltaY: 220 });
   await expect(line(page, 54)).toBeVisible();
   await first.press('Enter');
