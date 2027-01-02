@@ -26,11 +26,11 @@ export const readerChoices = {
 } as const;
 const additions = {
   focusBar:'none', blurSides:false, currentLine:'lineTop', scriptPictures:'backdropOnly',
-  highlightLine:true, scriptPortraits:true, parallelEnglish:false,
+  fullScript:false, highlightLine:true, scriptPortraits:true, parallelEnglish:false,
 } as const;
 export type ReaderOptions = Record<keyof typeof readerRanges, number> & {
   [K in keyof typeof readerChoices]:(typeof readerChoices)[K][number]
-} & { portraits:boolean; blurSides:boolean; highlightLine:boolean; scriptPortraits:boolean; parallelEnglish:boolean };
+} & { portraits:boolean; blurSides:boolean; fullScript:boolean; highlightLine:boolean; scriptPortraits:boolean; parallelEnglish:boolean };
 export const defaultReaderOptions: ReaderOptions = {
   speed:100, minimum:1, textSpeed:25, width:100, opacity:100, side:0, bottom:0,
   style:'default', theme:'system', speaker:'default', position:'default', progress:'default', portraits:true,

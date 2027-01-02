@@ -1,3 +1,4 @@
+import { showFullScript } from './storyScriptFixture';
 import { expect, test, type Page } from '@playwright/test';
 import { parseNativeStory, type StoryLine } from '../../lib/story/nativeStory';
 import { defaultReaderOptions, READER_SETTINGS_KEY } from '../../lib/story/readerSettings';
@@ -50,6 +51,7 @@ test('Script alignment follows deliberate turns and preserves a free scroll thro
   await aligned(page, 0);
   await expect(page.locator('#line-45 a img')).toBeVisible();
   const settings = await options(page);
+  await settings.getByRole('checkbox', { name:'Show full script in story order' }).check();
   await select(page, 'Current line', 'Middle');
   await settings.getByRole('checkbox', { name:'Highlight current line' }).uncheck();
   await settings.getByRole('checkbox', { name:'Show speaker portraits in Script' }).uncheck();
@@ -139,6 +141,7 @@ test('inline illustrations mount only near the viewport, and picture modes retai
   await expect(backdrop).toBeVisible();
   await page.setViewportSize({ width:320, height:568 });
   await options(page);
+  await dialog(page).getByRole('checkbox', { name:'Show full script in story order' }).check();
   await select(page, 'Pictures', 'Backdrop and pictures');
   const pictures = dialog(page).getByRole('combobox', { name:'Pictures' });
   expect(await pictures.evaluate(el => Array.from(el.querySelectorAll('span')).every(label =>
@@ -212,6 +215,7 @@ test('Script term lookups do not select a line or index the rest of the transcri
   await fixture(page, lines);
   await page.goto(base + '#line-0');
   await button(page, 'Script').click();
+  await showFullScript(page);
   const word = page.locator('#line-1 [data-story-term=lungmen]');
   await expect(word).toBeVisible();
   await expect.poll(() => seen(page)).toEqual(['terra']);
@@ -277,6 +281,7 @@ test('English comparison uses canonical answer indices and never duplicates a fa
   await page.goto(base + '#line-0');
   await expect(script(page)).toHaveAttribute('lang', 'ja');
   await expect(page.locator('#line-0 [lang=en]')).toHaveText('Follow me.');
+  await page.keyboard.press('ArrowRight');
   await expect(page.locator('#line-1 [data-answer="1"] [lang=en]')).toHaveText('West');
   await page.locator('#line-1 [data-answer="1"]').click();
   await expect(page.locator('#line-5 [lang=en]')).toHaveText('West');

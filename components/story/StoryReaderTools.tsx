@@ -72,7 +72,9 @@ export function ReaderModes<T extends Glyph>({ options, value, onChange, label }
 }) {
   return <div className={styles.modes} role="group" aria-label={label}>
     {options.map(row => <Tool key={row.value} label={row.label} tooltip={row.tooltip} icon={row.value} pressed={value === row.value}
-      onClick={() => { if (row.value !== value) onChange(row.value); }}><span>{row.label}</span></Tool>)}
+      onClick={() => { if (row.value !== value) onChange(row.value); }}>
+      <span>{row.label}{row.tooltip && <small>{row.tooltip}</small>}</span>
+    </Tool>)}
   </div>;
 }
 

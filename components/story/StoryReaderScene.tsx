@@ -349,7 +349,7 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
             onClick={() => {
               const current = document.getElementById('line-' + number);
               const pane = current?.closest<HTMLElement>('[data-reader-transcript]');
-              if (pane && current) pane.scrollTop = currentLineScroll(pane, current, preferences.currentLine);
+              if (pane && current) pane.scrollTop = currentLineScroll(pane, current, preferences.fullScript ? preferences.currentLine : 'lineTop');
             }}>
               {t('reader.episodeOf', { current:position + 1, total })}
           </button> : reveal && clock && clock.showAt >= 1.5 ?

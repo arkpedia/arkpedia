@@ -23,8 +23,12 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
     if (!node) return;
     function keydown(event: KeyboardEvent) {
       if (!['ArrowLeft', 'ArrowRight', ' '].includes(event.key) || event.shiftKey || readerKeyBlocked(event)) return;
-      if (event.key === ' ' && event.target instanceof Element &&
-        event.target.closest('button, a, [role=region], article[tabindex]')) return;
+      if (event.key === ' ' && event.target instanceof Element) {
+        // A tap on the newest speech leaves focus on the pane. Space
+        // continues the story there, but still scrolls a browsed passage.
+        const reading = event.target.matches('article[data-history][data-reader-pointer]') && !event.target.scrollTop;
+        if (!reading && event.target.closest('button, a, [role=region], article[tabindex]')) return;
+      }
       event.preventDefault();
       if (event.key === 'ArrowLeft') move(index - 1);
       else if (event.key === ' ' && reveal) { if (!event.repeat) reveal(); }

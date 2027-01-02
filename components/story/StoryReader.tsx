@@ -441,7 +441,8 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
           {...{ options, automatic, canPlay, setAutomatic }}
           lines={path.lines} media={media.lines} index={position} total={lines.length} answer={answers[number]}
           size={fontSize} script={!scene} initialScroll={restoreScroll?.dialogue} />
-        {!scene && <StoryReaderTranscript {...{ indices, section, fontSize, answers, choose, options, setAutomatic }} lines={path.lines}
+        {!scene && <StoryReaderTranscript {...{ indices, section, fontSize, answers, choose, options, setAutomatic, turn }} lines={path.lines}
+          onAdvance={() => position === path.lines.length - 1 ? finish() : move(position + 1)}
           revision={chapter.artRevision} index={position} onLine={seek} initialScroll={restoreScroll?.transcript}
           english={compare && language.text.tag !== 'en' && status !== 'reader.languageReflowed' ? english : undefined}>
           <div className={styles.end}>

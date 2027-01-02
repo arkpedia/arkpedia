@@ -35,7 +35,7 @@ import { archiveUploadChunks, mergePullArchives, parsePullArchives, type PullArc
 import { collectPullArchives, restorePullArchives } from '../../lib/account/pullArchiveStore';
 import { STORY_FAVORITES_KEY } from '../../lib/story/storyFavorites';
 import { STORY_REPLIES_KEY } from '../../lib/story/storyReplies';
-import { READER_SETTINGS_KEY, legacyReaderKeys } from '../../lib/story/readerSettings';
+import { defaultReaderOptions, READER_SETTINGS_KEY, legacyReaderKeys } from '../../lib/story/readerSettings';
 import { TERRA_BOOKMARKS_KEY } from '../../lib/story/terraBookmarks';
 import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 import { SETTINGS_KEY } from '../../lib/settings/siteSettings';
@@ -83,6 +83,15 @@ test('reader saves are personal, validated, removed on replacement and scoped to
   assert.deepEqual(collectCloudData(fresh, false), readerData, 'personal sync off leaves the local copy alone');
   restoreCloudData({}, false, fresh);
   assert.deepEqual(collectCloudData(fresh, false), {});
+});
+
+test('portrait history and full script preferences survive Story account import', () => {
+  for (const fullScript of [true, false]) {
+    const data = { [READER_SETTINGS_KEY]: { ...readerData[READER_SETTINGS_KEY], options:{ ...defaultReaderOptions, fullScript } } };
+    const fresh = storage();
+    restoreCloudData(data, false, fresh);
+    assert.deepEqual(collectCloudData(fresh, false), data);
+  }
 });
 
 test('old reader preferences affect first sign-in decisions before opening the reader', () => {

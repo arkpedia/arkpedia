@@ -705,7 +705,8 @@ a.name:hover { text-decoration: underline; }
 .line[data-kind='choice'] { font-weight: 600; }
 .line[data-scene]:not(:first-child, [data-current]) { border-top-color: var(--rule); }
 @media (hover: hover) {
-  .line:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+  .transcript:not([data-history]) .line:hover,
+  .transcript[data-history] .line:not([data-current]):hover { background: color-mix(in srgb, currentColor 5%, transparent); }
 }
 .transcript[data-highlight='true'] .line[data-current] {
   color: var(--ink);
@@ -838,7 +839,8 @@ a.voice:hover { text-decoration: underline; }
   .credit .sources { margin-inline: auto; gap: 16px; }
 }
 @media (max-width: 435px), (max-height: 480px), (min-width: 721px) and (max-width: 940px) {
-  .controls > div[role='group'] button span { display: none; }
+  .controls > div[role='group'] button svg { display: none; }
+  .controls > div[role='group'] button { padding-inline: 2px; }
 }
 @media (max-height: 480px) {
   .controls { display: flex; align-items: center; padding-block: var(--top) 0; }
@@ -859,8 +861,9 @@ a.voice:hover { text-decoration: underline; }
   .navigation { margin: 0; }
   .figures { --portrait-top: 17%; --portrait-height: 103%; }
 }
-@media (max-height: 480px) and (max-width: 360px) {
-  .controls > div[role='group'] button span { display: none; }
+@media (max-width: 360px) {
+  .controls .sizes { gap: 0; }
+  .controls .sizes button { min-width: 31px; padding-inline: 2px; }
 }
 .reader > [role='alert'] { padding-top: max(calc(var(--top) + 116px), 32dvh); }
 /* Reserve the corner while the dev server's floating inspector is present. */
@@ -1041,34 +1044,33 @@ a.voice:hover { text-decoration: underline; }
 
 /* Portrait script keeps the current speech directly below the art.
    Neighbouring passages stay readable without competing with the speaker. */
-@media (max-width: 720px) and (orientation: portrait) {
-  .reader[data-mode='script'] .transcript { padding-inline: max(8px,var(--left)) max(8px,var(--right)); }
-  .transcript .line {
-    --gutter: 42px;
-    padding: 9px 10px 10px calc(var(--gutter) + 10px);
-    grid-template-columns: minmax(0,1fr);
-    row-gap: 4px;
-  }
-  .transcript .line::after {
-    content: '';
-    position: absolute;
-    inset: 3px 0 3px var(--gutter);
-    background: color-mix(in srgb, var(--ink) 5%, transparent);
-    pointer-events: none;
-  }
-  .transcript .line .number {
-    grid-area: auto;
-    position: absolute;
-    inset: 4px auto auto 0;
-    width: calc(var(--gutter) - 5px);
-    text-align: center;
-  }
-  .transcript .line:has(.voice img) .number { top: 43px; }
-  .transcript .line .voice { grid-area: 1 / 1; width: 100%; min-height: 24px; }
-  .transcript .line .voice img { position: absolute; inset: 0 auto auto calc(-10px - var(--gutter)); width: 36px; height: 36px; }
-  .transcript .line :is(.jump,.responses) { grid-area: 2 / 1; }
-  .transcript .line:not(:has(.voice)) :is(.jump,.responses) { grid-row: 1; }
-  .transcript[data-highlight='true'] .line:not([data-current]) .jump { color: var(--quiet); }
-  .transcript[data-highlight='true'] .line[data-current] .voice { border-bottom: 1px solid var(--rule); }
-  .transcript[data-highlight='true'] .line[data-current]::after { background: transparent; }
+.reader[data-mode='script'] .transcript[data-history] { padding-inline: max(8px,var(--left)) max(8px,var(--right)); }
+.transcript[data-history] .line {
+  --gutter: 42px;
+  padding: 9px 10px 10px calc(var(--gutter) + 10px);
+  grid-template-columns: minmax(0,1fr);
+  row-gap: 4px;
 }
+.transcript[data-history] .line::after {
+  content: '';
+  position: absolute;
+  inset: 3px 0 3px var(--gutter);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  pointer-events: none;
+}
+.transcript[data-history] .line .number {
+  grid-area: auto;
+  position: absolute;
+  inset: 4px auto auto 0;
+  width: calc(var(--gutter) - 5px);
+  text-align: center;
+}
+.transcript[data-history] .line:has(.voice img) { min-height: 68px; }
+.transcript[data-history] .line:has(.voice img) .number { top: 43px; }
+.transcript[data-history] .line .voice { grid-area: 1 / 1; width: 100%; min-height: 24px; }
+.transcript[data-history] .line .voice img { position: absolute; inset: 0 auto auto calc(-10px - var(--gutter)); width: 36px; height: 36px; }
+.transcript[data-history] .line :is(.jump,.responses) { grid-area: 2 / 1; }
+.transcript[data-history] .line:not(:has(.voice)) :is(.jump,.responses) { grid-row: 1; }
+.transcript[data-history][data-highlight='true'] .line:not([data-current]) .jump { color: var(--quiet); }
+.transcript[data-history][data-highlight='true'] .line[data-current] .voice { border-bottom: 1px solid var(--rule); }
+.transcript[data-history][data-highlight='true'] .line[data-current]::after { background: transparent; }

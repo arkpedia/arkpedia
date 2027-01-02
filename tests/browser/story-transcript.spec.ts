@@ -1,3 +1,4 @@
+import { showFullScript } from './storyScriptFixture';
 import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
@@ -46,6 +47,7 @@ for (const theme of ['dark','light']) test('Closure and Blaze keep distinct URLs
   await expect(scene).toContainText('Closure');
   await expect(seek).toHaveValue('38');
   await button(page, 'Script').click();
+  await showFullScript(page);
   const script = page.locator('[data-reader-transcript]');
   await expect(script.locator('#line-231')).toHaveAttribute('data-current','true');
   await expect(script.locator('#line-231 + #line-37')).toContainText('Blaze');
@@ -99,6 +101,7 @@ test('the glacier conversation continues through the last 21 lines before comple
   await expect(page.locator('[data-reader-dialogue]')).toContainText('Magallan');
   await expect(page).toHaveURL(/#line-404$/);
   await button(page, 'Script').click();
+  await showFullScript(page);
   const script = page.locator('[data-reader-transcript]');
   await expect(script.locator('[id^="line-"]')).toHaveCount(425);
   await script.locator('#line-412 button').click();
