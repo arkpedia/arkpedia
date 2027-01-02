@@ -14,7 +14,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await page.route(/story-audio|\.(mp4|mp3|m4a|ogg|wav)(?:\?|$)/i, route => route.abort());
   const local = process.env.STORY_READER_FIXTURE_DIR;
   if (local) {
-    await page.route(/\/story-reader\/(main_7|main_8|main_9|main_10|act21side)\.json$/, route =>
+    await page.route(/\/story-reader\/(main_7|main_8|main_9|main_10|act21side|act46side)\.json$/, route =>
       route.fulfill({ path:join(local, new URL(route.request().url()).pathname.split('/').pop()!),
         contentType:'application/json', headers:{ 'Access-Control-Allow-Origin':'*' } }));
   }
@@ -63,7 +63,7 @@ test('alternate story names lead to one readable episode and preserve old links 
   await expect(list.locator('.story-chapter-part').first().locator('[data-story-battle="act17d7_01"]')).toHaveCount(1);
 });
 
-test('unavailable episodes link to the verified teaser menu or collaboration part without prefetching', async ({ page }) => {
+test('chapters start on scripts, exclude teaser progress and retain collaboration links without prefetching', async ({ page }) => {
   const requests:string[] = [];
   await page.route('https://arknights.timo.beer/**', route => {
     requests.push(route.request().url());
@@ -74,15 +74,17 @@ test('unavailable episodes link to the verified teaser menu or collaboration par
   const list = page.locator('.story-chapter-rows');
   const links = list.locator('a.story-chapter-name');
   const play = page.locator('.story-continue');
-  await page.goto('/story?view=list&chapter=main_10');
-  await expect(list).toHaveAttribute('aria-busy','false');
-  for (const link of [links.first(),play]) {
-    await expect(link).toHaveAccessibleName(/teaser on Timo.*chapter page.*new tab/);
-    await expect(link).toHaveAttribute('href', host + 'main/chapter-10');
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await page.addInitScript(() => localStorage.setItem('arkpedia.story-progress.v1', JSON.stringify({ act46side:[0,1] })));
+  for (const id of ['main_10', 'act46side']) {
+    await page.goto('/story?view=list&chapter=' + id);
+    await expect(list).toHaveAttribute('aria-busy','false');
+    await expect(list).not.toContainText('Opening video');
+    await expect(links.first()).toHaveAttribute('href', '/story/read?chapter=' + id + '&part=1');
+    await expect(play).toHaveAttribute('href', '/story/read?chapter=' + id + '&part=' + (id === 'act46side' ? 2 : 1));
   }
-  await expect(links.nth(1)).toHaveAttribute('href', '/story/read?chapter=main_10&part=1');
+  await expect(links).toHaveCount(24);
+  await expect(page.getByText('1 / 24 read', { exact:true })).toBeVisible();
+  await expect(links.last()).toHaveAttribute('href', '/story/read?chapter=act46side&part=24');
   await page.goto('/story?view=list&chapter=limbus_pilgrimage');
   await expect(list).toHaveAttribute('aria-busy','false');
   await expect(links).toHaveCount(19);

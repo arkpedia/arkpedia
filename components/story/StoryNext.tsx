@@ -52,7 +52,7 @@ export default function StoryNext({ entries, matches, sections, guide, change }:
   const label = next && [
     next.code || t(comic ? 'next.chapter' : 'next.section', { number: next.number }),
     next.tag === 'before' ? t('chapter.beforeFull') : next.tag === 'after' ? t('chapter.afterFull')
-      : next.tag === 'intro' ? t(next.external ? 'chapter.openingVideo' : 'chapter.intro') : '',
+      : next.tag === 'intro' ? t('chapter.intro') : '',
     saved && (comic ? t('next.page', { number: saved[2] }) : t('chapter.savedLine', { line: savedLineNumber(...saved) })),
   ].filter(Boolean).join(' · ');
 
@@ -114,7 +114,7 @@ export default function StoryNext({ entries, matches, sections, guide, change }:
     {next && <div className={styles.ops}>
       {external ? <a className={styles.open} data-next-open="" href={external}
         target="_blank" rel="noopener noreferrer"
-        aria-label={t(next.teaser ? 'chapter.teaser' : 'chapter.opens', { label: t('next.external') })}>
+        aria-label={t('chapter.opens', { label: t('next.external') })}>
         {t('next.external')} <span aria-hidden="true">↗</span>
       </a> :
         <Link className={styles.open} data-next-open="" prefetch={false} href={href!} onNavigate={() => rememberNextGuide(guide)}>

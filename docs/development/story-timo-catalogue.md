@@ -21,7 +21,7 @@ selected routes and stage names.
 | [Archived Timo projection](https://github.com/arkpedia/arkpedia-data/commit/87ff52dc143f21bfaa4de52930a17c32dcaf242f) | 1,002 | 2,917 | Every projected ID, category, title, URL and section tuple matched |
 | [Projection including Thunder](https://github.com/arkpedia/arkpedia-data/commit/132f926931e363d8bd9456dde57188fbcfefe7af) | 1,003 | 2,935 | All retained, including 18 positions in `act50side` |
 | [Data source used for the previous reader supplement](https://github.com/arkpedia/arkpedia-data/commit/dc5122eed5a794d313f78e2ce74bea02907ca682) | 1,020 | 2,951 | Lacked the package's two IS7 groups. Its Mechanist module was absent from the package |
-| [Reader package](https://github.com/arkpedia/arkpedia-image-assets/tree/cd758bf6e2f24b61805c019f63c70f64c2940dc2) plus the new companion | 1,022 | 2,974 | All three inputs represented, including `uniequip_002_mcnist`. Twelve addresses are aliases, leaving 2,962 visible positions. |
+| [Reader package](https://github.com/arkpedia/arkpedia-image-assets/tree/cd758bf6e2f24b61805c019f63c70f64c2940dc2) plus the new companion | 1,022 | 2,974 | All three inputs represented, including `uniequip_002_mcnist`. Arkpedia groups 12 aliases with their scripts and omits 20 external teasers, leaving **2,942 visible positions**. |
 
 The package adds `act21mini`, seven record groups, eight modules and two IS7
 groups to the restored projection. Another 18 Arkpedia manga series use a
@@ -55,13 +55,17 @@ in-app text. The remaining 39 positions added by Arkpedia all have text.
 | Modules | 490 / 490 | 490 | 0 | 490 | 490 | None |
 | **Total** | **1,021 / 1,022** | **2,974** | **1,988** | **946** | **2,934** | **40 positions without native text** |
 
-The 40 positions remain addressable. `main_14/39` is the supplied 14-22
+The library shows 2,922 distinct scripts, one film and 19 external collaboration
+entries. `main_14/39` is the supplied 14-22
 before-battle film. Its following text keeps index 41. The 20 other video-only
 openings use index zero in [Chapter 10](https://arknights.timo.beer/main/chapter-10),
 [Chapter 11](https://arknights.timo.beer/main/chapter-11),
 [Chapter 12](https://arknights.timo.beer/main/chapter-12) and the 17 events
-listed below. Each opens the correct Timo chapter with a **Watch** control.
-No separate teaser URL or local file was verified. The 19
+listed below. Timo offers **Watch** on those chapter menus. No separate
+teaser URL or local file was verified. Arkpedia omits these placeholders
+from the chapter list, reading progress and Read next. It provides no
+Watch control for them. Readable intros and subsequent script IDs stay
+unchanged. The 19
 [Pilgrimage of Compassion](https://arknights.timo.beer/side/pilgrimage-of-compassion)
 positions link directly to their matching pages, from `8-5-1-before` to
 `8-5-14`. Neither the chapter nor Start action prefetches those pages.

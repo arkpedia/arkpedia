@@ -2,6 +2,14 @@ import manifest from '../../.cache/story-supplement/aliases.json';
 import { localReader, STORY_REVISION } from './storyPackage';
 import type { Section, StoryChapters } from './storyChapters';
 
+// These exact part-zero placeholders point to chapter menus, not scripts.
+// Other intro rows are readable and keep their original addresses.
+const teasers = new Set([
+  'main_10','main_11','main_12','act15side','act17side','act20side','act21side','act23side',
+  'act25side','act27side','act29side','act31side','act35side','act37side','act38side',
+  'act40side','act42side','act44side','act46side','act49side',
+]);
+
 // Built only after checking both source paths, the complete English rows
 // and all four translations. Keep old IDs in backups, URLs and favorites.
 type Alias = [alternate:number, canonical:number, title:string];
@@ -18,17 +26,18 @@ export function canonicalStoryPart(id:string, part:number) {
 /** Sparse chapter lists can omit an episode. Never remove the only
  * available address of a pair or change the other numeric addresses. */
 export function distinctStoryParts(id:string, sections:Section[]):Section[] {
-  if (!storyAliases(id).length) return sections;
-  return sections.filter(([part]) => {
+  const teaser = teasers.has(id);
+  if (!teaser && !storyAliases(id).length) return sections;
+  return sections.filter(([part, code, name, tag]) => {
+    if (teaser && part === 0 && !code && name === 'Intro' && tag === 'intro') return false;
     const canonical = canonicalStoryPart(id, part);
     return canonical === part || !sections.some(([index]) => canonical === index);
   });
 }
 
 export function distinctStoryChapters(chapters:StoryChapters):StoryChapters {
-  if (!Object.keys(aliases).length) return chapters;
   const visible = { ...chapters };
-  for (const id of Object.keys(aliases)) {
+  for (const id of [...Object.keys(aliases), ...teasers]) {
     if (Object.hasOwn(visible, id)) visible[id] = distinctStoryParts(id, visible[id]);
   }
   return visible;

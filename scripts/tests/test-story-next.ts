@@ -42,8 +42,8 @@ test('all release ties stay stable, with undated entries last and no implicit ex
   assert.deepEqual(orderedStories(rows, rows, { ...plan, scope: 'side' }), []);
 });
 
-test('the guide visits each available script, opening, collaboration and film exactly once', () => {
-  const counts = { text: 0, opening: 0, collaboration: 0, film: 0 };
+test('the guide visits each available script, collaboration and film exactly once', () => {
+  const counts = { text: 0, collaboration: 0, film: 0 };
   for (const entry of entries) {
     const read: number[] = [];
     const seen = new Set<string>();
@@ -56,14 +56,9 @@ test('the guide visits each available script, opening, collaboration and film ex
       if (next.external) {
         assert.equal(new URL(next.external).origin, 'https://arknights.timo.beer');
         assert(!next.external.includes('story.html'));
-        if (entry.id === 'limbus_pilgrimage') {
-          assert.match(next.external, /\/side\/pilgrimage-of-compassion\/8-5-/);
-          counts.collaboration++;
-        } else {
-          assert(next.teaser);
-          assert.equal(next.tag, 'intro');
-          counts.opening++;
-        }
+        assert.equal(entry.id, 'limbus_pilgrimage');
+        assert.match(next.external, /\/side\/pilgrimage-of-compassion\/8-5-/);
+        counts.collaboration++;
       } else if (next.film) {
         assert.equal(next.key, 'main_14/39');
         counts.film++;
@@ -71,7 +66,7 @@ test('the guide visits each available script, opening, collaboration and film ex
       read.push(next.part);
     }
   }
-  assert.deepEqual(counts, { text: 2922, opening: 20, collaboration: 19, film: 1 });
+  assert.deepEqual(counts, { text: 2922, collaboration: 19, film: 1 });
 });
 
 test('skip never changes progress, legacy IDs are equivalent, and prose never becomes a stage code', () => {
