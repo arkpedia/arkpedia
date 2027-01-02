@@ -18,8 +18,12 @@ import styles from './StoryReader.module.css';
 // These square portraits are drawn closer to the camera. Match their face
 // size to the regular cast, keeping the correction on the decoded image
 // during a swap, independent of the slot, chapter or speaker.
-const closePortrait = (src?: string) =>
-  src?.endsWith('/char_101_sora_summer.png') || src?.endsWith('/char_196_sunbr_summer.png') || undefined;
+function closePortrait(src?: string) {
+  // Only the AVG expression set has this framing. The older char_171
+  // painting uses the normal scale.
+  if (src && /\/avg_171_bldsk_1(?:%23\d+)?%241\.png$/.test(src)) return 'warfarin';
+  return src?.endsWith('/char_101_sora_summer.png') || src?.endsWith('/char_196_sunbr_summer.png') || undefined;
+}
 
 function dimFilter(focus?: { grayscale?:boolean; blur?:boolean }) {
   return focus ? 'brightness(.6) grayscale(' + Number(!!focus.grayscale) + ') blur(' + (focus.blur ? 2 : 0) + 'px)'
@@ -54,7 +58,7 @@ function portraitMask(mask?:Mask) {
 function PaintedImage({ src, mask, slot, enter, out, close, padded, compact, onLoad, onAnimationEnd, onError }:
   Pick<ContentImgProps, 'onLoad' | 'onAnimationEnd' | 'onError'> & {
     src:string; mask?:Mask; slot?:StorySlot; enter?:boolean; out?:'swap'|'leave';
-    close?:boolean; padded?:boolean; compact?:number;
+    close?:ReturnType<typeof closePortrait>; padded?:boolean; compact?:number;
   }) {
   const maskImage = portraitMask(mask);
   const paint = <ContentImg src={src} alt="" data-slot={slot} data-story-enter={enter} data-story-out={out}

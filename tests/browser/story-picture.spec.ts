@@ -4,6 +4,21 @@ import { motionFiles, storyMotionFixture } from './storyMotionFixture';
 
 const soil = '/story/read?chapter=act21mini&part=0#line-';
 
+test('Warfarin keeps her framing across expressions without shrinking the next actor', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.route('**/avg/characters/**', route => route.fulfill({ contentType:'image/svg+xml',
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"/>' }));
+  await page.goto('/story/read?chapter=main_10&part=1#line-144');
+  const seek = page.getByRole('slider', { name:'Jump to line' });
+  const actor = page.locator('img[data-slot="m"]');
+  for (const [line, art, scale] of [[144, 'avg_171_bldsk_1%231%24', .86], [146, 'char_003_kalts', 1],
+    [148, 'avg_171_bldsk_1%239%24', .86]] as const) {
+    await seek.fill(String(line));
+    await expect(actor).toHaveAttribute('src', new RegExp(art));
+    await expect.poll(() => actor.evaluate(img => new DOMMatrix(getComputedStyle(img).transform).a)).toBeCloseTo(scale);
+  }
+});
+
 test('Soil Sickness retains the masked opening, opaque mattes and positioned stickers after seeks', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.goto(soil + 0);
