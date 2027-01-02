@@ -1299,3 +1299,66 @@ test('auto-deploy and cloud-save compress large payloads transparently and prese
     assert.equal((sqlite.prepare('SELECT count(*) AS n FROM pull_archive_account WHERE userId = ?').get('legacy-hist') as { n: number }).n, 1);
   } finally { sqlite.close(); }
 });
+
+test('encrypted session cookie cache and Workers rate-limit binding skip D1 session and limit queries', async () => {
+  const { sqlite, db } = database(), queries: string[] = [];
+  const origPrepare = db.prepare.bind(db);
+  const trackedDb = { ...db, prepare: (sql: string) => { queries.push(sql); return origPrepare(sql); } } as unknown as D1Database;
+  const limiterCalls: string[] = [];
+  let allowLimit = true;
+  const limiter = { limit: async ({ key }: { key: string }) => { limiterCalls.push(key); return { success: allowLimit }; } };
+  const env: AccountsEnv = { ...envFor(trackedDb), ACCOUNT_IP_LIMIT: limiter };
+  const auth = accountAuth(env);
+  try {
+    const ctx = await auth.$context;
+    const user = await ctx.internalAdapter.createUser({ name: 'Cached', email: 'cached@example.invalid', emailVerified: true }, { method: 'oauth' });
+    const session = await ctx.internalAdapter.createSession(user.id, false);
+    const sessionCookie = `${ctx.authCookies.sessionToken.name}=${session.token}.${await makeSignature(session.token, ctx.secret)}`;
+    const handler = createCloudAccountHandler(() => env);
+
+    // First GET hits D1 session once, emits encrypted session_data cookie, and uses Workers limiter instead of account_request_limit.
+    queries.length = 0;
+    const res1Headers: Record<string, string | string[]> = {};
+    let status1 = 200;
+    const res1 = {
+      getHeader: (k: string) => res1Headers[k],
+      setHeader: (k: string, v: string | string[]) => { res1Headers[k] = v; },
+      status: (c: number) => { status1 = c; return res1; },
+      json: () => {},
+      end: () => {},
+    };
+    await handler({ method: 'GET', headers: { cookie: sessionCookie } } as NextApiRequest, res1 as unknown as NextApiResponse);
+    assert.equal(status1, 200);
+    assert.equal(queries.some(q => /account_request_limit/i.test(q)), false, 'Workers limiter should bypass D1 account_request_limit for read');
+    assert.deepEqual(limiterCalls, [`acct:read:${user.id}`]);
+    const setCookies = Array.isArray(res1Headers['Set-Cookie']) ? res1Headers['Set-Cookie'] : [String(res1Headers['Set-Cookie'] ?? '')];
+    const cacheCookie = setCookies.find(c => c.includes('session_data='))?.split(';', 1)[0];
+    assert.ok(cacheCookie, 'Expected encrypted session_data cookie to be set');
+    assert.equal(cacheCookie.includes('cached@example.invalid'), false, 'JWE cookie cache must not expose plaintext email');
+
+    // Second GET with both cookies resolves session from JWE cache with zero D1 session/user/limit queries.
+    queries.length = 0;
+    let status2 = 200;
+    const res2 = { getHeader: () => undefined, setHeader: () => {}, status: (c: number) => { status2 = c; return res2; }, json: () => {}, end: () => {} };
+    await handler({ method: 'GET', headers: { cookie: `${sessionCookie}; ${cacheCookie}` } } as NextApiRequest, res2 as unknown as NextApiResponse);
+    assert.equal(status2, 200);
+    assert.equal(queries.some(q => /\bfrom\s+"?(session|user)"?\b/i.test(q)), false, `Expected 0 session/user D1 queries on cache hit, saw: ${queries.join(' | ')}`);
+    assert.equal(queries.some(q => /account_request_limit/i.test(q)), false);
+
+    // Rate-limit rejection from Workers binding returns 429 before reading cloud_save.
+    allowLimit = false;
+    queries.length = 0;
+    let status3 = 200;
+    const res3 = { getHeader: () => undefined, setHeader: () => {}, status: (c: number) => { status3 = c; return res3; }, json: () => {}, end: () => {} };
+    await handler({ method: 'GET', headers: { cookie: `${sessionCookie}; ${cacheCookie}` } } as NextApiRequest, res3 as unknown as NextApiResponse);
+    assert.equal(status3, 429);
+    assert.equal(queries.length, 0, 'Throttled cached request should issue 0 D1 queries');
+
+    // Destructive remove and profile operations still use atomic D1 limits even when limiter is provided.
+    allowLimit = true;
+    queries.length = 0;
+    assert.equal((await allowAccountRequest(trackedDb, user.id, 'profile', Date.now(), limiter)).allowed, true);
+    assert.equal((await allowAccountRequest(trackedDb, user.id, 'remove', Date.now(), limiter)).allowed, true);
+    assert.equal(queries.filter(q => /account_request_limit/i.test(q)).length, 2);
+  } finally { sqlite.close(); }
+});

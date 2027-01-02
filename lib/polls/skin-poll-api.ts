@@ -3,7 +3,7 @@ import type { NextApiRequest,NextApiResponse } from 'next';
 import type { D1Database } from '@cloudflare/workers-types';
 import { communityPoll } from '@/lib/community/catalogues';
 import { validBallot,SKIN_POLL_ID } from './skin-poll';
-import { allowAccountRequest,accountLimited } from '@/lib/cloud-account/limits';
+import { allowAccountRequest, accountLimited, type AccountLimiter } from '@/lib/cloud-account/limits';
 import { loadRelease,readPageProps } from '@/lib/content/release';
 
 /** Follow the published poll catalogue when content adds outfits without an app deploy. */
@@ -14,7 +14,7 @@ export async function skinPollIds():Promise<ReadonlySet<string>>{
   if(!Array.isArray(props?.skins)||!props.skins.length)throw Error('Poll catalogue unavailable');
   return new Set(props.skins.flatMap(s=>s&&typeof s.id==='string'?[s.id]:[]));
 }
-export async function skinPoll(req:NextApiRequest,res:NextApiResponse,db:D1Database,owner:string|null,loadIds:()=>Promise<ReadonlySet<string>>=skinPollIds){
+export async function skinPoll(req:NextApiRequest,res:NextApiResponse,db:D1Database,owner:string|null,loadIds:()=>Promise<ReadonlySet<string>>=skinPollIds,limiter?:AccountLimiter){
   if(req.method==='GET'){
     if(req.query.owner!==undefined&&req.query.owner!==owner)return res.status(409).json({error:'Your signed-in account changed. Reload the poll.'});
     const results=await db.batch([
@@ -28,7 +28,7 @@ export async function skinPoll(req:NextApiRequest,res:NextApiResponse,db:D1Datab
   }
   if(!owner)return res.status(401).json({error:'Sign in to Arkpedia to vote.'});
   if(req.body?.owner!==owner)return res.status(409).json({error:'Your signed-in account changed. Reload the poll before voting.'});
-  const limit=await allowAccountRequest(db,owner,req.method==='DELETE'?'remove':'write');
+  const limit=await allowAccountRequest(db,owner,req.method==='DELETE'?'remove':'write',undefined,limiter);
   if(!limit.allowed)return accountLimited(res,limit.retryAfter);
   if(!await db.prepare('SELECT userId FROM arkpedia_profile WHERE userId=?').bind(owner).first())return res.status(428).json({error:'Choose your Arkpedia username before voting.'});
   if(!Number.isSafeInteger(req.body.revision)||req.body.revision<0)return res.status(400).json({error:'Invalid ballot revision.'});

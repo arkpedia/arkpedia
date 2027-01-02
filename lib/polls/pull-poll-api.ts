@@ -1,7 +1,7 @@
 import { votingOpenSql } from './settingsStore';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { D1Database } from '@cloudflare/workers-types';
-import { allowAccountRequest, accountLimited } from '@/lib/cloud-account/limits';
+import { allowAccountRequest, accountLimited, type AccountLimiter } from '@/lib/cloud-account/limits';
 import { parseBallot, activePollBanners, PULL_POLL_ID, type PollBanner } from './pull-poll';
 import { pullPollResults } from './pull-poll-results';
 import { pullPollCatalogue } from './pull-poll-catalogue';
@@ -10,7 +10,7 @@ import { parseOperatorOwnership, parseOwnedSkips, unpackOwnership } from './pull
 
 import { ENDFIELD_BALLOT_ID, ENDFIELD_POLL, endfieldBanners } from './endfield';
 export async function pullPoll(req: NextApiRequest, res: NextApiResponse, db: D1Database, owner: string | null,
-  {catalogue = pullPollCatalogue, edition = 'pull-or-skip'}: {catalogue?: () => Promise<{ banners: PollBanner[] }>; edition?: 'pull-or-skip' | typeof ENDFIELD_POLL} = {}) {
+  {catalogue = pullPollCatalogue, edition = 'pull-or-skip', limiter}: {catalogue?: () => Promise<{ banners: PollBanner[] }>; edition?: 'pull-or-skip' | typeof ENDFIELD_POLL; limiter?: AccountLimiter} = {}) {
   const endfield = edition === ENDFIELD_POLL;
   const pollId = endfield ? ENDFIELD_BALLOT_ID : PULL_POLL_ID;
   const cookie = endfield ? '__Host-arkpedia-endfield-poll' : '__Host-arkpedia-pull-poll';
@@ -30,7 +30,7 @@ export async function pullPoll(req: NextApiRequest, res: NextApiResponse, db: D1
   if (req.body?.owner !== owner) return res.status(409).json({ error: 'Your signed-in account changed. Reload before submitting.' });
   if (!Number.isSafeInteger(req.body?.revision) || req.body.revision < 0) return res.status(400).json({ error: 'Invalid ballot revision.' });
   if (owner) {
-    const limit = await allowAccountRequest(db, owner, 'write');
+    const limit = await allowAccountRequest(db, owner, 'write', undefined, limiter);
     if (!limit.allowed) return accountLimited(res, limit.retryAfter);
   } else {
     const window = Math.floor(Date.now() / 60_000);
