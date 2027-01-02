@@ -24,6 +24,8 @@ export const CREDIT_GROUPS: CreditGroup[] = [
       { name: 'Arknights sound effects', links: ['https://github.com/ThiagoVsky/arknights-sound'] },
       { name: 'ArknightsGamedata', links: ['https://github.com/ArknightsAssets/ArknightsGamedata'] },
       { name: 'ArknightsAssets2', links: ['https://github.com/ArknightsAssets/ArknightsAssets2'] },
+      { name: 'aelurum’s ArknightsGameData (Traditional Chinese)', links: ['https://github.com/aelurum/ArknightsGameData'] },
+      { name: 'akgcc’s English story archive', links: ['https://github.com/akgcc/akgcc.github.io'] },
       { name: 'arkdata', links: ['https://github.com/akgcc/arkdata'] },
       { name: 'ArknightsGameData', links: ['https://github.com/Kengxxiao/ArknightsGameData', 'https://github.com/Kengxxiao/ArknightsGameData_YoStar'] },
       { name: 'ArknightsGameData_YoStar', links: ['https://github.com/PuppiizSunniiz/ArknightsGameData_YoStar'] },
