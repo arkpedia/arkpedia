@@ -354,6 +354,19 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     style={{ '--reader-width':options.width / 100, '--reader-side':options.side + 'px', '--reader-bottom':options.bottom + 'px',
       '--reader-opacity':options.opacity + '%', '--reader-progress':number / Math.max(1, (lines?.length ?? 0) - 1) * 100 + '%' } as CSSProperties}
     className={styles.reader + (scene ? ' ' + tools.dark : '')}
+    onClickCapture={event => {
+      // An arrow turn can make a clicked button match :focus-visible,
+      // drawing a frame around the entire picture. Keep its tab position
+      // but suppress that ring only until focus leaves the clicked target.
+      const target = document.activeElement;
+      if (event.detail && target instanceof HTMLElement && event.currentTarget.contains(target) &&
+          event.target instanceof Node && target.contains(event.target) &&
+          target.matches('button:not([role],[aria-haspopup],[data-story-term]), [data-reader-dialogue], [data-reader-transcript]') &&
+          !target.closest('[role=dialog], [role=listbox], [data-reader-choice], .action-popover')) {
+        target.dataset.readerPointer = '';
+      }
+    }}
+    onBlurCapture={event => event.target.removeAttribute('data-reader-pointer')}
     onContextMenu={event => {
       if (!scene || !lines || readerOverlayOpen() || window.getSelection()?.toString() ||
         !(event.target as Element).closest('[data-reader-picture], [data-art-restore]')) return;
