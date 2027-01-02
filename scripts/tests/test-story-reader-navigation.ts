@@ -36,10 +36,10 @@ test('the dialogue log retains the selected path and numbered search keeps stabl
   assert.deepEqual(dialogueLog(waiting.lines, waiting.indices, {}, 1, 'exit'), []);
 });
 
-test('auto-play stops at single replies, branching decisions, media, handoffs and the final line', () => {
+test('auto-play allows replies but stops at media, handoffs and the final line', () => {
   assert.ok(canAutoRead(source, 0));
-  assert.equal(canAutoRead(source, 1), false);
-  assert.equal(canAutoRead([{ ...prompt, decision:prompt.decision?.slice(0, 1) }, line], 0), false);
+  assert.equal(canAutoRead(source, 1), true);
+  assert.equal(canAutoRead([{ ...prompt, decision:prompt.decision?.slice(0, 1) }, line], 0), true);
   assert.equal(canAutoRead(source, source.length - 1), false);
   for (const trigger of ['video', 'home', 'battle', 'tutorial'] as const) {
     assert.equal(canAutoRead([{ ...line, cues:[{ kind:'panel', id:'test', group:'trigger', trigger }] }, line], 0), false);

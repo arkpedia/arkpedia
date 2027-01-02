@@ -6,7 +6,7 @@ import { readerKeyBlocked, readerOverlayOpen } from './StoryReaderTools';
 import { STORY_TEXT } from './strings';
 import styles from './StoryReader.module.css';
 
-export type AnswerChoice = (line: number, option: number) => void;
+export type AnswerChoice = (line: number, option: number, auto?: boolean) => void;
 
 export default function StoryReaderChoices({ line, number, answer, choose, active, size, pending, english }: {
   line: StoryLine; number: number; answer?: number; choose: AnswerChoice; active: boolean; size?: number; pending?:boolean;

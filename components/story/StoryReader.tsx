@@ -6,7 +6,7 @@ import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useRouter } from 'next/router';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { focusReaderPicker, readerKeyBlocked, readerOverlayOpen, ReaderExit, ReaderModes, Tool } from './StoryReaderTools';
+import { focusReaderPicker, readerKeyBlocked, readerOverlayOpen, ReaderExit, ReaderModes, Tool, useAutoIdle } from './StoryReaderTools';
 import { filmPart } from '@/lib/story/storyFilms';
 import tools from './StoryReaderTools.module.css';
 import { storyLinesSnapshot } from '@/lib/story/storySnapshot';
@@ -227,23 +227,13 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
       history.replaceState({ ...history.state, as: href, url: href }, '', href);
     }
   }, [lines, save, answers, id, section.index, chapter.revision, setNote, warning, reduced]);
-  const answered = useRef(false);
-  useClientLayoutEffect(() => {
-    if (!answered.current) return;
-    answered.current = false;
-    const target = document.querySelector<HTMLElement>('[data-line] [aria-pressed=true]') ??
-      document.querySelector<HTMLElement>('[data-line] button') ??
-      document.querySelector<HTMLElement>('[data-reader-dialogue]');
-    target?.focus({ preventScroll: true });
-  }, [answers]);
-  const choose = useCallback((line: number, option: number) => {
+  const choose = useCallback((line: number, option: number, auto = false) => {
     if (!lines?.[line]?.decision?.[option]) return;
     const nextAnswers = { ...answers, [line]: option };
     const route = storyChoicePath(lines, nextAnswers);
     const target = route.indices.find(n => n > line) ?? line;
-    answered.current = true;
     setAnswers(nextAnswers);
-    seek(target, target !== line, nextAnswers);
+    seek(target, target !== line, nextAnswers, auto && target !== line);
   }, [answers, lines, seek]);
   function move(line: number, auto = false) {
     if (!indices || indices[line] === undefined || (waiting && line > position)) return;
@@ -307,10 +297,11 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
     if (lines) setRestoreScroll(undefined);
   }, [lines]);
   const scene = mode === 'scene';
+  const idle = useAutoIdle(automatic);
   const focused = clean && lines !== null;
   const onlyArt = scene && focused && artwork && !filmActive;
   const focusBar = focused && !onlyArt && options.focusBar !== 'none' ? options.focusBar : undefined;
-  const canPlay = !!path && status !== 'reader.languageLoading' && !panel && !filmActive && !ending && !onlyArt && canAutoRead(path.lines, position);
+  const canPlay = !!path && status !== 'reader.languageLoading' && !panel && !filmActive && !ending && !onlyArt && canAutoRead(path.lines, position, waiting);
   const favorite = { id, part:section.index, line:rowId, revision:chapter.revision, answers };
   function openPanel(next:Panel) {
     setAutomatic(false);
@@ -353,9 +344,10 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
   return <StoryTextContext.Provider value={language.text}>
   <StoryTerms active={!onlyArt && !filmActive && !ending && !panel && status !== 'reader.languageLoading'}
     pause={() => setAutomatic(false)}>
-  <div data-mode={mode} data-focus={focused || undefined} data-fullscreen-mode={full} data-artwork={onlyArt || undefined}
+  <div data-mode={mode} data-focus={focused || idle || undefined} data-auto-idle={idle || undefined}
+    data-fullscreen-mode={full} data-artwork={onlyArt || undefined}
     data-story-film-active={filmActive || undefined}
-    data-focus-bar={focusBar} data-blur-sides={options.blurSides || undefined}
+    data-focus-bar={idle ? undefined : focusBar} data-blur-sides={options.blurSides || undefined}
     data-portraits={scene ? options.portraits : options.scriptPortraits} data-reading-style={options.style} data-reading-theme={options.theme}
     data-script-pictures={!scene ? options.scriptPictures : undefined}
     data-speaker={options.speaker} data-position={options.position} data-progress={options.progress}
@@ -369,10 +361,16 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
       cycleDisplay();
     }}>
     {onlyArt ? <button className={'btn-bare ' + styles.restoreArt} type="button" data-art-restore="" aria-label={t('reader.resume')} onClick={cycleDisplay} />
-      : focused && <div className={styles.reveal}>
-        {automatic && !focusBar && <Tool label={t('reader.stopAuto')} icon="pause" shortcut="A" onClick={() => setAutomatic(false)} />}
-        {scene && <Tool label={t('reader.artOnly')} icon="hide" shortcut="I" onClick={cycleDisplay} />}
-        <Tool label={t('reader.resume')} icon="restore" shortcut="H" onClick={toggleControls} />
+      : focused && !idle && <div className={styles.reveal}>
+        {!focusBar && <Tool label={t(automatic ? 'reader.stopAuto' : 'reader.startAuto')} icon={automatic ? 'pause' : 'auto'}
+          disabled={!canPlay} pressed={automatic} shortcut="A" onClick={() => setAutomatic(!automatic)}>
+          {t(automatic ? 'reader.pause' : 'reader.auto')}
+        </Tool>}
+        <Tool label={t(scene ? 'reader.portrait' : 'reader.landscape')} icon="rotate" onClick={() => switchMode(scene ? 'script' : 'scene')}>
+          {t(scene ? 'reader.portrait' : 'reader.landscape')}
+        </Tool>
+        {scene && <Tool label={t('reader.artOnly')} icon="hide" shortcut="I" onClick={cycleDisplay}>{t('reader.hide')}</Tool>}
+        <Tool label={t('reader.resume')} icon="restore" shortcut="H" onClick={toggleControls}>{t('reader.menu')}</Tool>
       </div>}
     <div className={styles.controls}>
       <div className={styles.back}><ReaderExit back={library} origin={origin} /></div>
@@ -393,7 +391,8 @@ export default function StoryReader({ id, chapter, section, settings, origin }: 
         <Tool icon="next" label={t('reader.next')} disabled={!next} onClick={() => go(next.index)} />
       </div>
       <ReaderModes<Mode> value={mode} onChange={switchMode} label={t('reader.mode')}
-        options={[{ value:'scene', label:t('reader.scene') }, { value:'script', label:t('reader.script') }]} />
+        options={[{ value:'scene', label:t('reader.scene'), tooltip:t('reader.landscape') },
+          { value:'script', label:t('reader.script'), tooltip:t('reader.portrait') }]} />
       <div className={styles.sizes}>
         <Tool disabled={fontSize <= 16} label={t('reader.smaller')} onClick={() => resize(fontSize - 2)}>A−</Tool>
         <Tool disabled={fontSize >= 26} label={t('reader.larger')} onClick={() => resize(fontSize + 2)}>A+</Tool>

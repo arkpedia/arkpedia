@@ -58,13 +58,20 @@
 .sizes > button:nth-last-child(2) { margin-inline: 10px; }
 .sizes > button:nth-last-child(2) span { min-width: 86px; text-align: start; }
 .sizes > button:last-child svg { width: 23px; height: 23px; }
+.reveal button[aria-label] {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 11px;
+}
 .reveal { position: fixed; top: calc(var(--top) + 8px); right: max(8px,var(--right)); z-index: 3; background: color-mix(in srgb, var(--surface) 80%, transparent); }
 .reader[data-focus] :is(.controls, .credit, .end),
 .reader[data-focus]:not([data-focus-bar]) .lineControls { display: none; }
 .reader[data-focus-bar] .lineControls { max-width: 34rem; margin-block: 0; }
 .reader[data-focus-bar='grey'] .lineControls { --signal: var(--paper); }
 .reader[data-progress='hidden'] .lineControls > input { display: none; }
-.reader[data-progress='always'][data-focus]:not([data-artwork],[data-focus-bar])::after {
+.reader[data-progress='always'][data-focus]:not([data-artwork],[data-focus-bar],[data-auto-idle])::after {
   position: absolute;
   content: '';
   inset: auto 0 0;
@@ -547,6 +554,7 @@
   transform: translateX(-50%) scale(.72);
   transform-origin: center min(50%, calc(var(--portrait-width) / 2));
 }
+.figures img[data-close-portrait="warfarin"] { transform: translateX(-50%) scale(.86); }
 /* Align the padded face with the rest of the cast by anchoring the painted
    square at the bottom, including when a phone constrains its width. */
 .figures img[data-padded-portrait] {
@@ -622,6 +630,11 @@ a.name:hover { text-decoration: underline; }
 .lineControls { gap: 12px; justify-content: space-between; margin-block: 12px; }
 .lineControls > * { pointer-events: auto; }
 .lineControls > button { width: var(--control-h); height: var(--control-h); }
+.lineControls > button[aria-keyshortcuts='A'] {
+  flex-direction: column;
+  gap: 0;
+  font-size: 11px;
+}
 .lineControls > button svg { width: 18px; height: 18px; stroke-width: 1.6px; }
 .position {
   flex: 0 0 9ch;
@@ -696,8 +709,6 @@ a.name:hover { text-decoration: underline; }
   .line:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
 }
 .transcript[data-highlight='true'] .line[data-current] {
-  border-color: color-mix(in srgb, var(--signal) 50%, transparent);
-  background: color-mix(in srgb, var(--signal) 10%, transparent);
   color: var(--ink);
 }
 .number {
@@ -749,7 +760,14 @@ a.voice:hover { text-decoration: underline; }
 }
 .line label.jump { position: relative; }
 .line label.jump::before { content: none; }
-.line .markedJump:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+/* The line number carries keyboard focus so arrow navigation never draws
+   a second rectangle around the speech or a definition inside it. */
+.transcript .line button:is(.jump,.markedJump):focus-visible { outline: none; }
+.line:has(button:is(.jump,.markedJump):focus-visible) .number {
+  color: var(--signal);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
 .scriptPicture {
   position: relative;
   display: grid;
@@ -1006,4 +1024,52 @@ a.voice:hover { text-decoration: underline; }
 @media (max-height: 480px) {
   .reader .speech { --text-bottom: 0px; }
   .reader:is([data-position='box'],[data-position='compact'],:not([data-reading-theme='system'])) .dialogue { padding: 4px 8px; }
+}
+
+
+@media (max-width: 940px) {
+  .reader[data-mode='script'] .reveal {
+    position: static;
+    order: 1;
+    align-self: flex-end;
+    margin-right: max(8px,var(--right));
+    padding-bottom: var(--bottom);
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .reader[data-mode='scene'] .reveal { gap: 0; flex-direction: column; }
+}
+
+/* Portrait script keeps the current speech directly below the art.
+   Neighbouring passages stay readable without competing with the speaker. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .reader[data-mode='script'] .transcript { padding-inline: max(8px,var(--left)) max(8px,var(--right)); }
+  .transcript .line {
+    --gutter: 42px;
+    padding: 9px 10px 10px calc(var(--gutter) + 10px);
+    grid-template-columns: minmax(0,1fr);
+    row-gap: 4px;
+  }
+  .transcript .line::after {
+    content: '';
+    position: absolute;
+    inset: 3px 0 3px var(--gutter);
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    pointer-events: none;
+  }
+  .transcript .line .number {
+    grid-area: auto;
+    position: absolute;
+    inset: 4px auto auto 0;
+    width: calc(var(--gutter) - 5px);
+    text-align: center;
+  }
+  .transcript .line:has(.voice img) .number { top: 43px; }
+  .transcript .line .voice { grid-area: 1 / 1; width: 100%; min-height: 24px; }
+  .transcript .line .voice img { position: absolute; inset: 0 auto auto calc(-10px - var(--gutter)); width: 36px; height: 36px; }
+  .transcript .line :is(.jump,.responses) { grid-area: 2 / 1; }
+  .transcript .line:not(:has(.voice)) :is(.jump,.responses) { grid-row: 1; }
+  .transcript[data-highlight='true'] .line:not([data-current]) .jump { color: var(--quiet); }
+  .transcript[data-highlight='true'] .line[data-current] .voice { border-bottom: 1px solid var(--rule); }
+  .transcript[data-highlight='true'] .line[data-current]::after { background: transparent; }
 }

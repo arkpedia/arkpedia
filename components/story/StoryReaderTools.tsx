@@ -16,11 +16,11 @@ const glyphs = {
   page: 'M5 2.5h10l4 4v15H5zM14 3v5h5',
   spread: 'M2 4h7l3 2 3-2h7v16h-7l-3 1-3-1H2zM12 6v15',
   strip: 'M5 2v3h14V2M5 22v-3h14v3M5 8h14v8H5z',
-  scene: 'M2 5h20v14H2zM2 16l5-5 5 5 4-4 6 6M15 9h.4',
-  script: 'M4 5h16M4 10h10M4 15h16M4 20h8',
+  scene: 'M2 5h20v14H2zM5 15h14',
+  script: 'M5 2h14v20H5zM5 10h14M8 14h8M8 17h5',
   full: 'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6',
   shrink: 'M3 9h6V3M15 3v6h6M3 15h6v6M15 21v-6h6',
-  auto: 'M5 4l12 8-12 8zM20 5v14',
+  auto: 'M6 4l13 8-13 8z',
   pause: 'M6 4h3v16H6zM15 4h3v16h-3z',
   log: 'M4 8a9 9 0 1 1-1 7M4 3v5h5M12 7v6l4 2',
   settings: 'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4h4v4H9zM14 10h4v4h-4zM6 16h4v4H6z',
@@ -29,8 +29,9 @@ const glyphs = {
   reset: 'M16 16l5 5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10h6',
   external: 'M11 5H4v15h15v-7M10 14 21 3m-7 0h7v7',
   focus: 'M2 7V3h4m12 0h4v4m0 10v4h-4M6 21H2v-4M5 7c3-1 5-.4 7 1 2-1.4 4-2 7-1v9c-3-1-5-.4-7 1-2-1.4-4-2-7-1zM12 8v9',
-  restore: 'M3 4h18v16H3zM3 9h18M6 6.5h.3M9 6.5h.3M8 13h8M8 16h5',
-  hide: 'M3 9h18M3 15h18M9 3l3 3 3-3M9 21l3-3 3 3',
+  restore: 'M3 5h18M3 12h18M3 19h18',
+  hide: 'M3 8V3h5M3 3l6 6M16 3h5v5M21 3l-6 6M3 16v5h5M3 21l6-6M16 21h5v-5M21 21l-6-6',
+  rotate: 'M10 12V3H3v14h5M9 13h13v8H9zM14 4a6 6 0 0 1 6 6l-3-2m3 2 2-3',
   show: 'M3 9h18M3 15h18M9 6l3-3 3 3M9 18l3 3 3-3',
 };
 type Glyph = keyof typeof glyphs | 'mark' | 'done';
@@ -55,11 +56,11 @@ export function ReaderExit({ back, manga = false, origin }: { back?:string; mang
   </Link>;
 }
 
-export function Tool({ icon, label, shortcut, pressed, children, disabled, onClick, dialog }: {
-  icon?:Glyph; label:string; shortcut?:string; pressed?:boolean; children?:ReactNode; disabled?:boolean; onClick:()=>void; dialog?:boolean;
+export function Tool({ icon, label, tooltip, shortcut, pressed, children, disabled, onClick, dialog }: {
+  icon?:Glyph; label:string; tooltip?:string; shortcut?:string; pressed?:boolean; children?:ReactNode; disabled?:boolean; onClick:()=>void; dialog?:boolean;
 }) {
   return <button type="button" className={'btn-bare ' + styles.action} aria-label={label} aria-keyshortcuts={shortcut}
-    title={shortcut ? label + ' (' + shortcut + ')' : label}
+    title={shortcut ? label + ' (' + shortcut + ')' : tooltip ?? label}
     aria-pressed={pressed} aria-haspopup={dialog ? 'dialog' : undefined} disabled={disabled}
     onClick={event => { if (dialog) event.currentTarget.focus({ preventScroll:true }); onClick(); }}>
     {icon && <ReaderGlyph icon={icon} />}{children}
@@ -67,10 +68,10 @@ export function Tool({ icon, label, shortcut, pressed, children, disabled, onCli
 }
 
 export function ReaderModes<T extends Glyph>({ options, value, onChange, label }: {
-  options: {value:T; label:string}[]; value:T; onChange:(value:T)=>void; label:string;
+  options: {value:T; label:string; tooltip?:string}[]; value:T; onChange:(value:T)=>void; label:string;
 }) {
   return <div className={styles.modes} role="group" aria-label={label}>
-    {options.map(row => <Tool key={row.value} label={row.label} icon={row.value} pressed={value === row.value}
+    {options.map(row => <Tool key={row.value} label={row.label} tooltip={row.tooltip} icon={row.value} pressed={value === row.value}
       onClick={() => { if (row.value !== value) onChange(row.value); }}><span>{row.label}</span></Tool>)}
   </div>;
 }
@@ -148,4 +149,43 @@ export function useReaderFocus(keepControls = false) {
     return () => window.removeEventListener('keydown', key, true);
   }, [clean, keepControls]);
   return { clean, setClean, toggleControls:() => setClean(old => !old) };
+}
+
+/** Idle Auto temporarily uses the unobstructed reading area without changing
+ * manual Focus, toolbar preferences or the current line. */
+export function useAutoIdle(automatic:boolean) {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (!automatic) { setIdle(false); return; }
+    let timer:number;
+    function hide() {
+      if (readerOverlayOpen() || document.activeElement?.closest('.story-site-header, [data-story-section]')) {
+        timer = window.setTimeout(hide, 3200);
+      } else setIdle(true);
+    }
+    function wake(event?:Event) {
+      if (event instanceof PointerEvent && event.type === 'pointermove' && event.pointerType !== 'mouse') return;
+      // Consume the first tap before the scene or transcript can turn.
+      if (event?.type === 'click' && event.target instanceof Element && event.target.closest('[data-auto-idle]') &&
+        !event.target.closest('a, [data-reader-choice], [data-story-term]')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      setIdle(false);
+      clearTimeout(timer);
+      timer = window.setTimeout(hide, 3200);
+    }
+    wake();
+    window.addEventListener('pointermove', wake);
+    // Wake after keydown so mounting controls cannot interrupt reader shortcuts.
+    window.addEventListener('keyup', wake, true);
+    window.addEventListener('click', wake, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointermove', wake);
+      window.removeEventListener('keyup', wake, true);
+      window.removeEventListener('click', wake, true);
+    };
+  }, [automatic]);
+  return automatic && idle;
 }
