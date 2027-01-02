@@ -551,10 +551,9 @@
   transform: translateX(-50%);
 }
 .figures img[data-close-portrait] {
-  transform: translateX(-50%) scale(.72);
+  transform: translateX(-50%) scale(var(--portrait-scale));
   transform-origin: center min(50%, calc(var(--portrait-width) / 2));
 }
-.figures img[data-close-portrait="warfarin"] { transform: translateX(-50%) scale(.86); }
 /* Align the padded face with the rest of the cast by anchoring the painted
    square at the bottom, including when a phone constrains its width. */
 .figures img[data-padded-portrait] {

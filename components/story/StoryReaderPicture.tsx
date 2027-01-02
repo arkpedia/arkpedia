@@ -5,6 +5,7 @@ import { reducedMotion } from '@/lib/ui/reducedMotion';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { camera, cameraCover, clamp, colorFilter, dimPortrait, paddedPortrait, panoramaGrid, storyPictures } from '@/lib/story/storyPicture';
 import type { PortraitTrack, BackdropTrack } from '@/lib/story/storyStage';
+import { cachedPortraitScale, measurePortrait, portraitCors } from '@/lib/story/portraitFraming';
 import { actorOrigin, actorPosition, portraitFrames } from '@/lib/story/storyActorFrames';
 import { castJumpFrames, shakeFrames, shakeSpan } from '@/lib/story/storyMotionFrames';
 import { loadParticleData } from '@/lib/story/storyParticles';
@@ -19,10 +20,11 @@ import styles from './StoryReader.module.css';
 // size to the regular cast, keeping the correction on the decoded image
 // during a swap, independent of the slot, chapter or speaker.
 function closePortrait(src?: string) {
-  // Only the AVG expression set has this framing. The older char_171
-  // painting uses the normal scale.
-  if (src && /\/avg_171_bldsk_1(?:%23\d+)?%241\.png$/.test(src)) return 'warfarin';
   return src?.endsWith('/char_101_sora_summer.png') || src?.endsWith('/char_196_sunbr_summer.png') || undefined;
+}
+
+function actorCors(src:string) {
+  return !paddedPortrait(src) && !closePortrait(src) ? portraitCors(src) : undefined;
 }
 
 function dimFilter(focus?: { grayscale?:boolean; blur?:boolean }) {
@@ -31,7 +33,7 @@ function dimFilter(focus?: { grayscale?:boolean; blur?:boolean }) {
 }
 
 type Mask = [number, number];
-type Loaded = { src: string; mount: number; mask?: Mask; compact?: number };
+type Loaded = { src: string; mount: number; mask?: Mask; compact?: number; scale?: number };
 // Props and small creatures use half- or quarter-size NPC canvases. Inspect
 // the decoded image so expressions and mirror files follow the same rule.
 // Full-size NPCs can be larger than 1024. Keep those on the standard stage.
@@ -55,27 +57,34 @@ function portraitMask(mask?:Mask) {
 
 // Keep a solid silhouette below the fading colour layer. Both use the same
 // decoded PNG, so transparent hair and costume edges never fill the frame.
-function PaintedImage({ src, mask, slot, enter, out, close, padded, compact, onLoad, onAnimationEnd, onError }:
+function PaintedImage({ src, mask, slot, enter, out, waiting, scale, padded, compact, onLoad, onAnimationEnd, onError }:
   Pick<ContentImgProps, 'onLoad' | 'onAnimationEnd' | 'onError'> & {
     src:string; mask?:Mask; slot?:StorySlot; enter?:boolean; out?:'swap'|'leave';
-    close?:ReturnType<typeof closePortrait>; padded?:boolean; compact?:number;
+    waiting?:boolean; scale?:number; padded?:boolean; compact?:number;
   }) {
+  const [plain, setPlain] = useState<string>();
+  const crossOrigin = plain !== src ? actorCors(src) : undefined;
+  const framing = {
+    crossOrigin,
+    'data-close-portrait':scale && scale < 1 || undefined,
+    'data-padded-portrait':padded,
+    'data-story-compact':compact,
+    style:{ '--portrait-scale':scale, visibility:waiting ? 'hidden' : undefined, aspectRatio:waiting ? '1' : undefined } as CSSProperties,
+  } as const;
   const maskImage = portraitMask(mask);
-  const paint = <ContentImg src={src} alt="" data-slot={slot} data-story-enter={enter} data-story-out={out}
-    data-close-portrait={close} data-padded-portrait={padded} data-story-compact={compact}
-    style={maskImage ? { maskImage } : undefined} onLoad={onLoad} onAnimationEnd={onAnimationEnd} onError={onError} />;
+  const paint = <ContentImg key={crossOrigin ?? "paint"} {...framing} src={src} alt="" data-slot={slot} data-story-enter={enter} data-story-out={out}
+    style={{ ...framing.style, maskImage }} onLoad={onLoad} onAnimationEnd={onAnimationEnd}
+    onError={crossOrigin ? () => setPlain(src) : onError} />;
   if (!maskImage) return paint;
   return <>
-    <ContentImg src={src} alt="" data-story-silhouette="" data-story-enter={enter} data-story-out={out}
-      data-close-portrait={close} data-padded-portrait={padded} data-story-compact={compact}
+    <ContentImg key={crossOrigin ? "mask-cors" : "mask"} {...framing} src={src} alt="" data-story-silhouette="" data-story-enter={enter} data-story-out={out}
       onError={event => { event.currentTarget.hidden = true; }} />
     {paint}
   </>;
 }
 
-/** Reuse the live img through source changes. A browser keeps its last
- * decoded image until the replacement arrives. Fade that one out above the
- * replacement, never above a later seek or a failed download. */
+/** Keep the decoded actor above the incoming one until its scale is
+ * known, then fade it away. Seeks and failed downloads clear it. */
 function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
   focus?: { grayscale?:boolean; blur?:boolean }; track?:PortraitTrack; still?:StoryFrame;
   src?:string; slot?:StorySlot; dim?:boolean; turn:boolean; crossfade?:boolean;
@@ -90,11 +99,12 @@ function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
   const image = src && !failed.has(src) ? src : undefined;
   const timeline = useMemo(() => turn && track && portraitFrames(track), [track, turn]);
   const automatic = turn && crossfade && !track?.authored && !timeline;
-  // The first turn after a seek must keep the decoded <img> too. Changing
-  // its React key blanks the actor while a new expression is in flight.
+  // Preserve the React key when the current actor becomes the outgoing
+  // layer, so it retains its decoded pixels during a slow replacement.
   const mount = (loaded?.mount ?? 0) + (!automatic && loaded?.src !== image ? 1 : 0);
-  const previous = automatic && (image ? outgoing : loaded);
-  const decoded = automatic || image === loaded?.src ? loaded : undefined;
+  const pending = !!slot && automatic && !!image && !!loaded && image !== loaded.src;
+  const previous = automatic && (image && !pending ? outgoing : loaded);
+  const decoded = image === loaded?.src ? loaded : undefined;
   useClientLayoutEffect(() => {
     if (!timeline || !node.current || reducedMotion()) return;
     for (const effect of node.current.getAnimations()) {
@@ -118,6 +128,10 @@ function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
   const action = track?.actions.at(-1);
   const { x, y, zoom, opacity } = track?.pose ?? {};
   const lowAngle = (y ?? 0) > .4 * 1080 && (zoom?.zoom ?? 1) > 1;
+  // Authored zoom pivots are calculated against the original full canvas.
+  const authoredZoom = zoom || track?.initial.zoom || track?.actions.some(cue => cue.action === 'zoom');
+  const portraitSize = (src:string, loaded?:Loaded) => closePortrait(src) ? .72
+    : authoredZoom ? 1 : loaded?.scale ?? cachedPortraitScale(src);
   const tile = !slot && still?.tiled && image;
   const properties = {
     opacity:track?.end != null ? 0 : opacity,
@@ -140,16 +154,20 @@ function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
     data-story-entry={turn && track?.enter || undefined} data-story-exit={turn && track?.exit || undefined}
     data-dim={dim || undefined} data-story-actor={timeline && action?.action || undefined}
     data-story-track={timeline ? track?.actions.length : undefined} style={properties}>
-    {image && <PaintedImage key={mount} src={image} mask={mask} slot={slot}
+    {image && <PaintedImage key={slot ? image : mount} src={image} mask={mask} slot={slot}
       enter={automatic && entering || undefined}
-      close={slot && closePortrait(decoded?.src ?? image)}
-      padded={slot && paddedPortrait(decoded?.src ?? image)}
+      waiting={!!slot && !decoded && (pending || !portraitSize(image) && !paddedPortrait(image))}
+      scale={slot && portraitSize(image, decoded)}
+      padded={slot && paddedPortrait(image)}
       compact={slot && decoded?.compact}
       onAnimationEnd={() => setEntering(false)}
       onLoad={event => {
         setEntering(!!automatic && !!slot && !loaded);
         setOutgoing(automatic && loaded?.src !== image ? loaded : undefined);
-        setLoaded({ src:image, mount, mask, compact:slot && compactCanvas(event.currentTarget) });
+        const compact = slot && compactCanvas(event.currentTarget);
+        const scale = slot && !compact && !paddedPortrait(image) && !closePortrait(image)
+          ? measurePortrait(event.currentTarget) : undefined;
+        setLoaded({ src:image, mount, mask, compact, scale });
       }}
       onError={() => {
         setOutgoing(undefined);
@@ -157,8 +175,8 @@ function Layer({ src, slot, dim, turn, track, focus, still, crossfade }: {
         setFailed(old => new Set(old).add(image));
       }} />}
     {previous && previous.src !== image && <PaintedImage src={previous.src} mask={previous.mask}
-      out={image ? 'swap' : 'leave'}
-      close={slot && closePortrait(previous.src)}
+      key={slot ? previous.src : 'old'} out={pending ? undefined : image ? 'swap' : 'leave'}
+      scale={slot && portraitSize(previous.src, previous)}
       padded={slot && paddedPortrait(previous.src)}
       compact={slot && previous.compact}
       onError={event => { event.currentTarget.hidden = true; }} />}
@@ -278,7 +296,7 @@ export default function StoryReaderPicture({ chapter, section, lines, index, tur
     }
     for (const { frame, slot } of upcoming.passingCast) {
       const src = sceneImage(chapter.artRevision, frame[slot], true);
-      if (src) preload(src, { as:'image', referrerPolicy:'no-referrer' });
+      if (src) preload(src, { as:'image', crossOrigin:actorCors(src), referrerPolicy:'no-referrer' });
     }
     for (const panel of upcoming.fleeting) {
       const src = sceneImage(chapter.artRevision, panel.art?.sprite, true);
@@ -286,7 +304,7 @@ export default function StoryReaderPicture({ chapter, section, lines, index, tur
     }
     for (const { cue } of upcoming.tableaux) for (const slot of ['l', 'm', 'r'] as const) {
       const src = sceneImage(chapter.artRevision, cue[slot], true);
-      if (src) preload(src, { as:'image', referrerPolicy:'no-referrer' });
+      if (src) preload(src, { as:'image', crossOrigin:actorCors(src), referrerPolicy:'no-referrer' });
     }
   }
   const { frame, screen, backdrops, pan, shakes, washes, tracks, passingCast, tableaux, filter, from, to, soft,
