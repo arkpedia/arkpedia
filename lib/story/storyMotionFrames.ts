@@ -16,7 +16,9 @@ export function shakeFrames(cue:Motion) {
   for (let i = 1; i < steps; i++) {
     const decay = cue.fadeout === false ? 1 : 1 - i / steps;
     const sign = i % 2 ? 1 : -1;
-    const spread = Math.sin(i * 2.4) * angle;
+    // Castle-3 and Rockrock request a vertical stroke with no scatter.
+    // A zero angle from the horizontal would erase the only active axis.
+    const spread = !x && !angle ? Math.PI / 2 : Math.sin(i * 2.4) * angle;
     frames.push({ translate:sign * x * decay * Math.cos(spread) + 'px ' + sign * y * decay * Math.sin(spread) + 'px' });
   }
   frames.push({ translate:'0 0' });

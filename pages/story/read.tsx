@@ -11,14 +11,25 @@ import { nativeStoryData } from '@/lib/story/nativeStoryData';
 import { nativeOnlyChapter } from '@/lib/story/storyChapters';
 import { nativeReaderUrl, useStoryStats, type NativeStories } from '@/lib/story/nativeStory';
 import { useStoryTrail } from '@/lib/story/storyTrail';
+import { filmPart, filmSuccessor } from '@/lib/story/storyFilms';
+import { StoryTitlesContext, useReadingTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useStoryProgress } from '@/lib/story/storyProgress';
+import { distinctStorySections, isStoryPartRead } from '@/lib/story/storyAliases';
 import { resumeStory, useReaderBookmarks } from '@/lib/story/readerBookmarks';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
-import StoryReader, { useStoryReaderSettings } from '@/components/story/StoryReader';
+import { useStoryReaderSettings } from '@/components/story/useStoryReaderSettings';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
-const MangaReader = dynamic(() => import('@/components/story/MangaReader'));
+function ReaderLoading() {
+  const t = useSiteText(STORY_TEXT);
+  return <p role="status">{t('reader.loading')}</p>;
+}
+
+// The query and the selected chapter resolve only after hydration.
+const StoryReader = dynamic(() => import('@/components/story/StoryReader'), { ssr: false, loading: ReaderLoading });
+const StoryFilmReader = dynamic(() => import('@/components/story/StoryFilmReader'), { ssr: false, loading: ReaderLoading });
+const MangaReader = dynamic(() => import('@/components/story/MangaReader'), { ssr: false, loading: ReaderLoading });
 interface Props { chapters?: NativeStories; comics?: Record<string, string> }
 export default function StoryReaderPage({ comics }: Props) {
   const { query } = useRouter();
@@ -42,6 +53,7 @@ export default function StoryReaderPage({ comics }: Props) {
 function ScriptReaderPage({ restoring, pending }: { restoring: boolean; pending: boolean }) {
   const router = useRouter();
   const settings = useStoryReaderSettings();
+  const titles = useReadingTitles(settings.language.language);
   const back = useStoryTrail();
   const t = useSiteText(STORY_TEXT);
   const key = typeof router.query.chapter === 'string' ? router.query.chapter : '';
@@ -49,10 +61,12 @@ function ScriptReaderPage({ restoring, pending }: { restoring: boolean; pending:
   const progress = useStoryProgress();
   const bookmarks = useReaderBookmarks();
   const part = router.query.part;
-  const saved = chapter && part === undefined ? resumeStory(bookmarks, key, chapter.sections.map(section => section.index), progress[key]) : undefined;
+  const visible = chapter && part === undefined ? distinctStorySections(key, chapter.sections) : undefined;
+  const saved = visible && resumeStory(bookmarks, key, visible.map(section => section.index), progress[key]);
   const selected = part === undefined
-    ? chapter?.sections.find(section => saved ? section.index === saved[1] : !progress[key]?.includes(section.index)) ?? chapter?.sections[0]
+    ? visible?.find(section => saved ? section.index === saved[1] : !isStoryPartRead(key, section.index, progress[key])) ?? visible?.[0]
     : chapter?.sections.find(section => String(section.index) === part);
+  const opening = chapter && !selected && part === String(filmPart.index) && filmSuccessor(key, chapter.sections);
   const loading = !router.isReady || chapter === undefined || restoring;
   useEffect(() => {
     // A chapter-only link resolves to a fixed part before the reader starts toggling progress.
@@ -62,19 +76,21 @@ function ScriptReaderPage({ restoring, pending }: { restoring: boolean; pending:
     }
   }, [key, part, router, selected, loading, pending]);
   const library = key ? '/story?view=list&chapter=' + encodeURIComponent(key) : '/story?view=list';
-  const title = chapter ? t('reader.titleNamed', { title: chapter.title }) : t('reader.title');
-  return <>
+  const title = chapter ? t('reader.titleNamed', { title: titles.group(key) ?? chapter.title }) : t('reader.title');
+  const filmTitle = opening && titles.section(key, opening.code, opening.title, filmPart.index);
+  return <StoryTitlesContext.Provider value={titles}>
     <PageMeta title={title} description={t('reader.description')} path="/story/read" noindex />
     <main className={tools.shell}>
       <h1 className="story-access-title">{title}</h1>
-      {(loading || !chapter || !selected) && <div className={tools.notice}><ReaderExit back={library} origin={back} /><ReaderExit /></div>}
-      {loading ? <p role="status">{t('reader.loading')}</p> : chapter && selected
+      {(loading || !chapter || !selected && !opening) && <div className={tools.notice}><ReaderExit back={library} origin={back} /><ReaderExit /></div>}
+      {loading ? <ReaderLoading /> : opening
+        ? <StoryFilmReader next={filmTitle ? { ...opening, title:filmTitle } : opening} library={library} origin={back} /> : chapter && selected
         ? <StoryReader key={key + '/' + selected.index} id={key} chapter={chapter} section={selected} settings={settings} origin={back} />
         : <div className="waiting-box"><h2>{t('reader.choose')}</h2><p>{t('reader.unavailable')}</p>
           {(!chapter || !nativeOnlyChapter(chapter.url)) && <a className="ghost btn-sm" href={chapter?.url ?? 'https://arknights.timo.beer/'} target="_blank" rel="noopener noreferrer">{t('page.openReader')}</a>}
         </div>}
     </main>
-  </>;
+  </StoryTitlesContext.Provider>;
 }
 StoryReaderPage.siteHeaderOnly = true;
 

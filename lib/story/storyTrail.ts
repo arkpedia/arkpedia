@@ -78,10 +78,12 @@ export function useStoryTrail() {
       pending = undefined;
       if (entryKey() !== key) return;
       let from = router.asPath;
-      // The archive debounces query edits. A fast cast/episode click
+      // The archive debounces query edits. A fast chapter link click
       // must keep an already-open chapter on its original history entry.
       const chapter = document.querySelector<HTMLElement>('[data-story-chapter]')?.dataset.storyChapter;
-      if (chapter && location.pathname === '/story' && url.startsWith('/story/')) {
+      const leavingChapter = ['/story/', '/stages/browse?', '/stages/content/', '/game-modes/is?', '/operators/', '/events/']
+        .some(prefix => url.startsWith(prefix));
+      if (chapter && location.pathname === '/story' && leavingChapter) {
         const address = new URL(location.href);
         if (address.searchParams.get('chapter') !== chapter) {
           address.searchParams.set('chapter', chapter);

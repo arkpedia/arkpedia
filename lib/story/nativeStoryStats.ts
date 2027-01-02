@@ -1,4 +1,7 @@
 import type { StoryFrame, StoryLine, StoryPair, StorySpeaker } from './nativeStory';
+import { storyWords } from './storyWordCount.mjs';
+
+export { estimateMinutes } from './storyWordCount.mjs';
 
 export type Identity = Pick<StorySpeaker, 'id' | 'name' | 'icon'>;
 
@@ -36,13 +39,9 @@ export function measureEpisode(lines: StoryLine[], identify: (label: string, fra
   const totals = tally();
   let frame: StoryFrame | undefined;
   let previous: {id: string; line: number} | undefined;
-  let words = 0;
   for (const [i, line] of lines.entries()) {
     frame = line.frame ?? frame;
     if (line.scene || line.kind === 'choice') previous = undefined;
-    if (!(line.kind === 'choice' && line.text.startsWith('Choice: '))) {
-      words += line.text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
-    }
     if (!line.speaker) continue;
     if (!/[\p{L}\p{N}]/u.test(line.speaker)) { previous = undefined; continue; }
     const person = identify(line.speaker, frame);
@@ -52,7 +51,5 @@ export function measureEpisode(lines: StoryLine[], identify: (label: string, fra
     if (previous && previous.id !== person.id) totals.pair(previous.id, person.id, 1, previous.line);
     previous = { id: person.id, line: rowId };
   }
-  return { ...totals.result(), words };
+  return { ...totals.result(), words: storyWords(lines) };
 }
-
-export const estimateMinutes = (words: number) => Math.max(1, Math.ceil(words / 220));

@@ -79,6 +79,14 @@ test('the Zstandard site archive excludes caches and rejects changed inputs, uns
     fs.writeFileSync(root+'/'+file,'fixture');
   fs.linkSync(root+'/.next/server/entry.js',root+'/.next/server/copy.js');
   fs.writeFileSync(root+'/.cache/native-media-delivery.json','{}');
+  const story = root+'/.cache/story-supplement';
+  fs.mkdirSync(story);
+  const indexes = ['aliases.json','related-links.json'];
+  fs.mkdirSync(story+'/aliases.json');
+  assert.throws(()=>run(site,['pack']),/Expected a browser metadata file/);
+  fs.rmdirSync(story+'/aliases.json');
+  for(const file of indexes)fs.writeFileSync(story+'/'+file,JSON.stringify({file}));
+  fs.writeFileSync(story+'/not-shared.json','{}');
   // An incompressible file exercises multiple reads and a partial final buffer.
   fs.writeFileSync(root+'/public/large.bin', randomBytes(1024 * 1024 + 12345));
   run(site,['pack']);
@@ -89,8 +97,12 @@ test('the Zstandard site archive excludes caches and rejects changed inputs, uns
   assert.equal(manifest.archiveSha256, createHash('sha256').update(archive).digest('hex'));
   const listing=execFileSync('tar',['--zstd', '-tf', archivePath],{cwd:root,encoding:'utf8'});
   assert.match(listing,/data\/table.json/);assert.ok(!/not-shared|\.env/.test(listing));
-  fs.rmSync(root+'/public',{recursive:true});run(site,['restore']);
+  fs.rmSync(root+'/public',{recursive:true});
+  fs.rmSync(story,{recursive:true});
+  run(site,['restore']);
   assert.equal(fs.readFileSync(root+'/public/art.json','utf8'),'fixture');
+  assert.deepEqual(fs.readdirSync(story).sort(),indexes);
+  for(const file of indexes)assert.deepEqual(JSON.parse(fs.readFileSync(story+'/'+file,'utf8')),{file});
   fs.writeFileSync(root+'/tests/browser/data-pin.json','{"changed":true}');
   assert.throws(()=>run(site,['restore']),/identity differs: pinSha256/);
   fs.writeFileSync(root+'/tests/browser/data-pin.json','{}');

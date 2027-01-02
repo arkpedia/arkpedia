@@ -57,7 +57,7 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
   const extras = useMemo(() => Object.keys(TERRA_LIBRARY_PLACES).flatMap(id => {
     const entry = library.get(id);
     if (!entry || !TERRA_STORY_SITES[id] || !chapters.has(id) || nodes.some(n => n.link?.story === id)) return [];
-    return [{ ...entry, title: official.group(id) || names.eventName(entry.title) }];
+    return [{ ...entry, title: official.group(id) || (official.explicitLanguage ? entry.title : names.eventName(entry.title)) }];
   }), [library, chapters, nodes, official, names]);
   const layers = useTerraLayers({ nodes, extras, library, chapters });
   const [recenter, setRecenter] = useState(0);
@@ -86,7 +86,9 @@ export default function TerraMap({ map, library, chapters, chapter, place, setPl
   const link = active.link;
   const status = comic?.status ?? chapters.progress?.(link?.story);
   const started = status?.kind === 'unread' && chapters.bookmarks.has(link?.story ?? '');
-  const title = useCallback((n: TerraNode) => chapters.manga.get(n.id)?.title.text || (n.link?.story && official.group(n.link.story)) || names.eventName(n.title), [chapters.manga, official, names]);
+  const title = useCallback((n: TerraNode) => chapters.manga.get(n.id)?.title.text ||
+    (n.link?.story && official.group(n.link.story)) ||
+    (n.link?.story && official.explicitLanguage ? n.title : names.eventName(n.title)), [chapters.manga, official, names]);
   const arcLabel = (a: TerraArc) => names.faction(compactName(a)) ?? label(compactName(a));
   const placeName = (n: TerraNode) => {
     const place = scenePlace(keyOf(n), n.arcId);

@@ -59,6 +59,8 @@ test('older live and browser sources keep their own records while the Story pack
   const output = path.join(root, 'public/story-reader-supplement', revision);
   assert.deepEqual(fs.readdirSync(output).sort(), ['sandbox_2', 'sandbox_2.json']);
   assert.equal(fs.readdirSync(path.join(output, 'sandbox_2')).length, 7);
+  const counts = JSON.parse(fs.readFileSync(path.join(root, '.cache/story-supplement/anchor-words.json'), 'utf8'));
+  assert.deepEqual(counts, { package:revision, revision, counts:{ sandbox_2:[0,1,1,1,2,1,3,1,4,1,5,1,6,1] } });
   const dates = () => JSON.parse(fs.readFileSync(path.join(root, '.cache/story-supplement/dates.json'), 'utf8'));
   assert.deepEqual(dates().releases, { '2026-01-01': ['sandbox_2'] });
   write('data/story-release-dates.json', { '2026-01-02': ['different'] });

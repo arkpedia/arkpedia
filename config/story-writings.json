@@ -1,0 +1,73 @@
+{
+  "repository": "arkpedia/arkpedia-data",
+  "revision": "90cca8d65ae9a01f10685b4d25daffb0e155236d",
+  "source": "40b8daff438a09f3b560b807a8b1c69f16545fda",
+  "package": "cd758bf6e2f24b61805c019f63c70f64c2940dc2",
+  "languages": {
+    "en": {
+      "sha256": "33fbec5dc23dbd663ec3912b100e8c70d53526b507de96602e904801bcc7501a",
+      "hashes": {
+        "act13d5": "d5705e24b521c4390fea04b117965e4bfc88a1817c84aa13bab14f1816f0d0c1",
+        "act13side": "944bea8981d4273c113cbea2ddc5bcbb1f77cf44021d0e7b3c841909bc393dda",
+        "act17side": "f7d59f57c77e5df5d3a492af82745697dd923f0460b69af5af88c3ad4f129eac",
+        "act21side": "b632a2182c2ffeac7155337ecf5b01276b189ee9e4337d3625ff9a15f2cdbd92",
+        "act25side": "a5876ee5587f7b31017869ab0c14fc23d5a949c46b6072f15ae6575feb794f6c",
+        "act42side": "5da9cada647d5b7e8eb7d1b39807cc09a101ff2413af6abfb528081c535d02d6",
+        "main_14": "0c07635d0a76dd235c34517f462749ab0ea188892faef12bd3393dcd36b1cd4e",
+        "main_17": "631179ae4f73d39bf3c831bd560bcc4c06d4dbd9ca84f5e92a63f16ef67969a5"
+      }
+    },
+    "jp": {
+      "sha256": "3afa77450568952d29ca7803c5d414acd76a4956252cb66636623fcb0da69e8f",
+      "hashes": {
+        "act13d5": "19784464a531d1bf8f97bbd629f6e987499e85259157e3a16bbae5eea59eec6c",
+        "act13side": "675345082ef951c2817e60dad6690881ff3cb947ad24a22cb1f48e98e0712ef0",
+        "act17side": "28954f0caa222ce2e4562ad7fd4f9aa0d6d7ecff76b7e3bbc6642f02a7e7c9cf",
+        "act21side": "d60866e743cd7f0da132015b67467a25933f72e48711b7d251653d0df2a9fd34",
+        "act25side": "3483c3d8f698a5d52905f3f02595666692f9fef91ae7c7069b95b0016bed3fca",
+        "act42side": "0c444046be27dcdd200ea287b7a43e65c298e6716620d8ce52eb6ee4d77e8a62",
+        "main_14": "77e488965e0e41129acc6e6c7850faf2db3401b71ca68a43368dd45712ab341e",
+        "main_17": "dc2232825479365e4f614123da8ba0d022138ae299b3adfad84f0524bcf85ae6"
+      }
+    },
+    "kr": {
+      "sha256": "f02e1a149604105320ea33a1503b657bbc45a360e43c8db876bce869a1a3e1cf",
+      "hashes": {
+        "act13d5": "9329b069a5eaf0458be2a0c00480dfe4ca7aea176f797a9fe1b6a64d9919d816",
+        "act13side": "1634fd5d7bceb16122b15d403d7ebd83e8d2d84e69cc693eba6b4aeb721c1109",
+        "act17side": "e04b37c09161872f5403cf82da6f3a95f62dc51848aeba772878c98937f2ef35",
+        "act21side": "ee7645de619ffd35e79eb2eeb21c80f3831165bec0d135ffdb568032a97ef64c",
+        "act25side": "b8e21be9aa541321f5b6a39ff9f0c89a79db95c350275060d81df65c1bf440e8",
+        "act42side": "cdcbdd5d7677acd9f3fc32d9a390a9d5c5f884e1a3847c972b3c4c7f3ae12a8b",
+        "main_14": "654fe25ae70224841d5955b795bc84f7f3872ca36885cbb33817f43cfe456148",
+        "main_17": "3be5fc1a4fbf7c23c1afb73c682d574374b3a4ecdf5f665aee10b3131fa55623"
+      }
+    },
+    "cn": {
+      "sha256": "be8e3b497cd952bf68392c2bd0eb4214e26f5371a4cfb44a049090bb0b3cdef7",
+      "hashes": {
+        "act13d5": "8cb27a268028f6118c5b827ebabee0c7c5c6f18c1f914edd8e5739461537f8e4",
+        "act13side": "28bfead8ef919fe673fdd5fc8e8cb28bde45f70011b216176b0665f3c7d37147",
+        "act17side": "c2fd17b99fc9e63b4977b25942ed303441fb7cfa11215653d35bf60d8888b5d7",
+        "act21side": "a8ac8d4cce0308b7445917cc95f3ee94ca2f27823ee2a78b46c98f1366b8cd3a",
+        "act25side": "ba1c29e030d3916a272c7353ba3600181d876f782ec633eaa8b04595b17c42c4",
+        "act42side": "c9430729005307bcd7fdbf56a9aaf154fbf2752d039ab09c8dc1b334bcc51ff3",
+        "main_14": "9e86d9c8e9e16843e9bf610a8d927ea9f7b3a2e7350f7f448bdb5347fdabf342",
+        "main_17": "ca93b7353e91ae37283cccfd4dd7b6e2cee096aa5a70e5ac13cefc06ae6f13c5"
+      }
+    },
+    "tw": {
+      "sha256": "1151f1b7f0d414de98cca4d5bfe9f887e6912d31f9aae8b10f20e845388da0a3",
+      "hashes": {
+        "act13d5": "693e30beaf81016eba2d83ef1dfbff7567d7a2ad3bfa8f3f09016537e74decf4",
+        "act13side": "32a1a2fb0eb3e68609ce2db54c9b1a4734a4e8a46e969aea1ca2f73183810ac4",
+        "act17side": "0c6921fa66a0a8a6b5e7a0933676a7e85717ef085f32cf1973c5a58735cfa243",
+        "act21side": "0da17d617696087f763fab70b37184c7a8fdb6d20bd4e3cec71e4cebdc2bfb85",
+        "act25side": "110f15084970638f502f4aaf8c3b208b63fe874399780168001214f1f5a50dcc",
+        "act42side": "32d405a040a85396f591d1e5bf8e8a6df15a94671de519fa5625ff72f87837a4",
+        "main_14": "630c9a70d362c062672b0ce387b7c9a398fb10c083c3fd941fac4c7399011f9e",
+        "main_17": "24c6f77ab6b7f1c7a45e0263aa666733aae2d0a63ff54ab1d76686460416cb53"
+      }
+    }
+  }
+}

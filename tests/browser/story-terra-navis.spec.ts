@@ -90,16 +90,21 @@ test('both domes, rotation, zoom, drag cancellation and keyboard choices work on
 
 test('portrait and short landscape keep the model, photo and text in view', async ({ page }) => {
   await inspect(page);
-  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [886, 560], [1366, 850]]) {
+  for (const [width, height] of [
+    [320, 568], [390, 844], [568, 320], [640, 360], [641, 361], [667, 375],
+    [679, 375], [680, 375], [711, 375], [886, 375], [915, 375], [844, 390],
+    [886, 560], [1366, 850],
+  ]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
     for (const key of ['glass', 'lantern', 'ship', 'eye']) {
       await page.locator('[data-model-detail="' + key + '"]').click();
       await expect(selected(page)).toHaveAttribute('data-part', key);
       await expect(selected(page)).toBeInViewport({ ratio: .99 });
+      await expect(selected(page).locator('[data-reference-detail]')).toBeInViewport({ ratio: .99 });
       const body = selected(page).locator('p');
       await expect.poll(() => body.evaluate(el => el.parentElement!.scrollHeight - el.parentElement!.clientHeight),
-        { message: key + ' at ' + width, timeout: 1700 }).toBeLessThanOrEqual(1);
+        { message: key + ' at ' + width + '×' + height, timeout: 1700 }).toBeLessThanOrEqual(1);
     }
     const tray = (await page.locator('[data-terra-references]').boundingBox())!;
     const box = (await frame(page).boundingBox())!;

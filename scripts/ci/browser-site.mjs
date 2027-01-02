@@ -6,7 +6,12 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
 const ARCHIVE = '.cache/browser-site.tar.zst', MANIFEST = '.cache/browser-site-manifest.json';
-const FILES = ['.next','data','public','.cache/browser-plan.json','.cache/browser-shards-plan.json','.cache/native-media-delivery.json'];
+const DIRECTORIES = ['.next','data','public'];
+// Shards collect tests from source. Bookmark and native reader imports need
+// these two generated indexes, but no downloaded Story sources or other caches.
+const METADATA = ['.cache/browser-plan.json','.cache/browser-shards-plan.json','.cache/native-media-delivery.json',
+  '.cache/story-supplement/aliases.json','.cache/story-supplement/related-links.json'];
+const FILES = [...DIRECTORIES,...METADATA];
 const git = args => execFileSync('git',args,{encoding:'utf8'}).trim();
 const requireValue = (value,message) => {if (!value) throw Error(message);};
 
@@ -34,8 +39,9 @@ export function validateSiteManifest(manifest, identity, archiveSha256) {
 }
 export function safeArchiveEntry(entry) {
   if (typeof entry !== 'string' || !entry || entry.startsWith('/') || entry.includes('\\') || entry.split('/').some(p => p === '..')) return false;
+  if (METADATA.includes(entry)) return true;
   const name = entry.replace(/\/$/,'');
-  return FILES.some(root => name === root || name.startsWith(root+'/'))
+  return DIRECTORIES.some(root => name === root || name.startsWith(root+'/'))
     && !/^\.next\/(?:cache|standalone)(?:\/|$)/.test(name);
 }
 function identity() {
@@ -48,6 +54,7 @@ function ordinary(file) {
   if (/^\.next\/(?:cache|standalone)(?:\/|$)/.test(file)) return;
   const stat=fs.lstatSync(file);
   requireValue(!stat.isSymbolicLink(),'Browser bundle cannot contain symbolic links: '+file);
+  if(METADATA.includes(file))requireValue(stat.isFile(),'Expected a browser metadata file: '+file);
   if(stat.isDirectory()) for(const name of fs.readdirSync(file)) ordinary(path.join(file,name));
   else requireValue(stat.isFile(),'Browser bundle contains a special file: '+file);
 }

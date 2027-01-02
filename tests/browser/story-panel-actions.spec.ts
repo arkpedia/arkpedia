@@ -1,12 +1,36 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { motionFiles, storyMotionFixture } from './storyMotionFixture';
+import { mockStoryReferences } from './storyReferenceFixture';
+import catalogue from '../../config/story-catalogue-supplement.json';
+import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 
 const reader = (chapter:string, part:number, line:number) =>
   '/story/read?chapter=' + chapter + '&part=' + part + '#line-' + line;
 
 const privateMedia = process.env.NEXT_PUBLIC_LOCAL_STORY_MEDIA === '1';
+
+async function inScene(page:Page, player:Locator, video?:Locator) {
+  const scene = page.getByRole('article', { name:'Scene', exact:true });
+  await expect(scene.locator('[data-story-film-player]')).toBeVisible();
+  await expect(page.locator(':is(dialog, [role=dialog]) [data-story-film-player]')).toHaveCount(0);
+  await expect(player).toHaveAttribute('role', 'region');
+  const skip = player.getByRole('button', { name:'Skip cutscene' });
+  await expect(skip).toBeInViewport();
+  const bounds = await scene.boundingBox();
+  expect(await player.boundingBox()).toEqual(bounds);
+  // The right side of the top edge belongs to WebKit's native volume control.
+  const control = (await skip.boundingBox())!;
+  expect(control.x + control.width).toBeLessThan(bounds!.x + bounds!.width / 2);
+  if (video) {
+    await expect(video).toHaveAccessibleName(/\S/);
+    await expect(video).toHaveAccessibleDescription(/\S/);
+    await expect(video).toHaveCSS('object-fit', 'contain');
+    expect(await video.boundingBox()).toEqual(bounds);
+    expect(await video.evaluate((v:HTMLVideoElement) => v.paused && v.muted && v.controls && v.playsInline)).toBe(true);
+  }
+}
 
 test('ordinary reading has no illustration prompt, picker or private file requests', async ({ page }) => {
   test.skip(privateMedia, 'Default reader configuration');
@@ -63,7 +87,7 @@ test('a local film plays on request, cannot turn pages and stays with its own cu
   const video = player.locator('video');
   await expect(video).toHaveAttribute('src', /^blob:/);
   await expect.poll(() => video.evaluate((v:HTMLVideoElement) => v.readyState)).toBeGreaterThan(0);
-  expect(await video.evaluate((v:HTMLVideoElement) => v.paused)).toBeTruthy();
+  await inScene(page, player, video);
   await video.evaluate((v:HTMLVideoElement) => v.play());
   await expect.poll(() => video.evaluate((v:HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
   await video.evaluate((v:HTMLVideoElement) => v.pause());
@@ -84,11 +108,16 @@ test('the 14-22 opening film is selectable without adding a transcript or changi
   const requests = await storyMotionFixture(page);
   await page.goto('/story?view=list&chapter=main_14');
   const film = page.locator('[data-story-film="02"]');
-  await expect(film).toBeVisible();
+  const location = '/story/read?chapter=main_14&part=39';
+  await expect(film).toHaveAttribute('href', location);
+  await expect(film.locator('xpath=ancestor::article').locator('.story-chapter-name')).toHaveAttribute('href', location);
   expect(requests).toEqual([]);
   await film.click();
+  await expect(page).toHaveURL(location);
   const player = page.locator('[data-story-film-player="02"]');
   await expect(player).toContainText('14-22');
+  await inScene(page, player);
+  await expect(page.locator('[data-line], [data-reader-transcript]')).toHaveCount(0);
   if (privateMedia) await expect(player.locator('video')).toHaveAttribute('src', '/__local-story/videos/02.mp4');
   else {
     await expect(player.locator('input[type=file]')).toHaveCount(0);
@@ -96,10 +125,20 @@ test('the 14-22 opening film is selectable without adding a transcript or changi
     else await expect(player.locator('[data-story-film-caption="02"]')).toContainText('Amiya');
     expect(requests).toEqual(['videos/02.mp4.json']);
   }
+  if (privateMedia || motionFiles) await inScene(page, player, player.locator('video'));
   await page.keyboard.press('Escape');
   await expect(player).toHaveCount(0);
-  await expect(film).toBeVisible();
-  await expect(page.locator('a[href*="chapter=main_14&part=41"]').first()).toHaveCount(1);
+  const next = page.getByRole('link', { name:/Continue to 14-22/ });
+  await expect(next).toHaveAttribute('href', '/story/read?chapter=main_14&part=41#line-0');
+  await expect(next).toBeFocused();
+  await page.getByRole('button', { name:'Watch cutscene' }).click();
+  await expect(player).toBeVisible();
+  await player.getByRole('button', { name:'Skip cutscene' }).click();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').main_14 ?? [], STORY_PROGRESS_KEY)).toEqual([]);
+  await next.click();
+  await expect(page).toHaveURL(/chapter=main_14&part=41#line-0$/);
+  await expect(page.locator('[data-line="0"]').first()).toBeVisible();
+  await expect(player).toHaveCount(0);
 });
 
 test('a forward turn presents the cutscene at its beat and a seek cancels it', async ({ page }) => {
@@ -120,6 +159,75 @@ test('a forward turn presents the cutscene at its beat and a seek cancels it', a
   await page.waitForTimeout(900);
   await expect(player).toHaveCount(0);
   await expect(page.locator('[data-line="151"]')).toBeVisible();
+});
+
+test('the 14-22 opening follows the 14-21 fade, with Skip continuing to the original After section', async ({ page }) => {
+  await storyMotionFixture(page, true);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.goto(reader('main_14',38,389));
+  await expect(page.locator('[data-line="389"]').first()).toBeVisible();
+  const now = new Date();
+  await page.clock.install({ time:now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  await page.keyboard.press('ArrowRight');
+  const player = page.locator('[data-story-film-player="02"]');
+  await page.clock.fastForward(5900);
+  await expect(player).toHaveCount(0);
+  await page.clock.fastForward(200);
+  await inScene(page, player);
+  await player.getByRole('button', { name:'Skip cutscene' }).click();
+  await page.clock.resume();
+  await expect(page).toHaveURL(/chapter=main_14&part=41#line-0$/);
+  await expect(page.locator('[data-line="0"]').first()).toBeVisible();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').main_14 ?? [], STORY_PROGRESS_KEY)).toEqual([38]);
+});
+
+test('a manually opened final film does not reopen on the next turn', async ({ page }) => {
+  await storyMotionFixture(page, true);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.goto(reader('act49side',22,81));
+  const button = page.getByRole('button', { name:'In-game cutscene' });
+  await button.click();
+  const player = page.locator('[data-story-film-player="ta02"]');
+  await inScene(page, player);
+  await player.getByRole('button', { name:'Skip cutscene' }).click();
+  await expect(button).toBeFocused();
+  const now = new Date();
+  await page.clock.install({ time:now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-story-ending]')).toBeVisible();
+  await page.clock.fastForward(3200);
+  await expect(player).toHaveCount(0, { timeout:800 });
+  await page.clock.fastForward(4000);
+  await page.clock.resume();
+  await expect(page).toHaveURL(/chapter=act49side&part=24#line-0$/);
+});
+
+test('an unplayed final film interrupts the outro once and resumes its remaining four seconds', async ({ page }) => {
+  await storyMotionFixture(page, true);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.goto(reader('act49side',22,81));
+  await expect(page.getByRole('button', { name:'In-game cutscene' })).toBeVisible();
+  const now = new Date();
+  await page.clock.install({ time:now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-story-ending]')).toBeVisible();
+  const player = page.locator('[data-story-film-player="ta02"]');
+  await page.clock.fastForward(2900);
+  await expect(player).toHaveCount(0);
+  await page.clock.fastForward(200);
+  await inScene(page, player);
+  await page.clock.fastForward(8000);
+  await expect(player).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(player).toHaveCount(0);
+  await page.clock.fastForward(3900);
+  await expect(page.locator('[data-story-ending]')).toBeVisible();
+  await page.clock.fastForward(200);
+  await page.clock.resume();
+  await expect(page).toHaveURL(/chapter=act49side&part=24#line-0$/);
 });
 
 test('opening metadata preserves the first frame and a seek restores the stationary camera endpoint', async ({ page }) => {
@@ -322,6 +430,49 @@ test('TA-11 draws both fallback impacts, holds on seek and clears for the next C
   await expect(page.locator('[data-story-key-art="act49side_01"] img')).toHaveAttribute('src', /70_i16_1\.png$/);
 });
 
+test('TA-11 keeps its still and navigation after a rejected illustration fetch', async ({ page, baseURL, isMobile }) => {
+  test.skip(privateMedia, 'Release media paths only');
+  await mockStoryReferences(page, baseURL!, isMobile);
+  await page.route(/\/story-reader\/act49side(?:\/22)?\.json$/, route => {
+    const local = process.env.STORY_READER_FIXTURE_DIR;
+    const headers = { 'Access-Control-Allow-Origin':'*' };
+    const episode = route.request().url().endsWith('/22.json');
+    if (local) return route.fulfill({ headers, contentType:'application/json',
+      path:join(local, episode ? 'act49side/22.json' : 'act49side.json') });
+    // Keep the same cue and line addresses in CI without a local script package.
+    if (!episode) return route.fulfill({ headers, json:{
+      title:'TA-11', url:'', revision:catalogue.source, artRevision:catalogue.artRevision, minutes:1, cast:[], pairs:[],
+      sections:[{ index:22, code:'TA-11', title:'TA-11', tag:'', minutes:1, cast:[], pairs:[], path:'obt/sample' }],
+    } });
+    return route.fulfill({ headers, json:Array.from({ length:70 }, (_, i) => ({
+      kind:'narration', text:'Line ' + i, cues:i === 68 ? [{ kind:'panel', group:'display', id:'2', plane:'cgover',
+        animeKv:'act49side_01', entryFrom:0, entryTo:.3 }] : [],
+    })) });
+  });
+  // Exercise the browser's rejected fetch, distinct from the HTTP 404 above.
+  // Observe uncaught exceptions directly without suppressing browser diagnostics.
+  await page.addInitScript(() => {
+    const failures:string[] = [];
+    Object.assign(window, { readerFailures:failures });
+    window.addEventListener('error', event => failures.push(event.message));
+    window.addEventListener('unhandledrejection', event => failures.push(String(event.reason)));
+  });
+  const rejected:string[] = [];
+  page.on('requestfailed', request => rejected.push(decodeURIComponent(request.url())));
+  await page.route('**/story-motion/illustrations/**', route => route.abort('failed'));
+  await page.goto(reader('act49side', 22, 39));
+  await expect(page.locator('[data-line="39"]').first()).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-line="40"]').first()).toBeVisible();
+  await expect.poll(() => rejected.some(url => url.endsWith('/act49side_01/act49side_01[ui].json'))).toBe(true);
+  await page.getByRole('slider', { name:'Jump to line' }).fill('69');
+  const still = page.locator('[data-story-key-art="act49side_01"] img');
+  await expect(still).toHaveAttribute('src', /70_i16_1\.png$/);
+  await expect(still).toBeVisible();
+  await expect(page).toHaveURL(/#line-68$/);
+  expect(await page.evaluate(() => (window as typeof window & { readerFailures:string[] }).readerFailures)).toEqual([]);
+});
+
 test('a reduced-motion seek settles released TA-11 art without a local picker', async ({ page }) => {
   test.skip(privateMedia, 'Release media paths only');
   const requests = await storyMotionFixture(page);
@@ -424,6 +575,7 @@ test('the five video cues select only their reviewed files, with no picker when 
   ] as const) {
     await page.goto(reader(chapter,part,line));
     const button = page.getByRole('button', { name:'In-game cutscene' });
+    await expect(button).not.toHaveAttribute('aria-haspopup');
     await expect(page.locator('[data-line="' + line + '"]').first()).toBeVisible();
     const name = film === 'ss01' || film === 'ta02' ? film.toUpperCase() : film;
     const player = page.locator('[data-story-film-player="' + film + '"]');
@@ -431,6 +583,7 @@ test('the five video cues select only their reviewed files, with no picker when 
     await expect(player).toHaveCount(0);
     const before = release.length;
     await button.click();
+    await inScene(page, player);
     if (privateMedia) await expect(video).toHaveAttribute('src', '/__local-story/videos/' + name + '.mp4');
     else {
       await expect(player.locator('input[type=file]')).toHaveCount(0);
@@ -443,18 +596,48 @@ test('the five video cues select only their reviewed files, with no picker when 
         await expect(video).toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(player).toHaveCount(0);
-        await expect(button).toBeVisible();
+        await expect(button).toBeFocused();
         continue;
       }
       await expect(video).toHaveAttribute('src', /^blob:/, { timeout:15000 });
     }
     await expect.poll(() => video.evaluate((v:HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
-    expect(await video.evaluate((v:HTMLVideoElement) => v.paused && v.muted && v.controls)).toBe(true);
+    await inScene(page, player, video);
     await video.evaluate((v:HTMLVideoElement) => v.play());
     await expect.poll(() => video.evaluate((v:HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
     await video.evaluate((v:HTMLVideoElement) => v.pause());
     await page.keyboard.press('Escape');
-    await expect(button).toBeVisible();
+    await expect(button).toBeFocused();
+  }
+});
+
+test('Script and Focus keep the cutscene in the scene and return controls to the selected line', async ({ page }) => {
+  await storyMotionFixture(page, true);
+  const location = reader('act45side',16,0);
+  await page.goto(location);
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  const button = page.getByRole('button', { name:'In-game cutscene' });
+  const player = page.locator('[data-story-film-player="ss01"]');
+  for (const mode of ['scene', 'script']) {
+    if (mode === 'script') await page.getByRole('button', { name:'Script', exact:true }).click();
+    await button.focus();
+    await page.keyboard.press('h');
+    const view = page.locator('[data-mode="' + mode + '"][data-focus]');
+    await expect(view).toBeVisible();
+    await button.press('Enter');
+    await inScene(page, player);
+    await expect(view.locator('[inert] [data-line-controls]')).toHaveCount(1);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('h');
+    await expect(player).toBeVisible();
+    await expect(view).toBeVisible();
+    await expect(page).toHaveURL(location);
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await expect(view).toBeVisible();
+    await page.keyboard.press('h');
+    await expect(page).toHaveURL(location);
   }
 });
 

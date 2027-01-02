@@ -7,6 +7,7 @@ import { mangaId, mangaReaderUrl, useMangaSeries } from '@/lib/story/mangaReader
 import { nativeReaderUrl, useStoryStats, type StoryLine, type StoryStats } from '@/lib/story/nativeStory';
 import { favoriteKey, setStoryFavorite, useStoryFavorites, type StoryFavorite } from '@/lib/story/storyFavorites';
 import { savedLineNumber, storyRowPosition } from '@/lib/story/storyRowAddress';
+import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { ReaderGlyph, Tool } from './StoryReaderTools';
 import { STORY_TEXT } from './strings';
 import utility from './StoryUtility.module.css';
@@ -14,6 +15,7 @@ import styles from './StoryFavorites.module.css';
 
 interface Active {
   id: string; part: number; chapter: StoryStats; lines: StoryLine[];
+  text?: { tag:string; fallback:ReadonlySet<number> };
 }
 
 export function SavePassage({ row, onMessage }: { row: StoryFavorite; onMessage: (message: string) => void }) {
@@ -35,6 +37,7 @@ interface Options {
 
 function Entry({ row, active, onJump, onClose, onRemove }: Options & { onClose: () => void; row: StoryFavorite; onRemove: () => void }) {
   const t = useSiteText(STORY_TEXT);
+  const titles = useOfficialStoryTitles();
   const { id, part, line } = row;
   const comic = mangaId(id);
   // Read only the small catalogue record. Excerpts use the open script,
@@ -43,10 +46,21 @@ function Entry({ row, active, onJump, onClose, onRemove }: Options & { onClose: 
   const stats = useStoryStats(!comic && active?.id !== id ? id : undefined);
   const chapter = active?.id === id ? active.chapter : stats;
   const episode = chapter?.sections.find(section => section.index === part);
-  const passage = active?.id === id && active.part === part ? active.lines[storyRowPosition(active.lines, line)] : undefined;
-  const title = series?.title || chapter?.title || id;
+  const index = active?.id === id && active.part === part ? storyRowPosition(active.lines, line) : -1;
+  const passage = active?.lines[index];
+  const selected = row.revision === chapter?.revision ? row.answers?.[index] : undefined;
+  // Some legacy transcript strings split punctuation into extra numbered
+  // choices. Use the same translated answer labels as the active reader.
+  const excerpt = passage?.decision
+    ? (selected !== undefined && passage.decision[selected]?.label) ||
+      passage.decision.map(({ label }, i) => (i + 1) + '. ' + label).join('\n')
+    : passage?.text;
+  const lang = active?.text && !active.text.fallback.has(index) ? active.text.tag : 'en';
+  const regionalTitle = !comic && titles.group(id);
+  const title = series?.title || regionalTitle || chapter?.title || id;
+  const section = episode && (titles.section(id, episode.code, episode.title, episode.index) || episode.title);
   const position = comic ? t('shelf.bookmark', { chapter:part, page:line })
-    : [episode?.code, episode?.title || t('favorites.section', { number:part + 1 }), t('chapter.savedLine', { line:savedLineNumber(id, part, line) })].filter(Boolean).join(' · ');
+    : [episode?.code, section || t('favorites.section', { number:part + 1 }), t('chapter.savedLine', { line:savedLineNumber(id, part, line) })].filter(Boolean).join(' · ');
   const href = comic ? mangaReaderUrl(id, part, line) : nativeReaderUrl(id, part) + '#bookmark-' + line;
   const remove = t('favorites.removeNamed', { title:title + ' · ' + position });
   return <li>
@@ -56,9 +70,9 @@ function Entry({ row, active, onJump, onClose, onRemove }: Options & { onClose: 
       event.preventDefault();
       onJump(row);
     }}>
-      <strong>{title}</strong>
+      <strong lang={regionalTitle ? titles.lang : undefined}>{title}</strong>
       <small>{position}</small>
-      {passage && <span lang="en">{[passage.speaker, passage.text].filter(Boolean).join(' · ')}</span>}
+      {passage && <span lang={lang}>{[passage.speaker, excerpt].filter(Boolean).join(' · ')}</span>}
     </Link>
     <button type="button" className="btn-bare" aria-label={remove} title={remove} onClick={onRemove}><ReaderGlyph icon="exit" /></button>
   </li>;

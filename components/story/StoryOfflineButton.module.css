@@ -1,0 +1,6 @@
+.trigger { min-width: var(--control-h); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.section { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  button.trigger { padding: 0; }
+  .trigger span { display: none; }
+}

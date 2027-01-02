@@ -2,10 +2,12 @@ import { assetUrl, encodeAssetPath } from '../assets/assetUrl';
 import type { MediaDeliveryMaps } from '../assets/mediaDelivery.mjs';
 import files from './storyMediaFiles.json';
 import supplement from '../../config/story-supplement.json';
+import catalogue from '../../config/story-catalogue-supplement.json';
+import { LOCAL_STORY, localReader, STORY_REVISION } from './storyPackage';
 
 /** The Story catalogue, reader and artwork are one immutable image package.
  * Keep it independent of the current page release's shared icon revisions. */
-export const STORY_REVISION = 'cd758bf6e2f24b61805c019f63c70f64c2940dc2';
+export { LOCAL_STORY, STORY_REVISION };
 const repository = 'arkpedia-image-assets';
 // Mirror run 52206245243 reused 234 covers and 14 marks. Keep exact
 // filenames so the new atlas in that same folder and unrelated images
@@ -14,7 +16,6 @@ const media: MediaDeliveryMaps = {
   [repository]: { [STORY_REVISION]: { version: 2, baseRevision: STORY_REVISION, overrides: {}, files } },
 };
 export const STORY_ROOT = assetUrl(repository, STORY_REVISION, '', media);
-export const LOCAL_STORY = process.env.NEXT_PUBLIC_LOCAL_TERRA_ART === '1';
 
 export function storyReleaseUrl(path: string) {
   const encoded = encodeAssetPath(path);
@@ -36,11 +37,35 @@ export function storyArtwork(src: string): string | undefined {
   if (src === resolved || (src === file && !resolved.startsWith(STORY_ROOT))) return resolved;
 }
 
-const localReader = LOCAL_STORY || (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_LOCAL_STORY_READER === '1');
 export const supplementedReader = !localReader && STORY_REVISION === supplement.package;
+export const catalogueReader = !localReader && STORY_REVISION === catalogue.package;
+const modules = new Set(catalogue.routes.modules.map(suffix => 'uniequip_' + suffix));
+const extensions: Record<string, number[]> = catalogue.routes.extensions;
+const standalone: Record<string, number[]> = catalogue.routes.standalone;
+const catalogueUrl = (file: string) => '/story-reader-supplement/' + catalogue.revision + '/' + file + '.json';
+
+/** Chapters with both package and supplemental episodes retain their own stats. */
+export function storyExtensionUrl(id?: string) {
+  return catalogueReader && id && Object.hasOwn(extensions, id) ? catalogueUrl(id) : undefined;
+}
+
+export function isCompanionEpisode(id: string, index: number) {
+  if (!catalogueReader) return false;
+  if (modules.has(id)) return index === 0;
+  if (Object.hasOwn(standalone, id)) return standalone[id].includes(index);
+  return Object.hasOwn(extensions, id) && extensions[id].includes(index);
+}
+
+function catalogueFile(file: string) {
+  const match = /^([a-z0-9_]+)(?:\/(0|[1-9]\d*))?$/.exec(file);
+  if (!match) return false;
+  const [, id, index] = match;
+  return index === undefined ? modules.has(id) || Object.hasOwn(standalone, id) : isCompanionEpisode(id, Number(index));
+}
 
 export function storyReaderUrl(file: string) {
   if (localReader) return '/story-reader/' + file + '.json';
+  if (catalogueReader && catalogueFile(file)) return catalogueUrl(file);
   // This package has the external bookmarks but no native files for them.
   if (supplementedReader && /^sandbox_2(?:\/[0-6])?$/.test(file)) {
     return '/story-reader-supplement/' + supplement.revision + '/' + file + '.json';

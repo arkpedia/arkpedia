@@ -86,12 +86,13 @@ async function observeRamps(page:Page) {
   return () => page.evaluate(():Ramp[] => JSON.parse(sessionStorage.getItem('readerRamps') ?? '[]'));
 }
 
-test('two switches, two levels and mute remember a single enabled lane across reload', async ({ page }) => {
+test('master volume, two lane levels and mute remember a single enabled lane across reload', async ({ page }) => {
   const { reads, panel, audio, lane, button, level, log } = await setup(page);
   await page.goto(scene);
   await audio.click();
   await expect(panel.getByRole('switch')).toHaveCount(2);
-  await expect(panel.getByRole('slider')).toHaveCount(2);
+  await expect(panel.getByRole('slider')).toHaveCount(3);
+  await expect(level('Master volume')).toHaveValue('100');
   await expect(panel.locator('input[type="file"],code,details,[data-audio-cue]')).toHaveCount(0);
   await expect(lane('Music')).not.toBeChecked();
   await expect(lane('Sound effects')).not.toBeChecked();
@@ -236,6 +237,9 @@ test('a volume adjustment uses an independent control during a minute-long score
   await audio.click();
   await level('Music volume').fill('23');
   await expect.poll(async () => (await ramps()).some(r => r.ms === 20 && r.level === .23 && r.id !== fade.id)).toBe(true);
+  await level('Master volume').fill('50');
+  await expect.poll(async () => (await ramps()).some(r => r.ms === 20 && r.level === .115 && r.id !== fade.id)).toBe(true);
+  await expect(level('Music volume')).toHaveValue('23');
   expect((await ramps()).filter(r => r.id === fade.id).at(-1)).toEqual(fade);
 });
 

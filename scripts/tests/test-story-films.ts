@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { NativeStorySection, StoryLine } from '../../lib/story/nativeStory';
-import { storyFilmCue, storyFilmOpening, storyFilms, storyFilmSource } from '../../lib/story/storyFilms';
+import { filmSuccessor, storyFilmCue, storyFilmOpening, storyFilms, storyFilmSource } from '../../lib/story/storyFilms';
 
 function line(target:string):StoryLine {
   return { kind:'narration', text:'', cues:[
@@ -60,4 +60,11 @@ test('the 14-22 two-second opening appears only between the matching native scri
   assert.equal(storyFilmOpening(section), undefined);
   assert.equal(storyFilmOpening(next, section), undefined);
   assert.equal(storyFilmOpening(section, { ...next, path:'another' }), undefined);
+  assert.equal(filmSuccessor('main_14', [section, next]), next);
+  assert.equal(filmSuccessor('main_13', [section, next]), undefined);
+  assert.equal(filmSuccessor('main_14', [section]), undefined);
+  assert.equal(filmSuccessor('main_14', [section, { ...section, index:39 }, next]), undefined);
+  for (const change of [{ index:40 }, { tag:'before' }, { code:'14-21' }, { path:'other' }]) {
+    assert.equal(filmSuccessor('main_14', [section, { ...next, ...change }]), undefined);
+  }
 });

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import type { StoryLine } from '@/lib/story/nativeStory';
 import { StoryAudioPlayer } from '@/lib/story/storyAudioPlayer';
-import { inheritedStoryAudio, toggleStoryMute, type StoryAudioPreferences } from '@/lib/story/storyAudioPreferences';
+import { inheritedStoryAudio, storyPlaybackVolume, toggleStoryMute, type StoryAudioPreferences } from '@/lib/story/storyAudioPreferences';
 import { storyAudioWithOutro } from '@/lib/story/storyAudioOutro';
 import { storyAudioFrames, type AudioLane } from '@/lib/story/storyAudioState';
 import { musicStarts } from '@/lib/story/storyMusicLookahead';
@@ -40,7 +40,8 @@ function initialVolume(volume: number, ready: boolean) {
 }
 
 function playback(options: StoryAudioPreferences) {
-  const { muted, volume, music, effects } = options;
+  const { muted, music, effects } = options;
+  const volume = storyPlaybackVolume(options);
   return { music: music && !muted && volume.music > 0, effects: effects && !muted && volume.effects > 0, volume };
 }
 
@@ -65,7 +66,9 @@ export default function StoryAudio({ chapter, part, lines, index, number = index
   const frame = frames[index];
   const music = useMemo(() => musicStarts(frames), [frames]);
   const enabled = !options.muted && (options.music || options.effects);
-  const audible = enabled && ((options.music && options.volume.music > 0) || (options.effects && options.volume.effects > 0));
+  const master = Math.round((options.master ?? 1) * 100);
+  const output = playback(options);
+  const audible = output.music || output.effects;
 
   useEffect(() => player.attach(), [player, chapter, part]);
   useEffect(() => player.holdForFilm(filmActive), [player, filmActive]);
@@ -116,6 +119,12 @@ export default function StoryAudio({ chapter, part, lines, index, number = index
           {t(enabled ? 'audio.mute' : 'audio.resume')}
         </button>
       </div>
+      <label className={styles.lane}>
+        {t('audio.masterVolume')}
+        <input type="range" min={0} max={100} value={master} aria-valuetext={master + '%'} aria-label={t('audio.masterVolume')}
+          onChange={event => change({ ...options, master:Number(event.currentTarget.value) / 100 })} />
+        <span>{master}%</span>
+      </label>
       {laneControl('music')}
       {laneControl('effects')}
       {audible && (failed || issue) && <div role="status">

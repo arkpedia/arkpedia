@@ -275,7 +275,8 @@ main.story-archive[data-view="list"] {
   color: rgb(245 243 232);
   font-size: 12px;
   min-height: 44px;
-  background: linear-gradient(rgb(10 16 21 / 0.90), transparent);
+  /* Keep the stage code legible on bright stills, even when the label wraps. */
+  background: linear-gradient(rgb(10 16 21 / .9), rgb(10 16 21 / .78) calc(100% - 10px), transparent);
 }
 .story-chapter-dialog .story-episode-sub strong { color: rgb(109 206 225); }
 .story-chapter-dialog .story-chapter-name {
@@ -285,7 +286,7 @@ main.story-archive[data-view="list"] {
   color: rgb(245 243 232);
   min-height: calc(var(--episode-height) - 44px);
   padding: 12px;
-  background: linear-gradient(transparent, rgb(10 16 21 / 0.86) 80%, rgb(10 16 21));
+  background: linear-gradient(transparent, rgb(10 16 21 / .78) max(12px, 100% - 12px - 2lh), rgb(10 16 21 / .86) 80%, rgb(10 16 21));
   font: 700 clamp(17px, 1.35vw, 21px)/1.16 var(--font-body);
   letter-spacing: -.02em;
   overflow-wrap: anywhere;

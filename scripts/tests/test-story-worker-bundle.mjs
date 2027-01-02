@@ -12,9 +12,11 @@ const next = require('../../next.config.js')('phase-test');
 // Leave unrelated imports external and keep both compilations in memory.
 async function bundle(isServer) {
   const { plugins } = next.webpack({ plugins: [], module: { rules: [] } }, { webpack, isServer });
-  const entry = ['./pages/story/read.tsx', './lib/story/storyParticles.ts',
+  const entry = ['./pages/story.tsx', './pages/story/read.tsx', './lib/story/storyParticles.ts',
     './components/story/StoryReaderPanelSequence.tsx', './pages/game-modes/is.tsx'];
-  const imports = new Set([...entry, '@/components/story/StoryReader', '@/lib/story/storyEffectPackage',
+  const imports = new Set([...entry, '@/components/story/StoryMapView', '@/components/story/StoryTools',
+    '@/components/story/useStoryReaderSettings', '@/components/story/StoryReader', '@/components/story/StoryFilmReader',
+    '@/components/story/MangaReader', '@/components/story/ChapterDialog', './StoryLibrary', './StoryFurniture', '@/lib/story/storyEffectPackage',
     './storyEffectData.json', './storyParticleEmissions.json',
     '@/lib/story/storyPanelTimeline', '@/components/is-planner/Planner', '@/lib/is-planner/readThemes']);
   const compiler = webpack({
@@ -41,15 +43,17 @@ async function bundle(isServer) {
   } finally { await new Promise(resolve => compiler.close(resolve)); }
 }
 
-test('the Worker keeps reader metadata and IS props while the browser retains every lazy playback chunk and planner', async () => {
+test('the Worker keeps the reader shell and IS props while the browser retains every lazy playback chunk and planner', async () => {
   const server = await bundle(true);
   const browser = await bundle(false);
-  assert.ok(server.has('components/story/StoryReader.tsx'));
-  assert.ok(server.has('lib/story/storyEffectData.json'));
+  assert.ok(server.has('components/story/StoryMapView.tsx'));
+  assert.ok(server.has('components/story/useStoryReaderSettings.ts'));
   assert.ok(server.has('lib/is-planner/readThemes.ts'));
   const episodes = readdirSync('lib/story/storyEffectData').filter(file => file.endsWith('.json'));
   assert.ok(episodes.length > 0);
-  for (const path of ['lib/story/storyParticleEmissions.json', 'lib/story/storyPanelTimeline.ts',
+  for (const path of ['components/story/StoryReader.tsx', 'components/story/StoryFilmReader.tsx',
+    'components/story/MangaReader.tsx', 'components/story/ChapterDialog.tsx', 'components/story/StoryLibrary.tsx',
+    'components/story/StoryFurniture.tsx', 'lib/story/storyEffectData.json', 'lib/story/storyParticleEmissions.json', 'lib/story/storyPanelTimeline.ts',
     'components/is-planner/Planner.tsx', ...episodes.map(file => 'lib/story/storyEffectData/' + file)]) {
     assert.equal(server.has(path), false, path);
     assert.equal(browser.has(path), true, path);

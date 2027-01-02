@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { useStoryTrail } from '@/lib/story/storyTrail';
@@ -20,6 +20,11 @@ const glyphs = {
   script: 'M4 5h16M4 10h10M4 15h16M4 20h8',
   full: 'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6',
   shrink: 'M3 9h6V3M15 3v6h6M3 15h6v6M15 21v-6h6',
+  auto: 'M5 4l12 8-12 8zM20 5v14',
+  pause: 'M6 4h3v16H6zM15 4h3v16h-3z',
+  log: 'M4 8a9 9 0 1 1-1 7M4 3v5h5M12 7v6l4 2',
+  settings: 'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4h4v4H9zM14 10h4v4h-4zM6 16h4v4H6z',
+  share: 'M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 4a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2',
   zoom: 'M16 16l5 5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10h6m-3-3v6',
   reset: 'M16 16l5 5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10h6',
   external: 'M11 5H4v15h15v-7M10 14 21 3m-7 0h7v7',
@@ -50,12 +55,13 @@ export function ReaderExit({ back, manga = false, origin }: { back?:string; mang
   </Link>;
 }
 
-export function Tool({ icon, label, shortcut, pressed, children, disabled, onClick }: {
-  icon?:Glyph; label:string; shortcut?:string; pressed?:boolean; children?:ReactNode; disabled?:boolean; onClick:()=>void;
+export function Tool({ icon, label, shortcut, pressed, children, disabled, onClick, dialog }: {
+  icon?:Glyph; label:string; shortcut?:string; pressed?:boolean; children?:ReactNode; disabled?:boolean; onClick:()=>void; dialog?:boolean;
 }) {
   return <button type="button" className={'btn-bare ' + styles.action} aria-label={label} aria-keyshortcuts={shortcut}
     title={shortcut ? label + ' (' + shortcut + ')' : label}
-    aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+    aria-pressed={pressed} aria-haspopup={dialog ? 'dialog' : undefined} disabled={disabled}
+    onClick={event => { if (dialog) event.currentTarget.focus({ preventScroll:true }); onClick(); }}>
     {icon && <ReaderGlyph icon={icon} />}{children}
   </button>;
 }
@@ -77,12 +83,42 @@ export function focusReaderPicker(event: MouseEvent) {
 
 /** A closed, mounted site menu must not disable reader shortcuts. */
 export function readerKeyBlocked(event: KeyboardEvent) {
+  if (document.querySelector('[data-story-film-player]')) return true;
+  if (event.key === 'Escape' && document.querySelector('[data-story-definition]')) return true;
   const target = event.target instanceof Element ? event.target : null;
   const chapter = target?.matches('[data-story-section] [role=combobox][aria-expanded=false]');
-  const railFocus = event.key.toLowerCase() === 'h' && target?.matches('[data-line-controls] input[type=range]');
+  const railFocus = (event.key === 'Escape' || /^[habfil?]$/i.test(event.key)) && target?.matches('[data-line-controls] input[type=range]');
   if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
     !chapter && !railFocus && target?.closest('.story-site-header, input, textarea, select, [contenteditable], [role=combobox], [role=searchbox], [role=slider], [role=dialog], [role=listbox], .action-popover')) return true;
   return readerOverlayOpen();
+}
+
+/** Keep body portals (section picker, sound, bookmarks) in the fullscreen
+ * tree. Where native fullscreen is unavailable the same tools fill the tab. */
+export function useReaderFullscreen() {
+  const [full, setFull] = useState<'native' | 'window'>();
+  const owned = useRef(false);
+  useEffect(() => {
+    const sync = () => {
+      if (!owned.current) return;
+      owned.current = document.fullscreenElement === document.documentElement;
+      setFull(owned.current ? 'native' : undefined);
+    };
+    document.addEventListener('fullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      if (owned.current && document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+  function toggleFull() {
+    if (full === 'native') void document.exitFullscreen().catch(() => {});
+    else if (full === 'window') setFull(undefined);
+    else if (document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+      owned.current = true;
+      void document.documentElement.requestFullscreen().catch(() => { owned.current = false; setFull('window'); });
+    } else setFull('window');
+  }
+  return { full, toggleFull };
 }
 
 export function readerOverlayOpen() {
@@ -91,12 +127,12 @@ export function readerOverlayOpen() {
 }
 
 /** Manual, reversible reading focus. No idle timer can hide an open control. */
-export function useReaderFocus() {
+export function useReaderFocus(keepControls = false) {
   const [clean, setClean] = useState(false);
   useEffect(() => {
     function key(event:KeyboardEvent) {
       const shortcut = event.key.toLowerCase() === 'h';
-      if (!shortcut && !(clean && (event.key === 'Escape' || event.key === 'Tab'))) return;
+      if (!shortcut && !(clean && (event.key === 'Escape' || !keepControls && event.key === 'Tab'))) return;
       if (event.repeat || readerKeyBlocked(event)) return;
       if (clean && (event.key === 'Escape' || event.key === 'Tab')) setClean(false);
       else if (shortcut) {
@@ -110,6 +146,6 @@ export function useReaderFocus() {
     // Take H before a closed chapter picker's typeahead sees the letter.
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [clean]);
+  }, [clean, keepControls]);
   return { clean, setClean, toggleControls:() => setClean(old => !old) };
 }

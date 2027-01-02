@@ -2078,7 +2078,7 @@
   @keyframes story-show { from { opacity: 0; } }
   @keyframes story-clear { to { opacity: 0; } }
   @keyframes story-travel { from { translate: var(--fx-origin); } }
-  [data-story-turn] [data-story-ambient="signal"]::before {
+  [data-story-turn] [data-story-scan]::before {
     animation: story-signal var(--hit-time) linear var(--hit-delay);
   }
   [data-story-turn] :is([data-motif="dim_closeeye"], [data-story-in][data-motif="073_blink_02"])::before {

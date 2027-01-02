@@ -1,8 +1,9 @@
 import { fetchAsset } from '../assets/githubRetry.mjs';
 import type { OfficialNameLanguage } from '../i18n/officialRecordNames';
 
-interface StorySectionTitle { code: string; original: string; title: string }
-interface StoryGroupTitle { title: string; sections: StorySectionTitle[] }
+interface StorySectionTitle { index?: number; code: string; original: string; title: string }
+interface StoryBattleTitle { stageId: string; code: string; original: string; title: string }
+interface StoryGroupTitle { title: string; sections: StorySectionTitle[]; battles?: StoryBattleTitle[] }
 export type StoryTitleGroups = Record<string, StoryGroupTitle>;
 export interface OfficialStoryFile { version: 1; lang: OfficialNameLanguage; groups: StoryTitleGroups }
 
@@ -16,7 +17,7 @@ export function validStoryTitleGroups(value: unknown): value is StoryTitleGroups
 
 export const officialStoryTitlePath = (lang: OfficialNameLanguage) => `/official-story-titles-${lang}.json`;
 
-export function storyTitleLookups(file: OfficialStoryFile | null) {
+export function storyTitleLookups(file: { version: 1; lang: string; groups: StoryTitleGroups } | null, reading = false) {
   const group = (id: string) => file && Object.hasOwn(file.groups, id) ? file.groups[id] : undefined;
   const sections = (id: string) => group(id)?.sections ?? [];
   const unambiguous = (rows: StorySectionTitle[]) => {
@@ -24,9 +25,19 @@ export function storyTitleLookups(file: OfficialStoryFile | null) {
     return titles.size === 1 ? [...titles][0] : undefined;
   };
   return {
-    lang: file?.lang,
+    lang: file?.lang, explicitLanguage: reading,
     group: (id: string) => group(id)?.title || undefined,
-    section: (id: string, code: string, title: string) => unambiguous(sections(id).filter(row => row.code === code.trim() && row.original === title.trim())),
+    // Battle transcripts have a stage ID, even when an episode shares the
+    // English name and code. Only the older site titles lack an address.
+    section: (id: string, code: string, title: string, index?: number | string) => {
+      if (reading && typeof index === 'string') {
+        return group(id)?.battles?.find(row => row.stageId === index &&
+          row.code === code.trim() && row.original === title.trim())?.title;
+      }
+      return unambiguous(sections(id).filter(row =>
+        (row.index === undefined || typeof index !== 'number' || row.index === index) &&
+        row.code === code.trim() && row.original === title.trim()));
+    },
   };
 }
 

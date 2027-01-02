@@ -1,10 +1,12 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import ImportDialog from '@/components/account/ImportDialog';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useSiteSetting } from '@/lib/settings/useSiteSetting';
+import { storyFilmVolume } from '@/lib/story/storyAudioPreferences';
+import { filmResumeTime } from '@/lib/story/readerNavigation';
 import { privateStoryFilms, storyFilms, storyFilmSource, type StoryFilm, type StoryFilmCue } from '@/lib/story/storyFilms';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { readerOverlayOpen } from './StoryReaderTools';
 import { STORY_TEXT } from './strings';
 import styles from './StoryReaderPanelVideo.module.css';
 import readerStyles from './StoryReader.module.css';
@@ -14,7 +16,7 @@ import readerStyles from './StoryReader.module.css';
 const selections = new Map<StoryFilm, File>();
 const positions = new Map<StoryFilm, number>();
 
-type FilmPlayer = { film:StoryFilm; stage:string; close:()=>void; suspend?:(active:boolean)=>void };
+type FilmPlayer = { film:StoryFilm; stage:string; close:(ended:boolean)=>void; suspend?:(active:boolean)=>void };
 
 /** A visual description occupies the film's own beat, never a new transcript
  * row. A seek settles to the description immediately, as it does the art. */
@@ -32,10 +34,12 @@ export function StoryFilmCaption({ cue, timed }:{ cue:StoryFilmCue; timed:boolea
 
 export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer) {
   const t = useSiteText(STORY_TEXT);
+  const description = useId();
   const contentUrl = useContentUrl();
   const input = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const skip = useRef<HTMLButtonElement>(null);
   const settings = useSiteSetting('storyAudio');
   const local = process.env.NODE_ENV === 'development' && privateStoryFilms();
   const [file, setFile] = useState(() => local ? selections.get(film) : undefined);
@@ -74,6 +78,27 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
     suspend?.(true);
     return () => suspend?.(false);
   }, [suspend]);
+  // The film occupies the scene itself. Tab may leave it and the browser
+  // keeps its own playback, volume, seeking and native fullscreen keys.
+  useEffect(() => {
+    function key(event:KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || readerOverlayOpen() ||
+        video.current && document.fullscreenElement === video.current) return;
+      event.preventDefault();
+      close(false);
+    }
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [close]);
+  useClientLayoutEffect(() => {
+    if (!readerOverlayOpen()) body.current?.focus({ preventScroll:true });
+  }, []);
+  useClientLayoutEffect(() => {
+    if (document.activeElement !== body.current && document.activeElement !== document.body) return;
+    const target = error ? skip.current : src ? video.current : body.current;
+    target?.focus({ preventScroll:true });
+  }, [src, error]);
   useClientLayoutEffect(() => {
     // Freeze the scene at the command. Do not revive animations cancelled
     // by a seek or a section change while the player was open.
@@ -92,13 +117,17 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
     return () => {
       document.removeEventListener('visibilitychange', pause);
       node.pause();
-      if (selections.get(film) === file && node.currentTime > 0 && !node.ended) positions.set(film, node.currentTime);
+      if (selections.get(film) !== file) return;
+      const time = filmResumeTime(node);
+      if (time === 0) positions.delete(film);
+      else if (time !== undefined) positions.set(film, time);
     };
   }, [film, file, src, error]);
   useEffect(() => {
     if (!video.current || !settings) return;
-    if (settings.muted || !settings.music && !settings.effects) video.current.muted = true;
-    video.current.volume = Math.max(settings.music ? settings.volume.music : 0, settings.effects ? settings.volume.effects : 0);
+    const level = storyFilmVolume(settings);
+    if (settings.muted || !level) video.current.muted = true;
+    video.current.volume = level;
   }, [settings, src]);
 
   function select(next?:File) {
@@ -110,52 +139,58 @@ export function StoryReaderPanelVideo({ film, stage, close, suspend }:FilmPlayer
     setFile(next);
   }
   if (!source && !local) return null;
-  return <ImportDialog title={t('reader.trigger.video')} onClose={close} className={styles.player}>
-    <div ref={body} className={styles.body} data-story-film-player={film} role="region" aria-label={stage}>
-      <strong>{stage}</strong>
-      {!error && (src || !local) && <video key={src} ref={video} hidden={!src} controls playsInline muted preload="metadata" src={src && contentUrl(src)}
-        aria-label={stage} onError={() => setError(true)}
-        onLoadedMetadata={({ currentTarget:node }) => {
-          const time = positions.get(film);
-          if (time && time < node.duration) node.currentTime = time;
-        }}
-        onEnded={() => { positions.delete(film); close(); }} />}
-      {!src && !error && !local && <p>
-        <span role="status">{t('reader.video.loading')}</span>{' '}
-        <span role="progressbar" aria-label={t('reader.trigger.video')} aria-valuenow={progress}>{progress}%</span>
-      </p>}
-      {error && <>
+  return <div ref={body} className={styles.film} data-story-film-player={film} role="region" aria-label={stage} tabIndex={-1}>
+    <strong className="visually-hidden">{stage}</strong>
+    {!error && src && <span id={description} hidden>{t(`reader.film.${film}`)}</span>}
+    {!error && (src || !local) && <video key={src} ref={video} hidden={!src} controls playsInline muted preload="metadata" src={src && contentUrl(src)}
+      tabIndex={0} aria-label={stage} aria-describedby={src ? description : undefined} onError={() => setError(true)}
+      onLoadedMetadata={({ currentTarget:node }) => {
+        const time = positions.get(film);
+        if (time && time < node.duration) node.currentTime = time;
+      }}
+      onEnded={() => { positions.delete(film); close(true); }} />}
+    {!src && !error && !local && <p className={styles.loading}>
+      <span role="status">{t('reader.video.loading')}</span>{' '}
+      <span role="progressbar" aria-label={t('reader.trigger.video')} aria-valuenow={progress}>{progress}%</span>
+    </p>}
+    {error && <div className={styles.description} tabIndex={0} role="region" aria-label={t('reader.trigger.video')}>
+      <div>
+        <strong>{stage}</strong>
         <p data-story-film-caption={film}>{t(`reader.film.${film}`)}</p>
         <p role="alert">{t(local ? 'reader.video.error' : 'reader.video.unavailable')}</p>
-      </>}
-      {process.env.NODE_ENV === 'development' && local && <>
-        {error && <p>{t('reader.video.local', { file:storyFilms[film] })}</p>}
-        <input hidden ref={input} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => {
-          const next = event.currentTarget.files?.[0];
-          event.currentTarget.value = '';
-          if (!next) return;
-          if (!/^video\/(mp4|webm|quicktime)$/.test(next.type)) { setError(true); return; }
-          select(next);
-        }} />
-      </>}
-      <div>
-        <button type="button" className="ghost btn-sm" onClick={close}>{t('reader.video.skip')}</button>
-        {process.env.NODE_ENV === 'development' && local && <button type="button" className="ghost btn-sm" onClick={() => input.current?.click()}>{t('reader.video.choose')}</button>}
-        {process.env.NODE_ENV === 'development' && file && <button type="button" className="ghost btn-sm" onClick={() => select()}>{t('reader.video.remove')}</button>}
+        {process.env.NODE_ENV === 'development' && local && <p>{t('reader.video.local', { file:storyFilms[film] })}</p>}
       </div>
+    </div>}
+    {process.env.NODE_ENV === 'development' && local && <>
+      <input hidden ref={input} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => {
+        const next = event.currentTarget.files?.[0];
+        event.currentTarget.value = '';
+        if (!next) return;
+        if (!/^video\/(mp4|webm|quicktime)$/.test(next.type)) { setError(true); return; }
+        select(next);
+      }} />
+    </>}
+    <div className={styles.filmTools}>
+      <button ref={skip} type="button" className="btn-bare" aria-keyshortcuts="Escape" onClick={() => close(false)}>{t('reader.video.skip')}</button>
+      {process.env.NODE_ENV === 'development' && local && <button type="button" className="btn-bare" onClick={() => input.current?.click()}>{t('reader.video.choose')}</button>}
+      {process.env.NODE_ENV === 'development' && file && <button type="button" className="btn-bare" onClick={() => select()}>{t('reader.video.remove')}</button>}
     </div>
-  </ImportDialog>;
+  </div>;
 }
 
 /** A forward turn opens the controls at the scripted beat, without autoplay.
  * An explicit replay takes precedence over a future timer on that same turn. */
-export function StoryFilmPresentation({ cue, stage, timed, finish, tail = 0, suspend }: {
-  cue:StoryFilmCue; stage:string; timed:boolean; finish?:()=>void; tail?:number; suspend:(active:boolean)=>void;
+export function StoryFilmPresentation({ cue, stage, timed, finish, tail = 0, suspend, onDismiss }: {
+  cue:StoryFilmCue; stage:string; timed:boolean; finish?:()=>void; tail?:number; suspend:(active:boolean)=>void; onDismiss?:(ended:boolean)=>void;
 }) {
   const t = useSiteText(STORY_TEXT);
   const [phase, setPhase] = useState<'waiting'|'open'|'dismissed'>('waiting');
   const finished = useEffectEvent(() => finish?.());
   const closing = !!finish;
+  const trigger = useRef<HTMLButtonElement>(null);
+  useClientLayoutEffect(() => {
+    if (phase === 'dismissed' && document.activeElement === document.body) trigger.current?.focus({ preventScroll:true });
+  }, [phase]);
   useEffect(() => {
     if (phase === 'waiting' && timed) {
       const timer = setTimeout(() => setPhase('open'), cue.at * 1000);
@@ -167,12 +202,12 @@ export function StoryFilmPresentation({ cue, stage, timed, finish, tail = 0, sus
     }
   }, [cue.at, phase, timed, tail, closing]);
   return <>
-    {!closing && <div className={readerStyles.trigger}>
-      <button type="button" className="btn-bare" aria-haspopup="dialog" onClick={() => setPhase('open')}>
+    {!closing && phase !== 'open' && <div className={readerStyles.trigger}>
+      <button ref={trigger} type="button" className="btn-bare" onClick={() => setPhase('open')}>
         <span data-story-trigger="video">{t('reader.trigger.video')}</span>
       </button>
     </div>}
     {phase === 'open' && <StoryReaderPanelVideo film={cue.film} stage={stage} suspend={suspend}
-      close={() => setPhase('dismissed')} />}
+      close={ended => { onDismiss?.(ended); setPhase('dismissed'); }} />}
   </>;
 }

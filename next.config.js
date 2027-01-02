@@ -9,6 +9,12 @@ const assetUrl = (repository, path) => assetCdn.template.replace('{repository}',
 const { loadPageCatalogue } = require('./scripts/content/page-catalogue.cjs');
 const pageCatalogue = loadPageCatalogue(__dirname);
 const contentPageRoutes = pageCatalogue.flatMap(page => page.key ? [page.key, page.route] : []);
+// Webpack inlines these JSON imports in the Story modules. Next also
+// traces the source paths of components shared with account and manga
+// pages. A Worker only needs the bundled copies, never the build cache.
+const bundledStoryIndexes = ['aliases', 'related-links', 'stage-links', 'stage-modes', 'storylines']
+  .map(name => '.cache/story-supplement/' + name + '.json');
+const storyWordCounts = ['anchor', 'catalogue'].map(name => '.cache/story-supplement/' + name + '-words.json');
 const { ClientDataGuard } = require('./scripts/build/client-bundle-guard.cjs');
 const { contentPointer } = require('./scripts/content/content-channel.cjs');
 const { routes: pilotRouteAliases } = require('./config/pilot-route-aliases.json');
@@ -116,8 +122,17 @@ const nextConfig = {
       resourceRegExp: /^(?:\.\/(TerraEnvironment|TerraModel|TerraMotion|terraIntroRender)|@\/components\/story\/PeopleConnections)$/,
       contextRegExp: /(?:components|pages)[\\/]story$/,
     }));
+    // Query state starts on Terra, with no open chapter. The library, dialogs
+    // and playback engines render only in the browser after hydration.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/components\/story\/(ChapterDialog|StoryReader|StoryFilmReader|MangaReader)$/,
+      contextRegExp: /pages(?:[\\/]story)?$/,
+    }), new webpack.IgnorePlugin({
+      resourceRegExp: /^\.\/(StoryLibrary|StoryFurniture)$/,
+      contextRegExp: /components[\\/]story$/,
+    }));
     // The reader loads one episode after hydration. Exclude its dynamic import
-    // context and the particle schedules, but keep the storyEffectData.json index.
+    // context and the particle schedules from any remaining server imports.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^\.\/(?:storyEffectData\/?|storyParticleEmissions\.json)$/,
       contextRegExp: /lib[\\/]story$/,
@@ -154,7 +169,8 @@ const nextConfig = {
   },
   outputFileTracingExcludes: {
     ...Object.fromEntries([...contentPageRoutes, ...Object.values(pilotRouteAliases)].map((route) => [route === '/' ? '/index' : route, [
-      'data/**/*', 'public/**/*', '.env*',
+      'data/**/*', 'public/**/*', '.env*', ...bundledStoryIndexes,
+      ...(route === '/story' ? storyWordCounts : []),
     ]])),
     // These endpoints are hard-blocked outside `next dev`; local tool inputs
     // and cached results must never be packaged into a deployed function.

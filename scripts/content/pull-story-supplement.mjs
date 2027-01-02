@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fetchAsset } from '../../lib/assets/githubRetry.mjs';
+import { storyWords } from '../../lib/story/storyWordCount.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -79,6 +80,8 @@ export async function pullStorySupplement(root = process.cwd(), fetchImpl = glob
   // the immutable pin and check them against the entire verified chapter.
   const reader = { chapter, title, revision, artRevision, redirects, pairs, visits };
   if (!isDeepStrictEqual(pin.reader, reader)) throw Error('Mismatched Story reader projection');
+  const counts = { [chapter]: sections.flatMap((lines, index) => [index, storyWords(lines)]) };
+  pending.set(path.join(directory, 'anchor-words.json'), JSON.stringify({ package:pin.package, revision:pin.revision, counts }) + '\n');
   pending.set(path.join(directory, 'dates.json'), JSON.stringify({ releases, manga }) + '\n');
   for (const [file, bytes] of pending) {
     if (fs.existsSync(file) && fs.readFileSync(file).equals(Buffer.from(bytes))) continue;

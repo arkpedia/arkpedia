@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { ContentImg, type ContentImgProps } from '@/components/content/ContentImage';
 import { reducedMotion } from '@/lib/ui/reducedMotion';
@@ -220,8 +220,40 @@ function Backdrop({ shot, turn, revision, soft, fallback, fresh, lens }: {
   </div>;
 }
 
-export default function StoryReaderPicture({ chapter, section, lines, index, turn }: {
-  chapter: StoryStats; section: StoryEpisode; lines: StoryLine[]; index: number; turn: boolean;
+// Mask a softened copy of the existing background outside its central
+// 16:9 window. This keeps the cast and dialogue sharp without refetching
+// the picture or depending on backdrop-filter support in mobile WebKit.
+function Scenery({ blurSides, children }:{ blurSides:boolean; children:ReactNode }) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState(0);
+  useClientLayoutEffect(() => {
+    const node = box.current;
+    if (!blurSides || !node || typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(([{ contentRect:{ width, height } }]) => {
+      setEdge(width && height ? Math.max(0, (1 - height * 16 / 9 / width) / 2) : 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [blurSides]);
+  const wide = blurSides && edge > 0;
+  return <>
+    {wide && <svg width="0" height="0" aria-hidden="true">
+      <filter id={id} colorInterpolationFilters="sRGB" primitiveUnits="objectBoundingBox">
+        <feGaussianBlur in="SourceGraphic" stdDeviation=".008 .016" edgeMode="duplicate" result="soft" />
+        <feFlood x={edge} width={1 - 2 * edge} y="-.1" height="1.2" result="middle" />
+        <feGaussianBlur in="middle" stdDeviation=".006 0" result="mask" />
+        <feComposite in="soft" in2="mask" operator="out" result="sides" />
+        <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="sides" /></feMerge>
+      </filter>
+    </svg>}
+    <div className={styles.scenery} ref={box} data-story-sides={wide ? edge : undefined}
+      style={wide ? { filter:'url(#' + id + ')' } : undefined}>{children}</div>
+  </>;
+}
+
+export default function StoryReaderPicture({ chapter, section, lines, index, turn, blurSides }: {
+  chapter: StoryStats; section: StoryEpisode; lines: StoryLine[]; index: number; turn: boolean; blurSides:boolean;
 }) {
   const pictures = useMemo(() => storyPictures(lines), [lines]);
   // A chapter cover can be taken from much later in the script. It
@@ -364,13 +396,13 @@ export default function StoryReaderPicture({ chapter, section, lines, index, tur
     data-story-warp={warp}>
     <div className={styles.layers} data-story-filter={play && tint && (tint.duration || tint.start) ? filter?.effect : undefined}>
       <div className={styles.shake} data-story-shake={turn && !!shake || undefined}>
-        <div className={styles.scenery}>
+        <Scenery blurSides={blurSides}>
           {play && backdrops.map((shot, n) => <Backdrop key={index + '-' + n} shot={shot} turn
             lens={'backdrop/' + n} soft={backdropSoft[n]} revision={chapter.artRevision}
             fresh={!!shot.travel && shot.travel !== prior?.screen.travel} />)}
           <Backdrop shot={screen} turn={play} revision={chapter.artRevision} soft={soft} lens="screen" fresh={!!pan && pan !== prior?.pan}
             fallback={fallback} />
-        </div>
+        </Scenery>
         <StoryReaderPanels behindCast panels={panels} fleeting={fleeting} itemFocus={itemFocus} revision={chapter.artRevision} index={index} turn={play} />
         {play && passingCast.length > 0 && <div className={styles.figures} data-story-passing-cast="" key={'cast-' + index}
           data-story-lens="cast" data-story-lens-end={Math.max(...passingCast.map(t => t.end ?? 0))}

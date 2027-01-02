@@ -78,6 +78,15 @@
 @media (max-width: 315px) {
   .nav .routes > :not([aria-current]) span { display: none; }
 }
+/* Stories also carries the language selector. Keep the routes on the
+   same text baseline as the selector without adding another toolbar. */
+@media (min-width: 316px) and (max-width: 650px) {
+  :global(.story-archive[data-view="list"]) .routes svg { display: none; }
+  :global(.story-archive[data-view="list"]) .routes > :is(button,a) { font-size: clamp(11px, 3.1vw, 13px); }
+}
+@media (max-width: 315px) {
+  :global(.story-archive[data-view="list"]) .routes span { display: none; }
+}
 @media (max-height: 460px) { .nav { --rail-h: 44px; } }
 .nav .more, .nav .diagram, .menu > :is(a,button) {
   color: var(--route-ink); min-width: var(--control-h); gap: 9px;

@@ -1,11 +1,13 @@
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import type { StoryPageProps } from './storyPageData';
-import type { StoryChapters } from './storyChapters';
+import type { Section, StoryChapters } from './storyChapters';
 import type { StoryLibraryEntry } from './storyLibrary';
 import type { StoryMap } from './storyMap';
 import { bundledStoryMap, shippedStoryMap, shippedReaderCatalogue, storyMapAndLibrary } from './storyMapData';
-import { LOCAL_STORY, storyReleaseUrl } from './storyRelease';
+import { catalogueReader, LOCAL_STORY, storyReleaseUrl } from './storyRelease';
+import extra from '@/.cache/story-supplement/catalogue.json';
 import { storySha256 } from './storyDigest';
+import { storyModuleTitle } from './storyModuleTitle';
 
 // Exports build fresh data from the owner tables. Runtime, SSG and ISR
 // must instead agree with the reader's immutable package, even when a
@@ -36,6 +38,26 @@ export async function storyCatalogueMap(): Promise<StoryMap> {
   return bundledStoryMap(await read<StoryMap>('story-catalogue/story-map.json'));
 }
 
+/** Preserve sparse indices and correct only verified module owners. */
+export function withStoryCatalogueSupplement(entries: StoryLibraryEntry[], chapters: StoryChapters) {
+  const library = entries.map(entry => {
+    const title = storyModuleTitle(entry.id, entry.title);
+    return title === entry.title ? entry : { ...entry, title };
+  });
+  const parts = { ...chapters };
+  const labels: Record<string, Record<string, string>> = extra.labels;
+  for (const [id, names] of Object.entries(labels)) {
+    if (!Object.hasOwn(parts, id)) continue;
+    parts[id] = parts[id].map(([index, code, title, tag]) => [index, code, title || names[index] || '', tag]);
+  }
+  for (const { sections, ...entry } of extra.added as unknown as (StoryLibraryEntry & { sections: Section[] })[]) {
+    if (Object.hasOwn(parts, entry.id) || library.some(row => row.id === entry.id)) continue;
+    library.push(entry);
+    parts[entry.id] = sections;
+  }
+  return { entries: library, chapters: parts };
+}
+
 export async function storyCatalogue(): Promise<StoryPageProps> {
   const [map, catalogue] = await Promise.all([
     storyCatalogueMap(),
@@ -45,5 +67,7 @@ export async function storyCatalogue(): Promise<StoryPageProps> {
       read<{ entries: StoryLibraryEntry[] }>('story-catalogue/story-library.json'),
     ]).then(([data, native, library]) => ({ ...data, ...library, chapters: { ...native, ...data.chapters } })) : shippedReaderCatalogue(),
   ]);
-  return { ...storyMapAndLibrary(map, catalogue.entries), chapters: catalogue.chapters, chaptersComplete: catalogue.completeLibrary === true };
+  const { entries, chapters } = packagedStory && catalogueReader
+    ? withStoryCatalogueSupplement(catalogue.entries, catalogue.chapters) : catalogue;
+  return { ...storyMapAndLibrary(map, entries), chapters, chaptersComplete: catalogue.completeLibrary === true };
 }

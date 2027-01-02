@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { LOCAL_STORY, storyReleaseUrl } from '../../lib/story/storyRelease';
+import { catalogueReader, LOCAL_STORY, storyReleaseUrl } from '../../lib/story/storyRelease';
 import { motionFiles, storyMotionFixture } from './storyMotionFixture';
 
 const soil = '/story/read?chapter=act21mini&part=0#line-';
@@ -179,6 +179,60 @@ test('Back, seeking and reduced motion keep the end of the camera move without r
   expect(await page.getByRole('article', { name:'Scene' }).evaluate(el => el.getAnimations({ subtree:true }).length)).toBe(0);
   await seek.fill('142');
   await expect(page.locator('[data-story-ambient="snow"]')).toHaveCount(0);
+});
+
+test('a restored signal keeps its texture without replaying the scan on the next turn', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  for (const [chapter,part,start,motif,delay] of [
+    ['act44side',5,63,'picturetube','2s'], ['main_16',15,42,'screendistortion','3s'],
+  ] as const) {
+    await page.goto('/story/read?chapter=' + chapter + '&part=' + part + '#line-' + (start - 1));
+    await expect(page.locator('[data-line="' + (start - 1) + '"]')).toBeVisible();
+    const signal = page.locator('[data-story-ambient="signal"][data-motif="' + motif + '"]');
+    const scan = () => signal.evaluate(el => {
+      const style = getComputedStyle(el,'::before');
+      return [style.animationName,style.animationDelay];
+    });
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(scan).toEqual(['story-signal',delay]);
+    const seek = page.getByRole('slider', { name:'Jump to line' });
+    await seek.fill(String(start + 2));
+    await seek.blur();
+    await expect(page.locator('[data-line="' + (start + 1) + '"]')).toBeVisible();
+    await expect.poll(scan).toEqual(['none','0s']);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-line="' + (start + 2) + '"]')).toBeVisible();
+    await expect(page.locator('[data-story-turn] [data-motif="' + motif + '"]')).toBeVisible();
+    expect(await scan()).toEqual(['none','0s']);
+    expect(await signal.evaluate(el => getComputedStyle(el,'::before').backgroundImage)).toContain('repeating-linear-gradient');
+  }
+});
+
+test('the Luo story resolves both archived scenes and its moving static portraits without a cross-origin canvas', async ({ page }) => {
+  test.skip(!catalogueReader, 'Requires the supplemental reader package');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  // Exercise delivery and stage placement with an inert substitute for
+  // external art. No CORS header is required for an ordinary painted img.
+  await page.route(/^https:\/\/(?:raw\.githubusercontent\.com|arknights\.wiki\.gg)\//, route =>
+    route.request().resourceType() === 'image' ? route.fulfill({ contentType:'image/svg+xml',
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"/>' }) : route.fallback());
+  const url = (part:number,line:number) => '/story/read?chapter=act13mini&part=' + part + '#line-' + line;
+  for (const [part,line,slot,who] of [[0,177,'l','Ah_Gen'],[5,17,'m','Biu']] as const) {
+    await page.goto(url(part,line-1));
+    await expect(page.locator('[data-line="' + (line - 1) + '"]')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    const face = page.locator('[data-story-actor] img[data-slot="' + slot + '"][src*="/' + who + '.png"]');
+    await expect(face).toBeAttached();
+    await expect(face).toHaveAttribute('referrerpolicy','no-referrer');
+    expect(await face.getAttribute('crossorigin')).toBeNull();
+    await expect.poll(() => face.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(640);
+  }
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  for (const [part,line,image] of [[0,238,'i1'],[4,6,'i2']] as const) {
+    await page.goto(url(part,line));
+    await expect(page.locator('img[src$="/avgs/31_luo_' + image + '.png"]')).toBeVisible();
+    await expect(page.locator('[data-story-pan]')).toHaveCount(0);
+  }
 });
 
 test('IS7 keeps the Maylander portrait and stages the silent characters only on forward turns', async ({ page }) => {

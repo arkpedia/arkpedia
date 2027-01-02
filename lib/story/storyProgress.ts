@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Section } from './storyChapters';
+import { canonicalStoryPart, distinctStoryParts, isStoryPartRead } from './storyAliases';
 import { parseReaderBookmarks, READER_BOOKMARKS_EVENT, READER_BOOKMARKS_KEY, type ReaderBookmark } from './readerBookmarks';
 import { parseStoryFavorites, STORY_FAVORITES_EVENT, STORY_FAVORITES_KEY } from './storyFavorites';
 import { parseStoryReplies, STORY_REPLIES_EVENT, STORY_REPLIES_KEY } from './storyReplies';
@@ -80,23 +81,29 @@ export function exportStoryFile(storage: Pick<Storage, 'getItem'>, now = new Dat
 }
 export function storyFilename(now = new Date()): string { return `arkpedia-story-progress-${now.toISOString().slice(0, 10)}.json`; }
 export function chapterRead(progress: StoryProgress, chapter: string, sections: Section[]): boolean {
-  return sections.length > 0 && sections.every(([index]) => progress[chapter]?.includes(index));
+  return sections.length > 0 && sections.every(([index]) => isStoryPartRead(chapter, index, progress[chapter]));
 }
 /** How far a chapter is read: none of it, all of it, or a share (worded by the story catalogue's progress.*). */
 export type ChapterStatus = { kind: 'unread' } | { kind: 'read' } | { kind: 'partial'; percent: number };
 /** Only parts in the current chapter count; old/imported indices cannot inflate progress. */
 export function chapterProgress(progress: StoryProgress, chapter: string, sections: Section[]): { status: ChapterStatus; next: number } {
-  const read = new Set(progress[chapter] ?? []);
-  const done = sections.filter(([index]) => read.has(index)).length;
+  const unique = distinctStoryParts(chapter, sections);
+  const read = new Set(progress[chapter]?.map(index => canonicalStoryPart(chapter, index)) ?? []);
+  const done = unique.filter(([index]) => read.has(canonicalStoryPart(chapter, index))).length;
   return {
-    status: done === 0 ? { kind: 'unread' } : done === sections.length ? { kind: 'read' } : { kind: 'partial', percent: Math.round(done / sections.length * 100) },
-    next: sections.find(([index]) => !read.has(index))?.[0] ?? sections[0]?.[0] ?? 0,
+    status: done === 0 ? { kind: 'unread' } : done === unique.length ? { kind: 'read' } : { kind: 'partial', percent: Math.round(done / unique.length * 100) },
+    next: unique.find(([index]) => !read.has(canonicalStoryPart(chapter, index)))?.[0] ?? unique[0]?.[0] ?? 0,
   };
 }
 /** Read afresh on every mutation, so another tab's progress is preserved. */
 export function setStoryPart(progress: StoryProgress, chapter: string, index: number, read: boolean): StoryProgress {
   const parts = new Set(progress[chapter] ?? []);
-  if (read) parts.add(index); else parts.delete(index);
+  const canonical = canonicalStoryPart(chapter, index);
+  if (read) {
+    if (!isStoryPartRead(chapter, index, progress[chapter])) parts.add(canonical);
+  } else {
+    for (const part of parts) if (canonicalStoryPart(chapter, part) === canonical) parts.delete(part);
+  }
   const next = { ...progress };
   if (parts.size) next[chapter] = [...parts].sort((a, b) => a - b); else delete next[chapter];
   return validateStoryProgress(next);

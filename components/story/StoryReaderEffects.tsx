@@ -37,6 +37,9 @@ function Weather({ item, index, turn, passing }: Pick<Props,'index' | 'turn'> & 
   const start = local ? cue.start + (timing.delay ?? 0) : 0;
   const fleeting = passing && (!sustainedAtmosphere(cue.motif!) || until == null || until <= start);
   const duration = Math.max(0, timing.duration - (timing.delay ?? 0));
+  // A held scan may span turns. Keep its original delay while it is
+  // running, but never fire an inherited scan after a seek.
+  const scan = type === 'signal' && started;
   const rise = phase?.alpha?.[0] === 0 && !timing.lifetime ? phase.alpha[3] : 0;
   return <div className={styles.effectPlane} data-effect-layer={layer}
     data-story-drift={started && !!cue.moveTime || undefined}
@@ -44,13 +47,14 @@ function Weather({ item, index, turn, passing }: Pick<Props,'index' | 'turn'> & 
     style={{ ...plane(cue, layer), '--fx-start':seconds(cue.start),
       '--fx-off':seconds((until ?? 0) - (fadeOut ?? 0)), '--fx-out':seconds(fadeOut) } as CSSProperties}>
     <div className={styles.atmosphere} data-story-ambient={type} data-motif={cue.motif}
+      data-story-scan={scan || undefined}
       data-story-passing={fleeting || undefined} data-story-in={local && !fleeting || undefined}
       data-story-hold={phase?.hold || undefined}
       style={{ transform:'scale(' + (cue.flip ? -1 : 1) + ',' + (cue.flipY ? -1 : 1) + ')',
         '--fx-in':seconds(cue.duration ?? (cue.fadeEffect ? .5 : rise)),
         '--fx-aperture':seconds(phase?.scale?.[3] || duration),
         '--fx-alpha':phase?.alpha?.[1], '--fx-tint':phase?.tint && 'rgb(' + phase.tint.join(' ') + ')',
-        '--hit-delay':seconds(start), '--hit-time':seconds(duration) } as CSSProperties}>
+        '--hit-delay':seconds(scan ? cue.start + (timing.delay ?? 0) : start), '--hit-time':seconds(duration) } as CSSProperties}>
       <StoryParticles cue={cue} type={type} duration={duration} />
     </div>
   </div>;

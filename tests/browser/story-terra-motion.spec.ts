@@ -353,13 +353,30 @@ test('story holograms rewind the same two scans when arrow navigation reverses',
   await expect(page.locator('[data-site=pinus-sylvestris]')).toBeVisible();
 });
 
-test('story holograms skip unchanged models and reduced motion', async ({ page }) => {
+test('story holograms skip an unchanged Sui model when its owner replaces a regional fallback', async ({ page }) => {
+  await page.route('**/who-is-real.webp*', route => route.abort());
+  await page.goto('/story?story=act16d5');
+  const site = page.locator('[data-site=sui]');
+  await expect(site).toBeVisible();
+  await expect(page.locator('[data-inspect]')).toHaveCount(0);
+  const original = await site.elementHandle();
+  await page.locator('[data-node][data-story-id=act23side]').dispatchEvent('click');
+  await expect(site.locator('[data-inspect]')).toBeVisible();
+  expect(await original!.evaluate(el => el === document.querySelector('[data-site=sui]'))).toBe(true);
+  await expect(page.locator('[data-story-build]')).toHaveCount(0);
+});
+
+test('story holograms skip manga without a model and respect reduced motion', async ({ page }) => {
   await page.goto('/story?story=act23side');
   await expect(page.locator('[data-detail=sui][data-state=ready]')).toBeAttached();
-  const sibling = page.locator('[data-node^=manga-sui-]').first();
+  await expect(page.locator('[data-site=sui] [data-inspect]')).toBeVisible();
+  const manga = 'manga-sui-s-daily-slices-time-for-reunion';
+  const sibling = page.locator('[data-node="' + manga + '"]');
   await sibling.dispatchEvent('click');
   await expect(sibling).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('[data-site=sui]')).toBeVisible();
+  await expect(page.locator('[data-region=sui]')).toHaveText('Yan');
+  await expect(page.getByRole('link', { name: 'Read manga' })).toHaveAttribute('href', '/story/read?manga=' + manga);
+  await expect(page.locator('[data-site], [data-inspect], [data-terra-references]')).toHaveCount(0);
   await expect(page.locator('[data-story-build]')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[data-node][data-story-id=act16d5]').dispatchEvent('click');
