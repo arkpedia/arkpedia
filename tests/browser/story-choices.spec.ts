@@ -28,6 +28,9 @@ for (const mode of ['Scene', 'Script']) test(mode + ' selects a sole reply with 
   await page.keyboard.press('ArrowRight');
   await expect(line(page, 206)).toContainText('Hey, Doctor, can you hear me?');
   await expect(page).toHaveURL(/#line-206$/);
+  const dialogue = page.locator(mode === 'Scene' ? '[data-reader-dialogue]' : '#jump-to-206');
+  await expect(dialogue).toBeVisible();
+  await expect(dialogue).not.toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(reply).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowLeft');
