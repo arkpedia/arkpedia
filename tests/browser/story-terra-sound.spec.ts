@@ -137,3 +137,56 @@ test('an explicit Story mute and a blocked browser give a reason and keep the ma
   await page.keyboard.press('Escape');
   expect(await events(page)).toBe('');
 });
+
+test('the whole Terra intro skips on a click or tap without activating the map', async ({ page, isMobile }) => {
+  await page.addInitScript(mobile => localStorage.setItem('theme', mobile ? 'light' : 'dark'), isMobile);
+  await page.goto('/story');
+  const intro = page.locator('[data-terra-intro]');
+  const skip = intro.getByRole('button', { name:'Skip intro', exact:true });
+  const { width, height } = page.viewportSize()!;
+  for (const corner of [false, true]) {
+    const [x, y] = corner ? [width - 3, height - 3] : [width / 2, height / 2];
+    if (corner) {
+      await menu(page).click();
+      await replay(page).click();
+    }
+    await expect(skip).toBeFocused();
+    await expect(skip).toHaveCSS('outline-style', 'none');
+    await expect(skip).toHaveText('');
+    await expect(skip.locator('svg')).toHaveCount(0);
+    await expect(skip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(await skip.evaluate((el, point) => document.elementFromPoint(point.x, point.y) === el, { x, y })).toBe(true);
+    await page.evaluate(() => {
+      sessionStorage.removeItem('mapClick');
+      document.addEventListener('click', () => sessionStorage.setItem('mapClick', '1'), { once:true });
+    });
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(intro).toHaveCount(0, { timeout:1500 });
+    expect(await page.evaluate(() => sessionStorage.getItem('mapClick'))).toBeNull();
+    await expect(page).toHaveURL(/\/story$/);
+    await expect(menu(page)).toBeEnabled();
+  }
+});
+
+test('Terra accepts keyboard skips and still finishes on its own', async ({ page }) => {
+  await page.goto('/story');
+  const intro = page.locator('[data-terra-intro]');
+  for (const key of ['Enter', 'Space']) {
+    const skip = intro.getByRole('button', { name:'Skip intro' });
+    await expect(skip).toBeFocused();
+    if (key === 'Enter') {
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(skip).toBeFocused();
+      await expect(skip).toHaveCSS('outline-style', 'solid');
+    }
+    await page.keyboard.press(key);
+    await expect(intro).toHaveCount(0, { timeout:1500 });
+    await menu(page).click();
+    await replay(page).click();
+  }
+  await expect(page.locator('[data-terra-intro][data-drawn]')).toBeVisible();
+  await expect(intro).toHaveCount(0, { timeout:9000 });
+  await expect(menu(page)).toBeEnabled();
+});

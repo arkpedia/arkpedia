@@ -35,14 +35,16 @@
 }
 .intro button {
   position: absolute;
-  bottom: var(--edge);
-  right: var(--edge);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--ink);
-  background: var(--plate);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
+.intro button:focus-visible { outline-offset: -4px; }
+.intro button[data-initial-focus]:focus-visible { outline: none; }
 .readout {
   position: absolute;
   bottom: calc(var(--edge) + 8px);
