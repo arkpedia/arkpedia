@@ -1,7 +1,7 @@
 import { votingOpenSql } from './settingsStore';
 import type {NextApiRequest,NextApiResponse} from 'next';
 import type {D1Database} from '@cloudflare/workers-types';
-import {allowAccountRequest,accountLimited} from '@/lib/cloud-account/limits';
+import { allowAccountRequest, accountLimited, type AccountLimiter } from '@/lib/cloud-account/limits';
 import {SKIN_RATING_POLL_ID,validSkinRating,type SavedSkinRating,type SkinRatingResult} from './skin-ratings';
 import {aggregateRatingBuckets} from './skin-rating-statistics';
 import {pollResultSnapshot} from './resultSnapshot';
@@ -20,7 +20,7 @@ async function publicResults(db:D1Database):Promise<Omit<SkinRatingResult,'mine'
 }
 
 /** Fixed anonymous aggregates and the authenticated account's own editable ratings. */
-export async function skinRatings(req:NextApiRequest,res:NextApiResponse,db:D1Database,owner:string|null,loadIds:()=>Promise<ReadonlySet<string>>,now=Date.now){
+export async function skinRatings(req:NextApiRequest,res:NextApiResponse,db:D1Database,owner:string|null,loadIds:()=>Promise<ReadonlySet<string>>,now=Date.now,limiter?:AccountLimiter){
   if(req.method==='GET'){
     const view=req.query.view;
     if(view!==undefined&&view!=='results'&&view!=='mine')return res.status(400).json({error:'Choose a valid ratings view.'});
@@ -34,7 +34,7 @@ export async function skinRatings(req:NextApiRequest,res:NextApiResponse,db:D1Da
   }
   if(!owner)return res.status(401).json({error:'Sign in to Arkpedia to rate skins.'});
   if(req.body?.owner!==owner)return res.status(409).json({error:'Your signed-in account changed. Reload the poll before rating.'});
-  const limit=await allowAccountRequest(db,owner,'write');if(!limit.allowed)return accountLimited(res,limit.retryAfter);
+  const limit=await allowAccountRequest(db,owner,'write',undefined,limiter);if(!limit.allowed)return accountLimited(res,limit.retryAfter);
   if(!await db.prepare('SELECT userId FROM arkpedia_profile WHERE userId=?').bind(owner).first())return res.status(428).json({error:'Choose your Arkpedia username before rating.'});
   const {skin,revision}=req.body,rating=req.method==='DELETE'?null:req.body.rating;
   if(typeof skin!=='string'||!skin.length||skin.length>200||!Number.isSafeInteger(revision)||revision<0||req.method!=='DELETE'&&(!validSkinRating(rating)||!(await loadIds()).has(skin)))return res.status(400).json({error:'Choose a catalogue skin and a whole-number rating from 1 to 10.'});

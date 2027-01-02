@@ -1,8 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { oneTimeToken } from 'better-auth/plugins/one-time-token';
 import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from 'better-auth/api';
+import { fromNodeHeaders } from 'better-auth/node';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import type { D1Database } from '@cloudflare/workers-types';
+import type { NextApiRequest, NextApiResponse } from 'next';
+import type { AccountLimiter } from './limits';
 
 export interface AccountsEnv {
   ARKPEDIA_DEPLOYMENT_ROLE?: string;
@@ -14,6 +17,7 @@ export interface AccountsEnv {
   GOOGLE_CLIENT_SECRET: string;
   DISCORD_CLIENT_ID: string;
   DISCORD_CLIENT_SECRET: string;
+  ACCOUNT_IP_LIMIT?: AccountLimiter;
 }
 
 export function accountsEnv(): AccountsEnv | null {
@@ -65,7 +69,12 @@ export function accountAuth(env: AccountsEnv) {
       accountLinking: { enabled: true, disableImplicitLinking: true, allowDifferentEmails: true, allowUnlinkingAll: false, updateUserInfoOnLink: false },
       encryptOAuthTokens: true,
     },
-    session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24, freshAge: 60 * 5 },
+    session: {
+      expiresIn: 60 * 60 * 24 * 14,
+      updateAge: 60 * 60 * 24,
+      freshAge: 60 * 5,
+      cookieCache: { enabled: true, maxAge: 60 * 5, strategy: 'jwe' },
+    },
     user: { deleteUser: { enabled: true } },
     rateLimit: { enabled: true, storage: 'database', window: 60, max: 60 },
     // Schema is managed via explicit Wrangler D1 migrations; disable per-request
@@ -78,4 +87,21 @@ export function accountAuth(env: AccountsEnv) {
     // Do not log callback payloads, provider tokens, or request headers.
     logger: { disabled: true },
   });
+}
+
+/** Read the current session and forward any Set-Cookie headers (such as the
+ * encrypted cookie-cache token) so subsequent requests avoid D1 lookups. */
+export async function readAccountSession(env: AccountsEnv, req: NextApiRequest, res: NextApiResponse) {
+  const { headers, response } = await accountAuth(env).api.getSession({
+    headers: fromNodeHeaders(req.headers),
+    returnHeaders: true,
+  });
+  const cookies = headers.getSetCookie();
+  if (cookies.length) {
+    const existing = typeof res.getHeader === 'function' ? res.getHeader('Set-Cookie') : undefined;
+    const prior = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : [];
+    const combined = [...prior, ...cookies];
+    res.setHeader('Set-Cookie', combined.length === 1 ? combined[0] : combined);
+  }
+  return response;
 }

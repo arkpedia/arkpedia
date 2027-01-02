@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { COMMIT, PREFIX, REPOSITORIES, descriptor, indexKey, objectKey, publicFile, shardFor } from '../../workers/assets/contract.mjs';
 import { boundedMap, publisherClient, verifyGitBlob } from './mirror-github-assets.mjs';
 
@@ -15,6 +15,8 @@ export const NATIVE_REPOSITORIES = new Set([...REPOSITORIES].filter(repository =
 const LEASE_KEY = '__control/native-publisher.json';
 const LEASE_BYTES = 256;
 const LEASE_MS = 30 * 60_000;
+export const INVENTORY_KEY = '__control/inventory-totals.json';
+export const INVENTORY_BYTES = 16_384;
 const md5 = bytes => createHash('md5').update(bytes).digest('hex');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', ico: 'image/x-icon', json: 'application/json; charset=utf-8', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', atlas: 'text/plain; charset=utf-8', skel: 'application/octet-stream' };
@@ -34,11 +36,29 @@ export const nativeKey = (repository, revision, path) => {
 const receiptKey = (repository, revision) => `__ready/${repository}/${revision}`;
 function publicKey(key) {
   if (dedupDataKey(key)) return true;
-  if (key === LEASE_KEY) return true; // Public coordination metadata; never credentials.
+  if (key === LEASE_KEY || key === INVENTORY_KEY) return true; // Public coordination metadata; never credentials.
   const receipt = /^__ready\/([^/]+)\/([a-f0-9]{40})$/.exec(key);
   if (receipt) return NATIVE_REPOSITORIES.has(receipt[1]);
   const file = /^arkpedia\/([^/]+)\/([a-f0-9]{40})\/(.+)$/.exec(key);
   return !!file && NATIVE_REPOSITORIES.has(file[1]) && publicFile(file[1], file[3]);
+}
+function allowedNativePrefix(prefix) {
+  if (prefix === '' || prefix === `${PREFIX}/` || prefix === `${PREFIX}/objects/` || prefix === `${PREFIX}/ready/`
+    || prefix === `${PREFIX}/indexes/` || prefix === '__ready/' || prefix === '__control/' || prefix === 'arkpedia/') return true;
+  const ready = /^__ready\/([^/]+)\/$/.exec(prefix);
+  if (ready) return NATIVE_REPOSITORIES.has(ready[1]);
+  const media = /^arkpedia\/([^/]+)\/(?:[a-f0-9]{40}\/)?$/.exec(prefix);
+  if (media) return NATIVE_REPOSITORIES.has(media[1]);
+  return /^github-v1\/(?:ready|indexes)\/arkpedia-data\/(?:[a-f0-9]{40}\/)?$/.test(prefix);
+}
+export function inventoryPartition(key) {
+  if (key.startsWith('__control/')) return '__control/';
+  if (key.startsWith(`${PREFIX}/`)) return `${PREFIX}/`;
+  const ready = /^__ready\/([^/]+)\//.exec(key);
+  if (ready && NATIVE_REPOSITORIES.has(ready[1])) return `__ready/${ready[1]}/`;
+  const media = /^arkpedia\/([^/]+)\//.exec(key);
+  if (media && NATIVE_REPOSITORIES.has(media[1])) return `arkpedia/${media[1]}/`;
+  throw new Error(`Unexpected unified inventory partition: ${key}`);
 }
 const size = value => Number.isSafeInteger(value) && value >= 0;
 const same = (a, b) => a.bytes === b.bytes && a.md5 === b.md5;
@@ -50,7 +70,7 @@ export function nativeStore(client, bucket, operations) {
   const allowed = key => source ? key.startsWith(`${PREFIX}/`) : publicKey(key);
   return {
     async list(prefix) {
-      assert(source ? prefix.startsWith(`${PREFIX}/`) : prefix === '', 'Unexpected inventory prefix');
+      assert(source ? prefix.startsWith(`${PREFIX}/`) : allowedNativePrefix(prefix), 'Unexpected inventory prefix');
       const objects = new Map();
       const tokens = new Set();
       let token;
@@ -61,7 +81,7 @@ export function nativeStore(client, bucket, operations) {
           const etag = item.ETag?.replaceAll('"', '');
           assert(allowed(item.Key) && size(item.Size) && /^[a-f0-9]{32}$/.test(etag || ''), 'Unexpected native inventory object');
           assert(!objects.has(item.Key), 'Duplicate inventory key');
-          objects.set(item.Key, { bytes: item.Size, md5: etag });
+          objects.set(item.Key, { bytes: item.Size, md5: etag, ...(item.LastModified ? { modifiedAt: item.LastModified.getTime() } : {}) });
         }
         token = result.IsTruncated ? result.NextContinuationToken : undefined;
         assert(!result.IsTruncated || token && !tokens.has(token), 'Truncated or repeated inventory page');
@@ -94,7 +114,7 @@ export function nativeStore(client, bucket, operations) {
       return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     },
     async put(key, body, contentType) {
-      assert(!source && publicKey(key) && key !== LEASE_KEY, 'Only native public paths can be written');
+      assert(!source && publicKey(key) && key !== LEASE_KEY && key !== INVENTORY_KEY, 'Only native public paths can be written');
       const expected = { bytes: body.length, md5: md5(body) };
       try {
         const result = await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, IfNoneMatch: '*',
@@ -109,6 +129,30 @@ export function nativeStore(client, bucket, operations) {
           && saved.ContentType === contentType && saved.CacheControl === 'public, max-age=31536000, immutable'
           && saved.Metadata?.sha256 === sha256(body), 'Immutable native object conflict');
       }
+    },
+    async putControl(key, body) {
+      assert(!source && key === INVENTORY_KEY && body.length <= INVENTORY_BYTES, 'Only inventory control metadata can be written');
+      const expectedMd5 = md5(body);
+      const result = await client.send(new PutObjectCommand({
+        Bucket: bucket, Key: key, Body: body, ContentType: 'application/json', CacheControl: 'no-store',
+        ContentMD5: Buffer.from(expectedMd5, 'hex').toString('base64'),
+      }));
+      assert(result.ETag?.replaceAll('"', '') === expectedMd5, 'Control metadata upload checksum mismatch');
+    },
+    async deleteBatch(keys) {
+      assert(!source && Array.isArray(keys), 'Deletion is only supported on the native bucket');
+      for (const key of keys) assert(publicKey(key) && key !== LEASE_KEY && key !== INVENTORY_KEY, `Refusing to delete protected key: ${key}`);
+      let deleted = 0;
+      for (let i = 0; i < keys.length; i += 1000) {
+        const chunk = keys.slice(i, i + 1000);
+        const result = await client.send(new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: chunk.map(Key => ({ Key })), Quiet: true },
+        }));
+        assert(!result.Errors?.length, `Failed to delete ${result.Errors?.length} native objects`);
+        deleted += chunk.length;
+      }
+      return deleted;
     },
   };
 }
@@ -160,11 +204,24 @@ export async function acquireNativeLease(client, { now = Date.now, operations } 
       if (!lost && expires > now()) await write(0);
     },
     // Route all asset writes through a current lease. Never expose a stale writer.
-    destination: { ...store, put: async (...args) => {
-      if (lost) throw lost;
-      assert(expires - now() > 10 * 60_000, 'Native publisher lease needs renewal; refusing asset writes');
-      return store.put(...args);
-    } },
+    destination: {
+      ...store,
+      put: async (...args) => {
+        if (lost) throw lost;
+        assert(expires - now() > 10 * 60_000, 'Native publisher lease needs renewal; refusing asset writes');
+        return store.put(...args);
+      },
+      putControl: async (...args) => {
+        if (lost) throw lost;
+        assert(expires - now() > 10 * 60_000, 'Native publisher lease needs renewal; refusing control writes');
+        return store.putControl(...args);
+      },
+      deleteBatch: async (...args) => {
+        if (lost) throw lost;
+        assert(expires - now() > 10 * 60_000, 'Native publisher lease needs renewal; refusing asset deletes');
+        return store.deleteBatch(...args);
+      },
+    },
   };
 }
 

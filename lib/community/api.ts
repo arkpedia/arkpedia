@@ -1,9 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { D1Database } from '@cloudflare/workers-types';
-import { fromNodeHeaders } from 'better-auth/node';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { verifyStatisticsRefreshToken } from '@/scripts/deploy/statistics-schedule.mjs';
-import { accountAuth, accountsEnv, type AccountsEnv } from '@/lib/cloud-account/server';
+import { accountsEnv, readAccountSession, type AccountsEnv } from '@/lib/cloud-account/server';
 import { isServerId } from '@/lib/account-import/records';
 import { communityRankings, readCommunityRoster, type CommunityRosterRankings } from './rankings';
 import { ownershipQueries, statisticsOperators, type OwnershipSample } from './ownership';
@@ -52,7 +51,7 @@ export async function gameFingerprint(secret:string,server:string,uid:string) {
 }
 /** Isolated rows, explicit consent, revision checks and fixed public projections. */
 export function createCommunityHandler(kind:'sharing'|'stats'|'supports'|'availability'|'rankings'|'skin-poll'|'pull-poll'|'endfield-poll'|'friends',{
-  resolveEnv=accountsEnv, authenticate=async(req:NextApiRequest,env:AccountsEnv)=>(await accountAuth(env).api.getSession({headers:fromNodeHeaders(req.headers)}))?.user.id??null, now=()=>Date.now(),
+  resolveEnv=accountsEnv, authenticate, now=()=>Date.now(),
   pollSkinIds=skinPollIds,
 }:{resolveEnv?:()=>Env|null;authenticate?:(req:NextApiRequest,env:AccountsEnv)=>Promise<string|null>;now?:()=>number;pollSkinIds?:()=>Promise<ReadonlySet<string>>}={}) {
   const handle=async(req:NextApiRequest,res:NextApiResponse,metric?:ApiMetrics)=>{
@@ -108,10 +107,10 @@ export function createCommunityHandler(kind:'sharing'|'stats'|'supports'|'availa
         if(isPull)return await pullPoll(req,res,db,null,{edition:pullEdition});
         if(kind==='skin-poll'&&req.query.mode==='ratings')return await skinRatings(req,res,db,null,pollSkinIds,now);
       }
-      const owner=await authenticate(req,env);
+      const owner=authenticate ? await authenticate(req,env) : (await readAccountSession(env,req,res))?.user.id??null;
       if(kind==='friends')return await friendProfiles(req,res,db,owner,time);
-      if(isPull)return await pullPoll(req,res,db,owner,{edition:pullEdition});
-      if(kind==='skin-poll')return req.query.mode==='ratings'?await skinRatings(req,res,db,owner,pollSkinIds,now):await skinPoll(req,res,db,owner,pollSkinIds);
+      if(isPull)return await pullPoll(req,res,db,owner,{edition:pullEdition,limiter:env.ACCOUNT_IP_LIMIT});
+      if(kind==='skin-poll')return req.query.mode==='ratings'?await skinRatings(req,res,db,owner,pollSkinIds,now,env.ACCOUNT_IP_LIMIT):await skinPoll(req,res,db,owner,pollSkinIds,env.ACCOUNT_IP_LIMIT);
       if(!owner)return res.status(401).json({error:kind==='availability'?'Sign in to report availability.':'Sign in to choose community sharing.'});
       if(kind==='availability')return await availability(req,res,db,owner,time);
       const row=await readRow(db,owner,time);

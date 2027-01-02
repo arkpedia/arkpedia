@@ -273,3 +273,43 @@ test('verifyReadyPins skips bucket listing when all receipts exist, returns null
   f.objects.set(`__ready/${mediaRepo}/${mediaRev}`, Buffer.from('{bad-json'));
   await assert.rejects(verifyReadyPins(pins, storeWithNoList));
 });
+
+test('scoped inventory avoids listing unrelated media prefixes on data-only releases and preserves exact totalBytes', async () => {
+  const f = memoryStore();
+  const listedPrefixes = [];
+  const controlPuts = [];
+  const trackedStore = {
+    ...f.store,
+    list: async prefix => {
+      listedPrefixes.push(prefix);
+      return f.store.list(prefix);
+    },
+    putControl: async (key, body) => {
+      controlPuts.push(key);
+      f.objects.set(key, Buffer.from(body));
+    },
+  };
+  const git = gitSources();
+
+  // First publish bootstraps __control/inventory-totals.json via full listing.
+  const plan1 = await planUnifiedAssets([{ repository: 'arkpedia-data', revision: oldRev }], trackedStore, git.source);
+  assert.equal(plan1.summary.scopedInventory, false);
+  assert.deepEqual(listedPrefixes, ['']);
+  await publishUnifiedAssets(plan1, trackedStore, budgets);
+  assert.deepEqual(controlPuts, ['__control/inventory-totals.json']);
+
+  // Second publish (data-only release reusing mediaRev) must ONLY list github-v1/, never arkpedia/ or ''!
+  listedPrefixes.length = 0;
+  const plan2 = await planUnifiedAssets([{ repository: 'arkpedia-data', revision: dataRev }], trackedStore, git.source);
+  assert.equal(plan2.summary.scopedInventory, true);
+  assert.deepEqual(listedPrefixes, ['github-v1/']);
+  assert.equal(plan2.summary.existingBytes, plan1.summary.totalBytes);
+  await publishUnifiedAssets(plan2, trackedStore, budgets);
+
+  // Verify stored inventory totals match a full bucket recount exactly.
+  const totals = JSON.parse(f.objects.get('__control/inventory-totals.json'));
+  const savedSum = Object.values(totals.prefixBytes).reduce((s, n) => s + n, 0);
+  let actualSum = 0;
+  for (const [k, v] of f.objects) if (k !== '__control/inventory-totals.json') actualSum += v.length;
+  assert.equal(savedSum, actualSum);
+});

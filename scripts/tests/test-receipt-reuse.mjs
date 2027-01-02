@@ -87,7 +87,7 @@ function fakeClient(objects, fault) {
     const { Key: path, Body: bytes, IfMatch, IfNoneMatch } = command.input;
     switch (command.constructor.name) {
       case 'GetObjectCommand': {
-        if (path === control) throw missing();
+        if (path === control || path === '__control/inventory-totals.json') throw missing();
         counts.reads++;
         if (counts.reads === 1 && fault === 'missing') throw missing();
         if (counts.reads === 1 && fault === 'transport') throw Error('Transient service failure');

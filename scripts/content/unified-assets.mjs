@@ -10,7 +10,7 @@ import { planMediaReuse } from './media-reuse.mjs';
 import { MAX_READY_BYTES, MAX_READY_PINS, readyIdentity as pin, validateReadiness } from '../../lib/assets/mediaReadiness.mjs';
 import { verifyReceiptGraph } from './readiness-graph.mjs';
 import { mediaRevision, validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
-import { NATIVE_BUCKET, acquireNativeLease, dedupDataKey, nativeContentType, nativeKey, nativePublisherClient, nativeStore } from './native-assets.mjs';
+import { INVENTORY_BYTES, INVENTORY_KEY, NATIVE_BUCKET, acquireNativeLease, dedupDataKey, inventoryPartition, nativeContentType, nativeKey, nativePublisherClient, nativeStore } from './native-assets.mjs';
 
 const md5 = bytes => createHash('md5').update(bytes).digest('hex');
 const readyPath = (repository, revision) => repository === 'arkpedia-data' ? readyKey(repository, revision) : `__ready/${repository}/${revision}`;
@@ -31,30 +31,90 @@ export async function verifyReadyPins(pins, destination) {
   });
 }
 
-export async function planUnifiedAssets(pins, destination, resolveSource, { reuseMedia = false, reuseFiles = false } = {}) {
+async function readInventoryTotals(destination) {
+  if (typeof destination.putControl !== 'function') return null;
+  let body;
+  try { body = await destination.get(INVENTORY_KEY, INVENTORY_BYTES); }
+  catch { return null; }
+  if (!body) return null;
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed?.version !== 1 || !parsed.prefixBytes || typeof parsed.prefixBytes !== 'object') return null;
+    for (const [prefix, bytes] of Object.entries(parsed.prefixBytes)) {
+      if (typeof prefix !== 'string' || !validSize(bytes)) return null;
+    }
+    return parsed;
+  } catch { return null; }
+}
+
+function summarizePartitions(objects) {
+  const prefixBytes = {};
+  for (const [key, item] of objects) {
+    assert.ok(validSize(item.bytes), 'Invalid unified inventory size');
+    const partition = inventoryPartition(key);
+    prefixBytes[partition] = (prefixBytes[partition] || 0) + item.bytes;
+  }
+  return prefixBytes;
+}
+
+export async function planUnifiedAssets(pins, destination, resolveSource, { reuseMedia = false, reuseFiles = false, fullInventory = false } = {}) {
   assert.ok(Array.isArray(pins) && pins.length && pins.length <= MAX_READY_PINS, 'An immutable source plan is required');
-  const existing = await destination.list('');
+  const savedTotals = fullInventory ? null : await readInventoryTotals(destination);
+  const scoped = !!savedTotals;
+  const existing = scoped ? new Map() : await destination.list('');
+  const prefixBytes = scoped ? { ...savedTotals.prefixBytes } : summarizePartitions(existing);
+  const listedPartitions = new Set();
+  async function ensurePartition(partition) {
+    if (!scoped || listedPartitions.has(partition)) return;
+    const listed = await destination.list(partition);
+    let sum = 0;
+    for (const [key, item] of listed) {
+      assert.ok(validSize(item.bytes), 'Invalid unified inventory size');
+      existing.set(key, item);
+      sum += item.bytes;
+    }
+    prefixBytes[partition] = sum;
+    listedPartitions.add(partition);
+  }
   const receipts = new Map();
-  async function readReceipt(repository, revision, key) {
+  async function tryReadReceipt(repository, revision, key) {
     const identity = pin({ repository, revision });
     if (receipts.has(identity)) return receipts.get(identity);
-    assert.ok(existing.has(key), `Missing physical readiness receipt: ${identity}`);
-    const body = await destination.get(key, MAX_READY_BYTES);
-    assert.ok(existing.get(key).bytes === body.length && existing.get(key).md5 === md5(body), 'Unified receipt changed during inventory');
+    let body;
+    try { body = await destination.get(key, MAX_READY_BYTES); }
+    catch { return null; }
+    if (body == null) return null;
+    if (existing.has(key)) {
+      assert.ok(existing.get(key).bytes === body.length && existing.get(key).md5 === md5(body), 'Unified receipt changed during inventory');
+    }
     const saved = receipt(body, repository, revision);
     receipts.set(identity, saved);
     return saved;
   }
-  let reuseReceiptsLoaded = false;
-  async function loadReuseReceipts() {
-    if (reuseReceiptsLoaded) return;
+  async function readReceipt(repository, revision, key) {
+    const identity = pin({ repository, revision });
+    if (receipts.has(identity)) return receipts.get(identity);
+    if (!scoped) assert.ok(existing.has(key), `Missing physical readiness receipt: ${identity}`);
+    const body = await destination.get(key, MAX_READY_BYTES);
+    if (existing.has(key)) {
+      assert.ok(existing.get(key).bytes === body.length && existing.get(key).md5 === md5(body), 'Unified receipt changed during inventory');
+    }
+    const saved = receipt(body, repository, revision);
+    receipts.set(identity, saved);
+    return saved;
+  }
+  const loadedReuseRepos = new Set();
+  async function loadReuseReceipts(repository) {
+    if (loadedReuseRepos.has(repository)) return;
+    const prefix = `__ready/${repository}/`;
+    if (scoped) await ensurePartition(prefix);
     // Historical receipts only help plan unpublished media. Completed pins still
     // verify their own dependency graph, without reading unrelated history.
-    await boundedMap([...existing.keys()].filter(key => key.startsWith('__ready/')), 8, async key => {
-      const [, repository, revision] = key.split('/');
-      await readReceipt(repository, revision, key);
+    await boundedMap([...existing.keys()].filter(key => key.startsWith(prefix)), 8, async key => {
+      const [, repo, rev] = key.split('/');
+      await readReceipt(repo, rev, key);
     });
-    reuseReceiptsLoaded = true;
+    loadedReuseRepos.add(repository);
   }
   const queue = new Map(), media = [], data = [], desired = new Map(), identities = [];
   const enqueue = ref => {
@@ -71,11 +131,20 @@ export async function planUnifiedAssets(pins, destination, resolveSource, { reus
   for (const [identity, current] of queue) {
     const { repository, revision } = current;
     const key = readyPath(repository, revision);
-    if (existing.has(key)) {
-      const saved = await readReceipt(repository, revision, key);
-      saved.references?.forEach(enqueue);
-      identities.push({ repository, revision, reused: true });
-      continue;
+    if (!scoped ? existing.has(key) : true) {
+      const saved = scoped ? await tryReadReceipt(repository, revision, key) : await readReceipt(repository, revision, key);
+      if (saved) {
+        saved.references?.forEach(enqueue);
+        identities.push({ repository, revision, reused: true });
+        continue;
+      }
+    }
+    if (scoped) {
+      if (repository === 'arkpedia-data') await ensurePartition('github-v1/');
+      else {
+        await ensurePartition(`__ready/${repository}/`);
+        await ensurePartition(`arkpedia/${repository}/`);
+      }
     }
     const input = await resolveSource(repository, revision);
     assert.ok(input.files?.length && input.files.every(file => descriptor(file, maxFileBytes(repository)) && publicFile(repository, file.path)), 'Invalid public Git tree');
@@ -90,7 +159,7 @@ export async function planUnifiedAssets(pins, destination, resolveSource, { reus
     });
     references.forEach(enqueue);
     const metadata = await revisionMetadata({ repository, revision, files: input.files, references: [...references.values()] });
-    if (reuseMedia && repository !== 'arkpedia-data') await loadReuseReceipts();
+    if (reuseMedia && repository !== 'arkpedia-data') await loadReuseReceipts(repository);
     const legacyHashes = new Map();
     // Why a stored object is not exactly this file, or undefined when it is. Identity is its
     // recorded Git hash, or for older uploads the MD5 of the original Git bytes, read once per blob.
@@ -154,11 +223,11 @@ export async function planUnifiedAssets(pins, destination, resolveSource, { reus
   const checked = await verifyReceiptGraph(pins, ({ repository, revision }) => readReceipt(repository, revision, readyPath(repository, revision)));
   assert.ok(checked, 'Incomplete unified receipt graph');
   let existingBytes = 0, newBytes = 0, newObjects = 0;
-  for (const item of existing.values()) { assert.ok(validSize(item.bytes), 'Invalid unified inventory size'); existingBytes += item.bytes; }
+  for (const bytes of Object.values(prefixBytes)) { assert.ok(validSize(bytes), 'Invalid unified inventory size'); existingBytes += bytes; }
   for (const [key, item] of desired) if (!existing.has(key)) { newBytes += item.bytes; newObjects++; }
   assert.ok(validSize(existingBytes + newBytes), 'Unified inventory exceeds safe integer range');
   const { mediaDelivery, verifiedReceipts } = checked;
-  return { existing, media, data, desired, summary: { existingBytes, newBytes, newObjects, totalBytes: existingBytes + newBytes, identities,
+  return { existing, prefixBytes, scopedInventory: scoped, media, data, desired, summary: { existingBytes, newBytes, newObjects, totalBytes: existingBytes + newBytes, scopedInventory: scoped, identities,
     source: 'immutable GitHub repositories', destination: NATIVE_BUCKET, oldBucketRequired: false, mediaDelivery, verifiedReceipts } };
 }
 
@@ -208,14 +277,25 @@ export async function publishUnifiedAssets(plan, destination, { maxNewBytes, max
     if (saved) { assert.ok(saved.bytes === bytes.length && saved.md5 === md5(bytes), 'Immutable data conflict'); return; }
     await destination.put(key, bytes, key.endsWith('.json') ? 'application/json' : 'application/octet-stream');
   } } });
+  if (plan.summary.newObjects > 0 && typeof destination.putControl === 'function' && plan.prefixBytes) {
+    const updated = { ...plan.prefixBytes };
+    for (const [key, item] of plan.desired) {
+      if (!plan.existing.has(key)) {
+        const partition = inventoryPartition(key);
+        updated[partition] = (updated[partition] || 0) + item.bytes;
+      }
+    }
+    const body = Buffer.from(JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), prefixBytes: updated }));
+    await destination.putControl(INVENTORY_KEY, body);
+  }
 }
 
 export async function main(args = process.argv.slice(2), { createClient = nativePublisherClient, log = console.log } = {}) {
   const options = {};
   for (const arg of args) {
     const [key, ...value] = arg.split('=');
-    assert.ok(['--apply', '--pins', '--cache', '--max-new-bytes', '--max-total-bytes', '--report'].includes(key) && !(key in options), 'Unknown or duplicate unified-assets option');
-    assert.ok(key === '--apply' ? !value.length : value.join('='), 'Invalid unified-assets option');
+    assert.ok(['--apply', '--full-inventory', '--pins', '--cache', '--max-new-bytes', '--max-total-bytes', '--report'].includes(key) && !(key in options), 'Unknown or duplicate unified-assets option');
+    assert.ok(key === '--apply' || key === '--full-inventory' ? !value.length : value.join('='), 'Invalid unified-assets option');
     options[key] = value.join('=');
   }
   assert.ok(options['--pins'], 'Explicit immutable source pins are required');
@@ -242,7 +322,7 @@ export async function main(args = process.argv.slice(2), { createClient = native
     const destination = lease?.destination || nativeStore(client, NATIVE_BUCKET, operations);
     const cache = resolve(options['--cache'] || '.cache/github-unified');
     const reuseFiles = process.env.ARKPEDIA_NATIVE_MEDIA_REUSE === 'true' && process.env.ARKPEDIA_NATIVE_MEDIA_FILE_REUSE === 'true';
-    const plan = await planUnifiedAssets(pins, destination, (repository, revision) => source(repository, revision, cache), { reuseMedia: process.env.ARKPEDIA_NATIVE_MEDIA_REUSE === 'true', reuseFiles });
+    const plan = await planUnifiedAssets(pins, destination, (repository, revision) => source(repository, revision, cache), { reuseMedia: process.env.ARKPEDIA_NATIVE_MEDIA_REUSE === 'true', reuseFiles, fullInventory: '--full-inventory' in options });
     Object.assign(plan.summary, operations, { skippedInventory: false,
       remainingBytes: lease ? budgets.maxTotalBytes - plan.summary.totalBytes : null });
     log(JSON.stringify(plan.summary, null, 2));

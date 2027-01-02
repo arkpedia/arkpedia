@@ -1,6 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { fromNodeHeaders } from 'better-auth/node';
-import { accountAuth, accountsEnv, type AccountsEnv } from './server';
+import { accountsEnv, readAccountSession, type AccountsEnv } from './server';
 import { allowAccountRequest, accountLimited } from './limits';
 import { MAX_REPLAY_BYTES, STAGE_ID, validNamespace, validateFingerprint, validateReplay, replayHash } from '@/lib/replays/model';
 import { compressStoredJson, decompressStoredJson, summarizeReplayUnits } from './payloadCodec';
@@ -13,13 +12,13 @@ export function createReplayHandler(resolveEnv:()=>AccountsEnv|null=accountsEnv)
     if(!['GET','PUT','PATCH','DELETE'].includes(req.method??'')){res.setHeader('Allow','GET, PUT, PATCH, DELETE');return res.status(405).end();}
     if(req.method!=='GET' && (req.headers.origin!==env.ARKPEDIA_AUTH_URL || !req.headers['content-type']?.startsWith('application/json')))return res.status(403).json({error:'Use Arkpedia to save auto-deploys.'});
     try {
-      const session=await accountAuth(env).api.getSession({headers:fromNodeHeaders(req.headers)});
+      const session=await readAccountSession(env,req,res);
       if(!session)return res.status(401).json({error:'Sign in to Arkpedia first.'});
       const owner=session.user.id,db=env.ARKPEDIA_ACCOUNTS_DB;
       // All requests, including reads, identify the expected owner to prevent account-switch races.
       const supplied=req.method==='GET'?req.query.owner:req.body?.owner;
       if(supplied!==owner)return res.status(409).json({error:'Your Arkpedia account changed. Reopen Import / export.'});
-      const limit=await allowAccountRequest(db,owner,req.method==='GET'?'read':req.method==='DELETE'?'remove':'write');
+      const limit=await allowAccountRequest(db,owner,req.method==='GET'?'read':req.method==='DELETE'?'remove':'write',undefined,env.ACCOUNT_IP_LIMIT);
       if(!limit.allowed)return accountLimited(res,limit.retryAfter);
       const namespace=req.method==='GET'?req.query.namespace:req.body?.namespace;
       if(!validNamespace(namespace))return res.status(400).json({error:'Invalid game account.'});

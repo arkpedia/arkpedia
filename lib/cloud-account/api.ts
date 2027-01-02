@@ -1,7 +1,6 @@
 import { allowAccountRequest, accountLimited, archiveQuotaError } from './limits';
 import { withApiMetrics } from '@/lib/server/apiMetrics';
-import { fromNodeHeaders } from 'better-auth/node';
-import { accountAuth, accountsEnv, type AccountsEnv } from './server';
+import { accountsEnv, readAccountSession, type AccountsEnv } from './server';
 import { materialKey } from '@/lib/account/endfieldMaterials';
 import { loadoutKey } from '@/lib/account/endfieldLoadouts';
 import { needsStoryReader } from '@/lib/account/readerStores';
@@ -26,12 +25,12 @@ return withApiMetrics('cloud-account', async (req, res, metric) => {
     // The site probes on every cold load. A credential-free GET cannot have a session.
     metric.phase('auth.session');
     const session = req.method === 'GET' && !req.headers.cookie && !req.headers.authorization
-      ? null : await accountAuth(env).api.getSession({ headers: fromNodeHeaders(req.headers) });
+      ? null : await readAccountSession(env, req, res);
     const providers = [env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'google' : null, env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET ? 'discord' : null].filter(Boolean);
     if (!session) return res.status(401).json({ error: 'Sign in to Arkpedia to continue.', providers });
     const db = env.ARKPEDIA_ACCOUNTS_DB, userId = session.user.id;
     metric.phase('d1.limit');
-    const limit = await allowAccountRequest(db, userId, req.method === 'GET' ? 'read' : req.method === 'DELETE' ? 'remove' : 'write');
+    const limit = await allowAccountRequest(db, userId, req.method === 'GET' ? 'read' : req.method === 'DELETE' ? 'remove' : 'write', undefined, env.ACCOUNT_IP_LIMIT);
     if (!limit.allowed) return accountLimited(res, limit.retryAfter);
     // Take the private snapshot in one D1 trip. Only first use needs a write.
     metric.phase('d1.snapshot');
