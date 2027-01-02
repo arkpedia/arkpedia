@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showFullScript } from './storyScriptFixture';
 import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
 import { storyTimingFixture } from './storyTimingFixture';
 
@@ -85,6 +86,7 @@ test('wheel skips no replies, Enter selects and numbered choices keep the select
 test('Script keeps original addresses, supports changing a reply and omits alternate responses', async ({ page, isMobile }) => {
   await page.goto(base + '#line-68');
   await control(page, 'Script').click();
+  await showFullScript(page);
   const choice = option(page, 68, 0);
   await expect(choice).toBeInViewport();
   await expect(page.locator('#line-70, #line-74, #line-79')).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { showFullScript } from './storyScriptFixture';
 import { STORY_PROGRESS_KEY } from '../../lib/story/storyProgress';
 import { READER_BOOKMARKS_EVENT, READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
 
@@ -163,6 +164,7 @@ test('Script keeps the passage under the reader through rotation, type and focus
   await page.goto('/story/read?chapter=act11d0&part=17#line-98');
   const button = (name:string) => page.getByRole('button', { name, exact:true });
   await button('Script').click();
+  await showFullScript(page);
   await expect(page.locator('#line-98')).toBeInViewport();
   const passage = page.locator('#line-137');
   const aligned = async () => {
@@ -208,6 +210,7 @@ test('the scene stays above a free-scrolling transcript, with a direct jump back
   const scene = page.getByRole('article', {name:'Scene'});
   const text = page.getByRole('article', {name:'Story text'});
   await page.getByRole('button', {name:'Script', exact:true}).click();
+  await showFullScript(page);
   await expect(page.locator('#line-37')).toBeInViewport();
   for (const [width,height] of [[1440,950],[390,844],[568,320],[320,568]]) {
     await page.setViewportSize({ width,height });
@@ -219,7 +222,9 @@ test('the scene stays above a free-scrolling transcript, with a direct jump back
     expect(transcript!.y).toBeCloseTo(box!.height + box!.y, 0);
     expect(transcript!.height).toBeGreaterThanOrEqual(100);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    // Let the reader finish restoring the active line at this width before simulating a scroll.
+    // The row can already be aligned before ResizeObserver finishes
+    // restoring the active line. Scroll only after that resize has painted.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect.poll(() => text.locator('#line-37').evaluate(row =>
       Math.abs(row.getBoundingClientRect().top - row.closest('article')!.getBoundingClientRect().top)
     )).toBeLessThan(3);

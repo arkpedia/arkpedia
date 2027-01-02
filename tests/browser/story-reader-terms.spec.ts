@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showFullScript } from './storyScriptFixture';
 import { parseNativeStory } from '../../lib/story/nativeStory';
 import { STORY_TERMS_KEY } from '../../lib/story/storyTerms';
 import { storyTimingFixture } from './storyTimingFixture';
@@ -83,6 +84,7 @@ test('the term index ignores skips, unrevealed text, log matches, Script preview
   await page.getByRole('searchbox').press('Escape');
   await page.keyboard.press('Escape');
   await button(page, 'Script').click();
+  await showFullScript(page);
   await expect(page.locator('[data-reader-transcript]')).toContainText('Blacksteel');
   await expect(term(page, 'terra').first()).toBeVisible();
   expect(await stored(page)).toEqual(['terra']);
