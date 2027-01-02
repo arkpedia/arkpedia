@@ -28,10 +28,11 @@ interface RowProps {
   active: boolean;
   answer?: number;
   choose: AnswerChoice;
+  onAdvance?: () => void;
   onLine: (index:number) => void;
 }
 
-const TranscriptLine = memo(function TranscriptLine({ line, number, person, start, active, onLine, answer, choose, portrait, near, english }: RowProps) {
+const TranscriptLine = memo(function TranscriptLine({ line, number, person, start, active, onLine, onAdvance, answer, choose, portrait, near, english }: RowProps) {
   const t = useSiteText(STORY_TEXT);
   const { tag, fallback } = useContext(StoryTextContext);
   const original = fallback.has(number);
@@ -77,12 +78,17 @@ const TranscriptLine = memo(function TranscriptLine({ line, number, person, star
     </div> : <>
       <button type="button" id={jumpId} className={'btn-bare ' + (marked ? styles.markedJump : styles.jump)}
         aria-current={active ? 'step' : undefined}
-      title={t('reader.jump', { number:number + 1 })} onClick={event => {
+      title={onAdvance ? t('reader.nextLine') : t('reader.jump', { number:number + 1 })} onClick={event => {
         if (window.getSelection()?.toString()) return;
-        // WebKit leaves focus on the scroll pane after a tap. Preserve
-        // the actual jump target so the next arrow follows that row.
-        event.currentTarget.focus({ preventScroll:true });
-        onLine(number);
+        // A tapped history row is about to move down or disappear. Keep
+        // arrows on the pane and reserve the row marker for keyboard users.
+        const pane = event.detail && event.currentTarget.closest<HTMLElement>('[data-history]');
+        if (pane) {
+          pane.dataset.readerPointer = '';
+          pane.focus({ preventScroll:true });
+        } else event.currentTarget.focus({ preventScroll:true });
+        if (onAdvance) onAdvance();
+        else onLine(number);
       }}>
         {!marked && copy}
       </button>
@@ -137,7 +143,8 @@ export function captureTranscript(): TranscriptPosition | undefined {
 /** Browsing never turns a page. Keep the current line aligned until a
  * manual scroll, then preserve the actual top passage through reflow. */
 export default function StoryReaderTranscript({ lines, indices, section, fontSize, index, onLine, children, initialScroll,
-  answers, choose, revision, options, english, setAutomatic }: {
+  answers, choose, revision, options, english, setAutomatic, turn, onAdvance }: {
+  turn:boolean; onAdvance:() => void;
   initialScroll?: TranscriptPosition;
   revision?:string; options:ReaderOptions; english?:StoryLine[] | null;
   answers: StoryAnswers; choose: AnswerChoice; indices: number[];
@@ -148,13 +155,16 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
   const { tag, unlinked } = useContext(StoryTextContext);
   const article = useRef<HTMLElement>(null);
   const initial = useRef(initialScroll);
-  const free = useRef<{ index:number; indices:number[]; position:ReturnType<typeof anchor> } | undefined>(undefined);
+  const free = useRef<{ index:number; indices:number[]; history:boolean; position:ReturnType<typeof anchor> } | undefined>(undefined);
   const [visible, setVisible] = useState({ first:0, last:-1 });
   const [annotated, setAnnotated] = useState({ first:0, last:-1 });
   const cast = useMemo(() => new Map(section.cast.map(person => [person.id, person])), [section]);
   const pictures = useMemo(() => options.scriptPictures !== 'backdropOnly' ? scriptPictures(lines, revision) : undefined,
     [lines, revision, options.scriptPictures]);
-  const placement = options.currentLine;
+  const history = !options.fullScript;
+  const placement = history ? 'lineTop' : options.currentLine;
+  const current = history ? 0 : index;
+  const ordered = history ? lines.slice(0, index + 1).reverse() : lines;
   useClientLayoutEffect(() => {
     const scroller = article.current;
     const passage = scroller?.firstElementChild;
@@ -167,10 +177,10 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
     // manually chosen passage until the reader actually changes lines.
     const prior = free.current;
     let position = saved && rows[saved.line] ? { line:saved.line, fraction:saved.fraction } :
-      prior?.index === index && prior.indices === indices ? prior.position : undefined;
+      prior?.index === index && prior.indices === indices && prior.history === history ? prior.position : undefined;
     let layout = '', pending = 0;
     const target = () => {
-      const item = rows[index];
+      const item = rows[current];
       return currentLineScroll(scroller, item.hasAttribute('data-kind') ? item : item.lastElementChild!, placement);
     };
     const selecting = () => {
@@ -218,7 +228,7 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
     reflow();
     if (saved?.layout === layout) scroller.scrollTop = saved.scroll;
     if (body.contains(document.activeElement) && document.activeElement?.matches('button, [data-story-term]')) {
-      rows[index]?.querySelector('button')?.focus({ preventScroll:true });
+      rows[current]?.querySelector('button')?.focus({ preventScroll:true });
     }
     const observer = new ResizeObserver(reflow);
     observer.observe(scroller, { box: 'border-box' });
@@ -226,25 +236,41 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
     scroller.addEventListener('scroll', scroll, { passive:true });
     document.addEventListener('selectionchange', release);
     return () => {
-      free.current = position && { index, indices, position };
+      free.current = position && { index, indices, history, position };
       observer.disconnect();
       scroller.removeEventListener('scroll', scroll);
       document.removeEventListener('selectionchange', release);
       cancelAnimationFrame(pending);
     };
-  }, [index, indices, placement, setAutomatic]);
-  return <article data-reader-transcript="" lang={tag} aria-label={t('reader.text')} aria-describedby="story-script-hint"
+  }, [index, indices, placement, setAutomatic, history, current]);
+
+  // The chosen route is chronological. Only animate a new forward turn,
+  // never an initial deep link, backtrack, reduced-motion turn or restore.
+  const previous = useRef(index);
+  useClientLayoutEffect(() => {
+    const forward = index === previous.current + 1;
+    previous.current = index;
+    const body = article.current?.firstElementChild?.firstElementChild;
+    if (!history || !turn || !forward || !body?.firstElementChild) return;
+    const distance = body.firstElementChild.getBoundingClientRect().height;
+    const animation = body.animate([{ transform:'translateY(-' + distance + 'px)' }, { transform:'none' }],
+      { id:'story-portrait-turn', duration:240, easing:'ease-out' });
+    return () => animation.cancel();
+  }, [index, history, turn]);
+  return <article data-reader-transcript="" data-history={history || undefined} lang={tag} aria-label={t('reader.text')} aria-describedby="story-script-hint"
     ref={article} className={styles.transcript} tabIndex={0} data-highlight={options.highlightLine}>
     <div className={styles.passage}>
       <div className={styles.body} style={{ fontSize }}>
-        {lines.map((line, i) => {
+        {ordered.map((line, rowIndex) => {
+          const i = history ? index - rowIndex : rowIndex;
           const number = indices[i];
-          const near = i >= visible.first && i <= visible.last;
+          const near = rowIndex >= visible.first && rowIndex <= visible.last;
           const row = <TranscriptLine key={number} {...{ line, number, onLine, choose }} active={i === index}
-            near={i >= annotated.first && i <= annotated.last}
+            onAdvance={history && i === index ? onAdvance : undefined}
+            near={rowIndex >= annotated.first && rowIndex <= annotated.last}
             answer={answers[number]} english={english?.[number]} portrait={options.scriptPortraits}
             person={line.person && !unlinked.has(number) ? cast.get(line.person) : undefined}
-            start={!!line.speaker && (line.scene || lines[i - 1]?.speaker !== line.speaker)} />;
+            start={!!line.speaker && (history || line.scene || lines[i - 1]?.speaker !== line.speaker)} />;
           const src = pictures?.[i];
           return src ? <div key={number}>
             <ScriptPicture key={src} {...{ src, near, revision }} panorama={line.frame?.panorama} />
@@ -254,6 +280,6 @@ export default function StoryReaderTranscript({ lines, indices, section, fontSiz
       </div>
       {children}
     </div>
-    <span id="story-script-hint" className="visually-hidden">{t('reader.scriptHint')}</span>
+    <span id="story-script-hint" className="visually-hidden">{t(history ? 'reader.scriptHelp' : 'reader.scriptHint')}</span>
   </article>;
 }

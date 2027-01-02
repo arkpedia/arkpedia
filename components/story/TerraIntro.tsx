@@ -68,7 +68,12 @@ export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActive
     const root = panel.current, el = canvas.current;
     const focusBefore = document.activeElement;
     const button = skip.current;
-    button?.focus({ preventScroll: true });
+    if (button) {
+      // Entry focus enables Enter and Space without framing the artwork.
+      // Returning with Tab should still show the normal keyboard ring.
+      button.dataset.initialFocus = '';
+      button.focus({ preventScroll: true });
+    }
     const controller = new AbortController();
     const { signal } = controller;
     let frame = 0;
@@ -121,11 +126,8 @@ export function TerraIntro({ enabled, autoPlay, ready, replay, viewBox, onActive
       <span>{t('terra.overview').toUpperCase()}</span>
       <i />
     </div>
-    <button ref={skip} className="ghost" type="button" onClick={stop}>
-      {t('terra.skipIntro')}
-      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <path d="m3 3 6 5-6 5M12 3v10" />
-      </svg>
-    </button>
+    <button ref={skip} className="btn-bare" type="button" aria-label={t('terra.skipIntro')}
+      onBlur={event => { delete event.currentTarget.dataset.initialFocus; }}
+      onClick={event => { event.stopPropagation(); stop(); }} />
   </div> : null;
 }

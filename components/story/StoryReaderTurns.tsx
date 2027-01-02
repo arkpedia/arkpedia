@@ -5,13 +5,17 @@ import { readerKeyBlocked } from './StoryReaderTools';
 /** Scroll gestures are bounded to the displayed scene. A flick cannot complete
  * a section, take over a long speech's own scroller or scrub through the script. */
 export function useStoryTurns(index: number, count: number, move: (line:number) => void, finish: () => void,
-  forwardReply?: () => void, showText?:()=>void) {
+  forwardReply?: () => void, showText:()=>boolean = () => false, reveal?:()=>void) {
   const stage = useRef<HTMLElement>(null);
   const wheel = useRef({ time:0, distance:0, turned:false });
   const swipe = useRef<{ x:number; y:number } | null>(null);
   const swiped = useRef(false);
   const last = index === count - 1;
-  const advance = () => last ? finish() : move(index + 1);
+  const advance = () => {
+    if (showText()) return;
+    if (last) finish();
+    else move(index + 1);
+  };
 
   // A turn sent on the first visible frame must target the line already on screen.
   useClientLayoutEffect(() => {
@@ -19,11 +23,16 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
     if (!node) return;
     function keydown(event: KeyboardEvent) {
       if (!['ArrowLeft', 'ArrowRight', ' '].includes(event.key) || event.shiftKey || readerKeyBlocked(event)) return;
-      if (event.key === ' ' && event.target instanceof Element &&
-        event.target.closest('button, a, [role=region], article[tabindex]')) return;
+      if (event.key === ' ' && event.target instanceof Element) {
+        // A tap on the newest speech leaves focus on the pane. Space
+        // continues the story there, but still scrolls a browsed passage.
+        const reading = event.target.matches('article[data-history][data-reader-pointer]') && !event.target.scrollTop;
+        if (!reading && event.target.closest('button, a, [role=region], article[tabindex]')) return;
+      }
       event.preventDefault();
-      if (event.key === ' ' && showText) { if (!event.repeat) showText(); }
-      else if (event.key === 'ArrowLeft') move(index - 1);
+      if (event.key === 'ArrowLeft') move(index - 1);
+      else if (event.key === ' ' && reveal) { if (!event.repeat) reveal(); }
+      else if (showText()) return;
       else if (event.key === 'ArrowRight' && forwardReply) {
         if (!event.repeat) forwardReply();
       }
@@ -48,7 +57,7 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
       state.distance += delta;
       if (Math.abs(state.distance) < 32) return;
       state.turned = true;
-      move(index + Math.sign(state.distance));
+      if (state.distance < 0 || !showText()) move(index + Math.sign(state.distance));
     }
     function start(event: TouchEvent) {
       swiped.current = false;
@@ -64,7 +73,7 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
       const dy = from.y - touch.clientY;
       if (Math.abs(dy) < 36 || Math.abs(dy) <= Math.abs(from.x - touch.clientX)) return;
       swiped.current = true;
-      move(index + Math.sign(dy));
+      if (dy < 0 || !showText()) move(index + Math.sign(dy));
     }
     window.addEventListener('keydown', keydown);
     node.addEventListener('wheel', onWheel, { passive:false });
@@ -80,7 +89,7 @@ export function useStoryTurns(index: number, count: number, move: (line:number) 
       node.removeEventListener('touchstart', start);
       node.removeEventListener('touchend', end);
     };
-  }, [index, last, move, finish, forwardReply, showText]);
+  }, [index, last, move, finish, forwardReply, showText, reveal]);
 
   function preventDuplicateTap(event: MouseEvent) {
     if (!swiped.current || !event.detail) return;

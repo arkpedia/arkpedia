@@ -38,11 +38,11 @@ export function textSteps(text:string) {
   return { steps, length:offset };
 }
 
-/** Explicit choices, films and handoffs always need the reader's attention.
+/** Films and handoffs always need the reader's attention.
  * Never pass the final turn to the normal "finish and mark as read" action. */
-export function canAutoRead(lines: StoryLine[], index: number) {
+export function canAutoRead(lines: StoryLine[], index: number, waiting = false) {
   const line = lines[index];
-  return !!line && index < lines.length - 1 && !line.decision?.length &&
+  return !!line && (index < lines.length - 1 || waiting && !!line.decision?.length) &&
     !line.cues?.some(cue => cue.kind === 'panel' && cue.trigger);
 }
 

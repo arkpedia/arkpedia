@@ -68,19 +68,27 @@ for (const theme of ['dark', 'light']) test('reading presets, focus, artwork and
   await expect(page).toHaveURL(/#line-67$/);
 });
 
-test('auto-play stops at all replies, manual seeks and the last line without marking the part read', async ({ page }) => {
+test('auto-play answers replies and stops at manual seeks and the last line without marking the part read', async ({ page }) => {
   await page.goto(base + '#line-53');
   await expect(line(page, 53)).toBeVisible();
   await page.keyboard.press('a');
   await expect(button(page, 'Pause auto-play')).toHaveAttribute('aria-pressed', 'true');
   await expect(line(page, 54)).toBeVisible();
-  await expect(button(page, 'Start auto-play')).toBeDisabled();
   await expect(page.locator('[data-answer="0"]')).toHaveAttribute('aria-pressed', 'false');
-  await slider(page, 'Jump to line').fill('68');
+  await expect(line(page, 56)).toBeAttached({ timeout:8000 });
+  await page.keyboard.press('a');
+  await slider(page, 'Jump to line').fill('69');
   await button(page, 'Start auto-play').click();
-  await expect(line(page, 68)).toBeVisible();
-  await expect(button(page, 'Start auto-play')).toBeDisabled();
-  await expect(page.locator('[data-reader-choice] [aria-pressed=true]')).toHaveCount(0);
+  await expect(line(page, 70)).toBeAttached({ timeout:8000 });
+  await page.keyboard.press('a');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('[data-answer="0"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('2');
+  await expect(line(page, 74)).toBeAttached();
+  await page.keyboard.press('ArrowLeft');
+  await button(page, 'Start auto-play').click();
+  await expect(line(page, 74)).toBeAttached({ timeout:8000 });
+  await page.keyboard.press('a');
   await slider(page, 'Jump to line').fill('110');
   await button(page, 'Start auto-play').click();
   await slider(page, 'Jump to line').fill('112');
@@ -256,7 +264,7 @@ test('adjusting master volume while muted fetches no media and keeps both saved 
   expect(requests).toEqual([]);
 });
 
-test('Auto releases its screen lock on pause, late permission, visibility loss and a choice, and works after denial', async ({ page }) => {
+test('Auto releases its screen lock on pause, late permission, visibility loss and handles a choice after denial', async ({ page }) => {
   await page.goto(base + '#line-53');
   await expect(line(page, 53)).toBeVisible();
   await page.clock.install({ time:new Date('2026-12-29T10:00:00Z') });
@@ -294,6 +302,67 @@ test('Auto releases its screen lock on pause, late permission, visibility loss a
   await page.keyboard.press('a');
   await page.clock.runFor(2000);
   await expect(line(page, 54)).toBeAttached();
-  await expect(trace).toHaveAttribute('data-lock', 'screen1screen2release2screen3release3screen4release4screen5release5');
-  await expect(button(page, 'Start auto-play')).toBeDisabled();
+  await expect(trace).toHaveAttribute('data-lock', 'screen1screen2release2screen3release3screen4release4screen5');
+  await page.keyboard.press('a');
+  await expect(trace).toHaveAttribute('data-lock', /release5$/);
+});
+
+
+test('Next reveals the full Wendigos passage before advancing by key, control or tap', async ({ page, isMobile }) => {
+  await page.goto('/story/read?chapter=main_10&part=1#line-72');
+  const next = button(page, 'Next line');
+  const picture = page.locator('[data-reader-dialogue]');
+  for (const advance of [
+    () => page.keyboard.press('ArrowRight'),
+    () => next.click(),
+    () => isMobile ? picture.tap() : picture.click(),
+  ]) {
+    await expect(line(page, 72)).toBeAttached();
+    await page.keyboard.press('ArrowRight');
+    const passage = line(page, 73);
+    await expect(passage.locator('[data-story-word]').last()).toHaveCSS('opacity', '0');
+    await advance();
+    await expect(passage).toContainText('Their hearts hold the Royal Court no more.');
+    await expect(passage.locator('[data-story-word]')).toHaveCount(0);
+    await expect(page).toHaveURL(/#line-73$/);
+    await advance();
+    await expect(line(page, 74)).toBeAttached();
+    await page.keyboard.press('ArrowLeft');
+    await expect(passage.locator('[data-story-word]')).toHaveCount(0);
+    await page.keyboard.press('ArrowLeft');
+  }
+});
+
+test('Auto hides navigation and a tap wakes both layouts without turning the page', async ({ page, isMobile }) => {
+  await page.goto('/story/read?chapter=main_10&part=1#line-147');
+  await expect(line(page, 147)).toBeVisible();
+  for (const mode of ['Scene', 'Script']) {
+    await button(page, mode).click();
+    await button(page, 'Start auto-play').click();
+    await expect(page.locator('[data-auto-idle]')).toBeVisible({ timeout:5000 });
+    await expect(page.locator('.story-site-header')).toBeHidden();
+    await expect(page.locator('[data-line-controls]')).toBeHidden();
+    await expect(line(page, 147)).toBeInViewport();
+    if (isMobile) await page.touchscreen.tap(80,100);
+    else await page.mouse.move(80,100);
+    await expect(button(page, 'Pause auto-play')).toBeVisible();
+    await button(page, 'Pause auto-play').click();
+    await expect(page).toHaveURL(/#line-147$/);
+  }
+});
+
+test('Focus switches between portrait and landscape without selecting dialogue after a reply', async ({ page }) => {
+  await page.goto('/story/read?chapter=main_10&part=1#line-123');
+  await expect(line(page, 123)).toBeVisible();
+  await page.keyboard.press('3');
+  await expect(line(page, 126)).toBeAttached();
+  await expect(page.locator('[data-reader-dialogue]')).not.toBeFocused();
+  await page.keyboard.press('h');
+  await button(page, 'Portrait').click();
+  await expect(page.locator('#line-126')).toBeInViewport();
+  await page.locator('#line-126 button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#line-128 button').first()).toHaveCSS('outline-style', 'none');
+  await button(page, 'Landscape').click();
+  await expect(line(page, 128)).toBeAttached();
 });

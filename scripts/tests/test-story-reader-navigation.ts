@@ -36,10 +36,10 @@ test('the dialogue log retains the selected path and numbered search keeps stabl
   assert.deepEqual(dialogueLog(waiting.lines, waiting.indices, {}, 1, 'exit'), []);
 });
 
-test('auto-play stops at single replies, branching decisions, media, handoffs and the final line', () => {
+test('auto-play allows replies but stops at media, handoffs and the final line', () => {
   assert.ok(canAutoRead(source, 0));
-  assert.equal(canAutoRead(source, 1), false);
-  assert.equal(canAutoRead([{ ...prompt, decision:prompt.decision?.slice(0, 1) }, line], 0), false);
+  assert.equal(canAutoRead(source, 1), true);
+  assert.equal(canAutoRead([{ ...prompt, decision:prompt.decision?.slice(0, 1) }, line], 0), true);
   assert.equal(canAutoRead(source, source.length - 1), false);
   for (const trigger of ['video', 'home', 'battle', 'tutorial'] as const) {
     assert.equal(canAutoRead([{ ...line, cues:[{ kind:'panel', id:'test', group:'trigger', trigger }] }, line], 0), false);
@@ -75,14 +75,15 @@ test('CJK text without spaces gets a full reading interval and prints whole grap
 test('old settings and complete new preferences round-trip while playback state and invalid data stay out', () => {
   const legacy = { fontSize:18, mode:'scene', mangaMode:'page' };
   const settings = { ...legacy, options:defaultReaderOptions };
-  const { focusBar, blurSides, currentLine, scriptPictures, highlightLine, scriptPortraits, parallelEnglish, ...before } = defaultReaderOptions;
+  const { focusBar, blurSides, currentLine, scriptPictures, highlightLine, scriptPortraits, parallelEnglish, fullScript, ...before } = defaultReaderOptions;
+  assert.equal(fullScript, false);
   assert.deepEqual([focusBar, blurSides], ['none', false]);
   assert.deepEqual([currentLine, scriptPictures, highlightLine, scriptPortraits, parallelEnglish],
     ['lineTop','backdropOnly',true,true,false]);
   const compact = { ...legacy, options:{ ...before, focusBar:'grey', blurSides:true } };
   const script = { ...legacy, mode:'script', mangaMode:'spread', options:{ ...defaultReaderOptions, speed:295, bottom:64,
     minimum:9.5, side:64, speaker:'inline', style:'comfortable', theme:'contrast', position:'subtitles', portraits:false,
-    currentLine:'lineMiddle', scriptPictures:'backdropPictures', highlightLine:false, scriptPortraits:false, parallelEnglish:true } };
+    fullScript:true, currentLine:'lineMiddle', scriptPictures:'backdropPictures', highlightLine:false, scriptPortraits:false, parallelEnglish:true } };
   for (const value of [legacy, { ...legacy, options:before }, settings, compact, script]) {
     const raw = JSON.stringify(value);
     assert.ok(raw.length <= 512);
@@ -93,7 +94,7 @@ test('old settings and complete new preferences round-trip while playback state 
   for (const fields of [{ speed:0 }, { minimum:-1 }, { opacity:101 }, { textSpeed:11 }, { style:'other' },
     { portraits:1 }, { automatic:true }, { side:'32' }, { theme:undefined }, { name:'Doctor' },
     { focusBar:'white' }, { blurSides:'false' }, { currentLine:'unknown' }, { scriptPictures:'all' },
-    { highlightLine:0 }, { scriptPortraits:'true' }, { parallelEnglish:null }]) {
+    { fullScript:1 }, { highlightLine:0 }, { scriptPortraits:'true' }, { parallelEnglish:null }]) {
     assert.equal(parseReaderSettings(JSON.stringify({ ...legacy, options:{ ...defaultReaderOptions, ...fields } })), null);
   }
 });

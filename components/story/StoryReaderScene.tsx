@@ -175,17 +175,16 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
   const animate = turn && !reduced && !playing && !script;
   const clock = useMemo(() => !script && !reduced && (animate || playing)
     ? dialogueTiming(playing ? ending : control) : undefined, [script, reduced, animate, playing, ending, control]);
-  // Arrows and named navigation remain direct jumps. A tap on the
-  // scene or Space first reveals the current words during a wait.
-  const [shown, setShown] = useState<{ clock:typeof clock; skipped:boolean }>();
-  const skipped = clock && shown?.clock === clock && shown.skipped;
-  const pending = !playing && clock && clock.showAt > 0 && shown?.clock !== clock;
+  // A print frame also identifies turns without an authored dialogue clock.
+  const [shown, setShown] = useState<{ frame:typeof print; skipped:boolean }>();
+  const skipped = shown?.frame === print && shown.skipped;
+  const pending = !playing && clock && clock.showAt > 0 && shown?.frame !== print;
   useEffect(() => {
     if (!pending) return;
-    const timer = setTimeout(() => setShown({ clock, skipped:false }), clock.showAt * 1000);
+    const timer = setTimeout(() => setShown({ frame:print, skipped:false }), clock.showAt * 1000);
     return () => clearTimeout(timer);
-  }, [pending, clock]);
-  const reveal = pending ? () => setShown({ clock, skipped:true }) : undefined;
+  }, [pending, clock, print]);
+  const reveal = pending ? () => setShown({ frame:print, skipped:true }) : undefined;
   const pendingChoice = options && !!pending;
   // Keep the measured reply area inert until the authored wait has ended.
   // At that point its controls must be fully visible before taking focus.
@@ -194,18 +193,30 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
   useClientLayoutEffect(() => {
     if (pendingChoice && !readerOverlayOpen()) revealButton.current?.focus({ preventScroll:true });
   }, [pendingChoice, number]);
+  // Only intercept Next while words really are appearing. A timer based on
+  // string length would swallow turns after the last visible word or with
+  // animations disabled. Leave the scene clock and audio untouched.
+  function showText():boolean {
+    if (!animate || skipped) return false;
+    const current = stage.current?.querySelector('[data-line]');
+    if (!current?.getAnimations({ subtree:true }).some(animation =>
+      'animationName' in animation && animation.animationName === 'story-word' && animation.playState === 'running')) return false;
+    setShown({ frame:print, skipped:true });
+    return true;
+  }
   const forwardReply = singleReply ?? (waiting ? reveal : undefined);
-  const { stage, advance, last, preventDuplicateTap } = useStoryTurns(index, lines.length, move, continueReading, forwardReply, reveal);
+  const { stage, advance, last, preventDuplicateTap } = useStoryTurns(index, lines.length, move, continueReading, forwardReply, showText, reveal);
   const textTurn = animate && !skipped;
   const letterDelay = textTurn ? textPace((printed?.parts.at(-1) ?? print.speech.at(-1))?.delay, preferences.textSpeed) : undefined;
   useAutoWakeLock(automatic && canPlay && !script);
   const turnAutomatically = useEffectEvent(() => {
     if (!automatic || !canPlay || pending || document.hidden || readerOverlayOpen() ||
-      stage.current?.querySelector('[data-reader-dialogue][data-below]') || window.getSelection()?.toString()) {
+      (!options && stage.current?.querySelector('[data-reader-dialogue][data-below]')) || window.getSelection()?.toString()) {
       setAutomatic(false);
       return;
     }
-    move(index + 1, true);
+    if (waiting) choose(position, 0, true);
+    else move(index + 1, true);
   });
   useEffect(() => {
     if (!automatic || !canPlay || pending) return;
@@ -315,13 +326,15 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
       <div className={styles.lineControls} data-line-controls="">
         <Tool label={t('reader.previousLine')} disabled={!index} icon="prev" onClick={() => move(index - 1)} />
         <Tool icon={automatic ? 'pause' : 'auto'} label={t(automatic ? 'reader.stopAuto' : 'reader.startAuto')}
-          pressed={automatic} shortcut="A" disabled={!canPlay} onClick={() => setAutomatic(!automatic)} />
+          pressed={automatic} shortcut="A" disabled={!canPlay} onClick={() => setAutomatic(!automatic)}>
+          <span>{t(automatic ? 'reader.pause' : 'reader.auto')}</span>
+        </Tool>
         <input aria-label={t('reader.seek')} aria-valuetext={label} type="range" min={1} max={total}
           className={tools.rail} style={{ '--read': position / Math.max(total - 1, 1) * 100 + '%' } as CSSProperties}
           value={position + 1} onChange={event => jump(Number(event.target.value) - 1)}
           onKeyDown={event => {
             const deliberate = !event.repeat && !event.shiftKey && !event.metaKey && !event.altKey && !event.ctrlKey && !event.nativeEvent.isComposing;
-            if (waiting && ['ArrowRight', 'ArrowUp'].includes(event.key)) {
+            if (['ArrowRight', 'ArrowUp'].includes(event.key) && (showText() || waiting)) {
               event.preventDefault();
               if (deliberate) forwardReply?.();
               return;
@@ -336,7 +349,7 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
             onClick={() => {
               const current = document.getElementById('line-' + number);
               const pane = current?.closest<HTMLElement>('[data-reader-transcript]');
-              if (pane && current) pane.scrollTop = currentLineScroll(pane, current, preferences.currentLine);
+              if (pane && current) pane.scrollTop = currentLineScroll(pane, current, preferences.fullScript ? preferences.currentLine : 'lineTop');
             }}>
               {t('reader.episodeOf', { current:position + 1, total })}
           </button> : reveal && clock && clock.showAt >= 1.5 ?
@@ -347,7 +360,7 @@ export default function StoryReaderScene({ chapter, section, lines, media, index
         </span>
         {compact && action}
         {bookmark}
-        <Tool icon="next" disabled={waiting} label={last && !waiting ? finishLabel : t('reader.nextLine')} onClick={advance} />
+        <Tool icon="next" disabled={waiting && !pendingChoice} label={last && !waiting ? finishLabel : t('reader.nextLine')} onClick={reveal ?? advance} />
       </div>
       {!script && <div className={styles.credit}>
         <span>{t('chapter.minutes', { count:section.minutes })}</span>

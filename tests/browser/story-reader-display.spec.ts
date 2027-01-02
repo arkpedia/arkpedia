@@ -1,3 +1,4 @@
+import { showFullScript } from './storyScriptFixture';
 import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { READER_SETTINGS_KEY, defaultReaderOptions } from '../../lib/story/readerSettings';
@@ -126,6 +127,7 @@ test('wide side blur responds to rotation and the compact bar leaves room for th
 test('selecting script text by touch or mouse moves keyboard focus to the jump target', async ({ page, isMobile }) => {
   await page.goto(story);
   await button(page, 'Script').click();
+  await showFullScript(page);
   const current = page.locator('#line-137 button');
   await expect(current).toBeInViewport();
   if (isMobile) await current.tap();

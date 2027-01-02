@@ -180,9 +180,10 @@ test('an unspaced regional paragraph reveals intact characters and Auto gives ti
   await expect(words.nth(3)).toHaveText('か\u3099');
   await page.clock.runFor(3800);
   await expect(line(page, 1)).toBeAttached();
-  await page.clock.runFor(2800);
+  await page.clock.runFor(1850);
   await expect(page.locator('[data-answer="0"]')).toHaveText('1東へ');
-  await expect(page.getByRole('button', { name:'Start auto-play' })).toBeDisabled();
+  await page.clock.runFor(1200);
+  await expect(line(page, 4)).toHaveText('東へ');
 });
 
 test('a held translation cannot advance in English, even via the Auto shortcut', async ({ page }) => {

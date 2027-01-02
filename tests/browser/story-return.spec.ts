@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showFullScript } from './storyScriptFixture';
 
 const chapter = '/story?view=list&chapter=main_5';
 const reader = '/story/read?chapter=main_5&part=0';
@@ -45,6 +46,7 @@ test('Script follows the current line at the top and preserves independent brows
   await page.goto(reader + '#line-7');
   await expect(page.locator('[data-line="7"]')).toBeVisible();
   await action(page,'Script').click();
+  await showFullScript(page);
   await atTop(page,7);
   const scene = page.getByRole('article', {name:'Scene'});
   await expect(scene.locator('[data-reader-dialogue],a')).toHaveCount(0);
@@ -133,6 +135,7 @@ test('rotating while visiting People restores the reading line or the browsed pa
   await page.goto(reader + '#line-7');
   await expect(page.locator('[data-line="7"]')).toBeVisible();
   await action(page, 'Script').click();
+  await showFullScript(page);
   await atTop(page, 7);
   await page.locator('#line-7 a').click();
   await expect(action(page, 'Back to reader')).toBeVisible();

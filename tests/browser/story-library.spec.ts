@@ -1,4 +1,5 @@
 import { switchFromTerra } from './story-views';
+import { showFullScript } from './storyScriptFixture';
 import { expect, test } from '@playwright/test';
 import { rowCensus } from './row-census';
 import { existsSync, readFileSync } from 'node:fs';
@@ -207,6 +208,7 @@ test('Integrated Strategies search opens IS7 endings and monthly texts in both n
     await expect(scene.locator('[data-reader-dialogue]')).toContainText(first);
     await expect(page.locator('a[href*="timo.beer"], a[href*="undefined"]')).toHaveCount(0);
     await page.getByRole('button', { name:'Script', exact:true }).click();
+    await showFullScript(page);
     await expect(page.locator('#line-0')).toContainText(first);
     await page.locator('#line-1 button').click();
     await expect(page.locator('#line-1')).toHaveAttribute('data-current', 'true');

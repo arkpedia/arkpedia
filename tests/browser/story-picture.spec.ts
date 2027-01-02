@@ -4,6 +4,61 @@ import { motionFiles, storyMotionFixture } from './storyMotionFixture';
 
 const soil = '/story/read?chapter=act21mini&part=0#line-';
 
+const portrait = (head:string, width = 1024, height = width) =>
+  '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 128 128">' +
+  head + '<rect x="48" y="16" width="32" height="100"/></svg>';
+const high = '<ellipse cx="64" cy="11" rx="10" ry="10"/>';
+const accessory = '<rect x="35" width="4" height="14"/><circle cx="64" cy="17" r="9"/>';
+const headers = { 'Access-Control-Allow-Origin':'*' };
+
+test('Warfarin keeps her framing across expressions without shrinking the next actor', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.route('**/avg/characters/**', route => route.fulfill({ headers, contentType:'image/svg+xml',
+    // Change the second expression's outline to exercise the per-pose cache.
+    body:portrait(route.request().url().includes('bldsk_1%231%24') ? high : accessory) }));
+  await page.goto('/story/read?chapter=main_10&part=1#line-144');
+  const seek = page.getByRole('slider', { name:'Jump to line' });
+  const actor = page.locator('img[data-slot="m"]');
+  for (const [line, art, scale] of [[144, 'avg_171_bldsk_1%231%24', .86], [146, 'char_003_kalts', 1],
+    [148, 'avg_171_bldsk_1%239%24', .86]] as const) {
+    await seek.fill(String(line));
+    await expect(actor).toHaveAttribute('src', new RegExp(art));
+    await expect(actor).toBeVisible();
+    await expect.poll(() => actor.evaluate(img => new DOMMatrix(getComputedStyle(img).transform).a)).toBeCloseTo(scale);
+  }
+});
+
+test('new poses fit by silhouette and keep scripted zoom, masks and ordinary image fallback', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  const rows = ['high','accessory','compact','wide','opaque','plain','zoom'].map((id, i) => ({
+    kind:'narration', text:id, frame:{ m:'avg_npc_' + id + '.png', ...(i === 0 && { mask:{ m:[.2,.7] } }) },
+    ...(id === 'zoom' && { cues:[{ kind:'actor', slot:'m', action:'zoom', duration:0, zoom:3 }] }),
+  }));
+  await page.route(/\/story-reader\/main_10\/1\.json(?:\?.*)?$/, route => route.fulfill({ json:rows, headers }));
+  const requests:string[] = [];
+  await page.route('**/avg/characters/**', route => {
+    const id = route.request().url().split('avg_npc_').pop()?.split('.')[0] ?? '';
+    requests.push(id);
+    const art = id === 'accessory' ? accessory : id === 'opaque' ? '<rect width="128" height="128"/>' : high;
+    return route.fulfill({ headers:id === 'plain' ? { 'Access-Control-Allow-Origin':'https://example.org' } : headers, contentType:'image/svg+xml',
+      body:id === 'compact' ? portrait(art, 512) : portrait(art, 1024, id === 'wide' ? 720 : 1024) });
+  });
+  await page.goto('/story/read?chapter=main_10&part=1#line-0');
+  const actor = page.locator('img[data-slot="m"]');
+  for (const [line, row] of rows.entries()) {
+    await page.getByRole('slider', { name:'Jump to line' }).fill(String(line + 1));
+    await expect(actor).toHaveAttribute('src', new RegExp('avg_npc_' + row.text));
+    await expect(actor).toBeVisible();
+    const transform = await actor.evaluate(img => getComputedStyle(img).transform);
+    expect(parseFloat(transform.split('(')[1])).toBeCloseTo(line === 0 ? .86 : 1);
+    if (!line) await expect(page.locator('[data-story-silhouette]')).toHaveCSS('transform', transform);
+    if (row.text === 'compact') await expect(actor).toHaveAttribute('data-story-compact', '512');
+    if (row.text === 'zoom') await expect(page.locator('[data-performer="m"]')).toHaveCSS('scale','3');
+  }
+  expect(requests.filter(id => id === 'high')).toHaveLength(1);
+  expect(requests.filter(id => id === 'plain')).toHaveLength(2);
+});
+
 test('Soil Sickness retains the masked opening, opaque mattes and positioned stickers after seeks', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.goto(soil + 0);

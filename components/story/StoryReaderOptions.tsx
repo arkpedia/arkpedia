@@ -58,7 +58,7 @@ export function ReadingSettings({ options, update, close, toggleFull, full, lang
         }} />
     </div>;
   }
-  function toggle(key:'portraits'|'blurSides'|'highlightLine'|'scriptPortraits'|'parallelEnglish') {
+  function toggle(key:'portraits'|'blurSides'|'highlightLine'|'scriptPortraits'|'parallelEnglish'|'fullScript') {
     return <label className="check"><input type="checkbox" checked={options[key]}
       onChange={event => update({ ...options, [key]:event.currentTarget.checked })} />{t(`reader.${key}`)}</label>;
   }
@@ -87,7 +87,8 @@ export function ReadingSettings({ options, update, close, toggleFull, full, lang
       </details>
       <details className={styles.scriptOptions}>
         <summary>{t('reader.scriptOptions')}</summary>
-        {select('currentLine')}
+        {toggle('fullScript')}
+        {options.fullScript && select('currentLine')}
         {select('scriptPictures')}
         {toggle('highlightLine')}
         {toggle('scriptPortraits')}

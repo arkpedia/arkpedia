@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { showFullScript } from './storyScriptFixture';
 import { READER_BOOKMARKS_KEY } from '../../lib/story/readerBookmarks';
 import { storyTimingFixture } from './storyTimingFixture';
 
@@ -28,6 +29,9 @@ for (const mode of ['Scene', 'Script']) test(mode + ' selects a sole reply with 
   await page.keyboard.press('ArrowRight');
   await expect(line(page, 206)).toContainText('Hey, Doctor, can you hear me?');
   await expect(page).toHaveURL(/#line-206$/);
+  const dialogue = page.locator(mode === 'Scene' ? '[data-reader-dialogue]' : '#jump-to-206');
+  await expect(dialogue).toBeVisible();
+  await expect(dialogue).not.toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(reply).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowLeft');
@@ -82,6 +86,7 @@ test('wheel skips no replies, Enter selects and numbered choices keep the select
 test('Script keeps original addresses, supports changing a reply and omits alternate responses', async ({ page, isMobile }) => {
   await page.goto(base + '#line-68');
   await control(page, 'Script').click();
+  await showFullScript(page);
   const choice = option(page, 68, 0);
   await expect(choice).toBeInViewport();
   await expect(page.locator('#line-70, #line-74, #line-79')).toHaveCount(0);
