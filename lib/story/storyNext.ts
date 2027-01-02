@@ -45,7 +45,7 @@ export function orderedStories(entries: ShelfEntry[], matches: ShelfEntry[], gui
 
 export type NextPart = {
   entry: ShelfEntry; part: number; number: number; key: string;
-  tag: Section[3]; code?: string; film?: boolean; external?: string; teaser?: boolean;
+  tag: Section[3]; code?: string; film?: boolean; external?: string;
 };
 
 // Expose only numeric stage codes. Many interlude and operator sections
@@ -53,17 +53,14 @@ export type NextPart = {
 const stageCode = (code: string) => /^(?=.*\d)[A-Z0-9]+(?:[.-][A-Z0-9]+)+$/.test(code) ? code : undefined;
 
 function item(entry: ShelfEntry, part: number, number: number, section?: Section): NextPart {
-  const { id, category } = entry;
+  const { id } = entry;
   const tag = section?.[3] ?? '', code = section?.[1] ?? '';
   const key = id + '/' + canonicalStoryPart(id, part);
   const row = { entry, part, number, key, tag, code: stageCode(code) };
   if (id === filmPart.chapter && part === filmPart.index && tag === 'before' && code === filmPart.code) return { ...row, film: true };
-  // The 20 opening films and 19 collaboration scenes lack a local script.
-  // The other seven intros are playable, including the legacy aliases.
   const destination = externalStoryDestination(id, section);
-  if (destination) return { ...row, external: destination.href, teaser: destination.teaser };
-  const teaser = part === 0 && tag === 'intro' && (category === 'main' || category === 'side');
-  if ((teaser || id === 'limbus_pilgrimage') && entry.url === readerUrl(entry)) {
+  if (destination) return { ...row, external: destination.href };
+  if (id === 'limbus_pilgrimage' && entry.url === readerUrl(entry)) {
     return { ...row, external: readerLink(entry.url, part) };
   }
   return row;

@@ -109,19 +109,20 @@ test('the next eligible section resumes its saved route and restores the same gu
   expect(await progress(page)).toEqual({ main_0: [0] });
 });
 
-test('opening teasers, collaborations and the 14-22 film have explicit optional destinations', async ({ page }) => {
+test('Read next skips teasers but retains collaboration and 14-22 film destinations', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
     main_14: Array.from({ length: 39 }, (_, n) => n),
   })), STORY_PROGRESS_KEY);
-  for (const [id, suffix] of [['main_10', 'main/chapter-10'], ['limbus_pilgrimage', 'side/pilgrimage-of-compassion/8-5-1-before']]) {
-    await start(page, '&q=' + id);
-    await expect(primary(page)).toHaveAttribute('href', 'https://arknights.timo.beer/' + suffix);
-    await expect(primary(page)).toHaveAccessibleName(id === 'main_10' ? /teaser on Timo/ : /opens Timo/);
-    await expect(primary(page)).toHaveAttribute('target', '_blank');
-    await expect(primary(page)).toHaveAttribute('rel', 'noopener noreferrer');
-    await action(page, 'Skip').press('Enter');
-    await expect(part(page)).toHaveAttribute('data-next-part', id + '/1');
-  }
+  await start(page, '&q=main_10');
+  await expect(part(page)).toHaveAttribute('data-next-part', 'main_10/1');
+  await expect(primary(page)).toHaveAttribute('href', '/story/read?chapter=main_10&part=1');
+  await start(page, '&q=limbus_pilgrimage');
+  await expect(primary(page)).toHaveAttribute('href', 'https://arknights.timo.beer/side/pilgrimage-of-compassion/8-5-1-before');
+  await expect(primary(page)).toHaveAccessibleName(/opens Timo/);
+  await expect(primary(page)).toHaveAttribute('target', '_blank');
+  await expect(primary(page)).toHaveAttribute('rel', 'noopener noreferrer');
+  await action(page, 'Skip').press('Enter');
+  await expect(part(page)).toHaveAttribute('data-next-part', 'limbus_pilgrimage/1');
   // The two verified source addresses are enough to exercise the player
   // entrance and the post-skip handoff. No film or dialogue is downloaded.
   await page.route('**/story-reader/main_14.json', route => route.fulfill({

@@ -28,7 +28,7 @@ test('the package and both supplements cover each distinct English section exact
   const stats = readingWords(entries, chapters, {});
   const visible = entries.flatMap(({ id }) => distinctStoryParts(id, chapters[id]).map(([part]) => sectionWords(id, part)));
   assert.equal(visible.filter(Boolean).length, 2922);
-  assert.equal(visible.filter(value => value === undefined).length, 40);
+  assert.equal(visible.filter(value => value === undefined).length, 20);
   assert.deepEqual(stats.total, { words: 5156059, read: 0 });
   assert.deepEqual(stats.groups.map(([category, row]) => [category, row.words]), [
     ['main', 808752], ['side', 2331386], ['mini', 493982], ['rogue', 138935],

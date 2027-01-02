@@ -176,7 +176,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
     const english = language !== 'en' && stats && entry &&
       !storyTextUrl(stats.revision, link.story, index, entry.path, language);
     const kindLabel = kind === 'before' ? t('chapter.beforeFull') : kind === 'after' ? t('chapter.afterFull')
-      : kind === 'intro' ? t(entry ? 'chapter.intro' : 'chapter.openingVideo')
+      : kind === 'intro' ? t('chapter.intro')
         : category === 'sandbox' || category === 'module' ? undefined : t('chapter.interlude');
     const resumed = saved?.[1] === index;
     const film = isFilm(index);
@@ -191,7 +191,6 @@ export default function ChapterDialog({ link, category, image, sections, search 
     const read = isRead(index);
     const markLabel = t('chapter.mark', { label: partLabel, state: t(read ? 'chapter.markUnread' : 'chapter.markRead') });
     const local = nativeOnly || !!entry || film;
-    const teaser = !local && externalStoryDestination(link.story, parts.get(index))?.teaser;
     return <article className="story-chapter-part" key={index} data-read={read} data-next={!complete && index === next} data-art={!!entry?.art}
       data-story-match={result?.index === index || undefined}>
       {entry?.art && <EpisodeArt src={entry.art} className="story-episode-art" />}
@@ -215,7 +214,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
         {pending ? <span className="story-chapter-name" lang={lang || 'en'}>{name}</span> :
           <Link prefetch={false} className="story-chapter-name" lang={lang || 'en'}
             {...(local ? { href: nativeReaderUrl(link.story, index) } : external(index))}
-            aria-label={local ? partLabel : t(teaser ? 'chapter.teaser' : 'chapter.opens', { label:partLabel })}>{name}{!local && <span aria-hidden="true"> ↗</span>}</Link>}
+            aria-label={local ? partLabel : t('chapter.opens', { label:partLabel })}>{name}{!local && <span aria-hidden="true"> ↗</span>}</Link>}
         {entry && stats && <StorySynopsis id={link.story} index={index} revision={stats.revision}
           path={entry.path} summary={entry.summary} language={language} />}
         {pending && <div className="story-episode-foot" aria-hidden="true"><span className={styles.controlSpace} /></div>}
@@ -273,7 +272,7 @@ export default function ChapterDialog({ link, category, image, sections, search 
             <div className="story-chapter-actions" inert={pending}>
               {pending ? <span className="story-continue">{t(action)} <span className={styles.reserve} aria-hidden="true">→</span></span> :
                 <Link prefetch={false} className="story-continue" {...(nextLocal ? { href: nativeReaderUrl(link.story, next) } : external(next))}
-                  aria-label={nextExternal ? t(nextExternal.teaser ? 'chapter.teaser' : 'chapter.opens', { label:t(action) }) : undefined}>
+                  aria-label={nextExternal ? t('chapter.opens', { label:t(action) }) : undefined}>
                   {t(action)} <span aria-hidden="true">{nextLocal ? '→' : '↗'}</span>
                 </Link>}
               {!nativeOnly && episodes.has(next) && <a className="story-episode-external" {...external(next)} aria-label={t('page.reader')}>{t('chapter.timo')} ↗</a>}

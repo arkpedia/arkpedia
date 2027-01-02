@@ -288,3 +288,21 @@ test('only an active timed dismissal starts an ending along with a fade', () => 
   assert.equal(final.fleeting[0].sprite, 'a.png');
   assert.equal(final.veil.opacity, 1);
 });
+
+const landslide = 'data/story-reader/act46side.json';
+test('OS-ST-1 keeps the Duke offscreen until the illustration and introduces portraits in the main hall', {
+  skip:!existsSync(landslide),
+}, () => {
+  const part = JSON.parse(readFileSync(landslide, 'utf8')).sections[0];
+  const lines = parseNativeStory(part.text, part.frames, part.cues);
+  const pictures = storyPictures(lines);
+  assert.equal(lines[15].speaker, 'Duke of Caster');
+  assert.equal(pictures[15].frame.bg, 'backgrounds/bg_manorindoor.png');
+  assert.equal(pictures[15].soft, 1);
+  assert.equal(pictures.findIndex(p => p.frame.bg === 'images/67_i01.png'), 21);
+  assert.equal(pictures[21].pan?.duration, 25);
+  assert.equal(pictures.findIndex(p => Object.keys(p.tracks).length > 0), 51);
+  assert.equal(pictures[51].frame.bg, 'backgrounds/24_g3_mainhall.png');
+  assert.equal(pictures[51].tracks.m?.frame.m, 'avg_npc_1998_1/avg_npc_1998_1#4$1.png');
+  assert.equal(pictures[52].tracks.m?.frame.m, 'avg_174_slbell_1/avg_174_slbell_1#6$1.png');
+});

@@ -81,7 +81,8 @@ export function exportStoryFile(storage: Pick<Storage, 'getItem'>, now = new Dat
 }
 export function storyFilename(now = new Date()): string { return `arkpedia-story-progress-${now.toISOString().slice(0, 10)}.json`; }
 export function chapterRead(progress: StoryProgress, chapter: string, sections: Section[]): boolean {
-  return sections.length > 0 && sections.every(([index]) => isStoryPartRead(chapter, index, progress[chapter]));
+  const visible = distinctStoryParts(chapter, sections);
+  return visible.length > 0 && visible.every(([index]) => isStoryPartRead(chapter, index, progress[chapter]));
 }
 /** How far a chapter is read: none of it, all of it, or a share (worded by the story catalogue's progress.*). */
 export type ChapterStatus = { kind: 'unread' } | { kind: 'read' } | { kind: 'partial'; percent: number };
